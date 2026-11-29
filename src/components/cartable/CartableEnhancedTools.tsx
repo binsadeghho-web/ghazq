@@ -300,103 +300,115 @@ export const CartableEnhancedTools: React.FC<CartableEnhancedToolsProps> = ({
   }
 
   // =========================================================================
-  // ALUMNI VIEW (شامل فرآیند ۴ مرحله‌ای پردازش پرونده، شاخص انتظار و پیوست‌ها)
+  // ALUMNI VIEW (طراحی جمع‌وجور و شکیل فرآیند پردازش پرونده + پیوست جمع‌شونده)
   // =========================================================================
   return (
-    <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800" dir="rtl">
+    <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-slate-800" dir="rtl">
       {feedbackMsg && (
-        <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
-          <Check className="w-4 h-4 shrink-0" />
+        <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
+          <Check className="w-3.5 h-3.5 shrink-0" />
           <span>{feedbackMsg}</span>
         </div>
       )}
 
-      {/* ۱. مراحل پردازش پرونده + شاخص زمان انتظار (منحصر به پنل دانش‌آموخته) */}
-      <div className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-4">
+      {/* ۱. نوار فشرده و مدرن فرآیند پردازش پرونده + شاخص انتظار */}
+      <div className="bg-slate-50/90 dark:bg-slate-950/60 rounded-xl px-3 py-2.5 border border-slate-200/90 dark:border-slate-800 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <Clock className="w-4 h-4 text-emerald-500" />
-            <span>فرآیند و مراحل پردازش پرونده:</span>
-          </span>
+          <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-800 dark:text-slate-200">
+            <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>فرآیند و مراحل پردازش پرونده</span>
+          </div>
 
-          {/* شاخص زمان انتظار (SLA Waiting Time Indicator) */}
-          <div
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold border ${
-              isClosed
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                : request.priority === 'urgent'
-                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30'
-            }`}
-          >
-            <Timer className="w-3.5 h-3.5" />
-            <span>
-              شاخص زمان انتظار:{' '}
-              {isClosed
-                ? 'تکمیل و پاسخ‌دهی شده'
-                : `حداکثر ${toPersianNumbers(slaHours)} ساعت کاری (${
-                    request.priority === 'urgent' ? 'فوری' : 'عادی'
-                  })`}
+          <div className="flex items-center flex-wrap gap-2">
+            {(request.referredDepartment || request.internalReferralNote) && (
+              <span
+                title={request.internalReferralNote || request.referredDepartment}
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-lg max-w-[220px] truncate"
+              >
+                <Building2 className="w-3 h-3 shrink-0" />
+                <span className="truncate">{request.referredDepartment || 'دبیرخانه مرکزی'}</span>
+              </span>
+            )}
+
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border tabular-nums ${
+                isClosed
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                  : request.priority === 'urgent'
+                  ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                  : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+              }`}
+            >
+              <Timer className="w-3 h-3 shrink-0" />
+              <span>
+                {isClosed
+                  ? 'تکمیل و پاسخ‌دهی شده'
+                  : `انتظار: تا ${toPersianNumbers(slaHours)} ساعت کاری`}
+              </span>
             </span>
           </div>
         </div>
 
-        {/* 4-Stage Stepper */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {/* Sleek Horizontal Connected Stepper */}
+        <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           {steps.map(step => {
             const isDone = currentStep > step.id || (step.id === 4 && isClosed);
             const isActive = currentStep === step.id && !isClosed;
             return (
               <div
                 key={step.id}
-                className={`p-2.5 rounded-xl border text-right transition-all ${
+                title={step.sub}
+                className={`relative flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition-colors ${
                   isDone
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200'
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
                     : isActive
-                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-900 dark:text-amber-200 ring-1 ring-amber-500/30'
-                    : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-400'
+                    ? 'bg-amber-500/12 border-amber-500/45 text-amber-950 dark:text-amber-100 ring-1 ring-amber-400/30'
+                    : 'bg-white/80 dark:bg-slate-900/60 border-slate-200/80 dark:border-slate-800 text-slate-400 dark:text-slate-500'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-mono font-black">
-                    مرحله {toPersianNumbers(step.id)}
-                  </span>
-                  {isDone ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : isActive ? (
-                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                  ) : null}
+                <span
+                  className={`w-5 h-5 rounded-md text-[10px] font-black font-mono tabular-nums flex items-center justify-center shrink-0 ${
+                    isDone
+                      ? 'bg-emerald-600 text-white'
+                      : isActive
+                      ? 'bg-amber-500 text-stone-950'
+                      : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {isDone ? <CheckCircle2 className="w-3.5 h-3.5" /> : toPersianNumbers(step.id)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-extrabold truncate leading-tight">
+                    {step.label}
+                  </div>
+                  <div className="text-[9.5px] opacity-75 truncate leading-tight mt-0.5">
+                    {step.sub}
+                  </div>
                 </div>
-                <div className="text-xs font-extrabold">{step.label}</div>
-                <div className="text-[10px] opacity-80 truncate mt-0.5">{step.sub}</div>
               </div>
             );
           })}
         </div>
-
-        {/* نمایش وضعیت ارجاع داخلی فعلی */}
-        {(request.referredDepartment || request.internalReferralNote) && (
-          <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-indigo-900 dark:text-indigo-200 font-bold">
-              <Building2 className="w-4 h-4 text-indigo-500 shrink-0" />
-              <span>واحد مرجع رسیدگی: {request.referredDepartment || 'دبیرخانه مرکزی'}</span>
-            </div>
-            {request.internalReferralNote && (
-              <span className="text-[11px] text-slate-600 dark:text-slate-300">
-                هامش ارجاع: {request.internalReferralNote}
-              </span>
-            )}
-          </div>
-        )}
       </div>
 
-      {/* ۲. پیوست مدارک و ذخیره در دیسک سرور */}
-      <div className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <Paperclip className="w-4 h-4 text-amber-500" />
-            <span>فایل‌ها و مدارک پیوست پرونده ({toPersianNumbers(attachments.length)} فایل در دیسک):</span>
-          </span>
+      {/* ۲. نوار فشرده پیوست مدارک (بازشدنی به انتخاب کاربر تا فضای گفتگو بسته نشود) */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setShowAttachmentsDrawer(prev => !prev)}
+            className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          >
+            <Paperclip className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span>
+              فایل‌ها و مدارک پیوست ({toPersianNumbers(attachments.length)} فایل)
+            </span>
+            {showAttachmentsDrawer ? (
+              <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            )}
+          </button>
 
           {request.status !== 'archived' && (
             <div>
@@ -411,25 +423,29 @@ export const CartableEnhancedTools: React.FC<CartableEnhancedToolsProps> = ({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-black flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {uploading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3 h-3 animate-spin" />
                 ) : (
-                  <Upload className="w-3.5 h-3.5" />
+                  <Upload className="w-3 h-3" />
                 )}
-                <span>{uploading ? 'در حال ذخیره در دیسک...' : 'افزودن فایل پیوست'}</span>
+                <span>{uploading ? 'در حال ذخیره...' : 'پیوست مدرک جدید'}</span>
               </button>
             </div>
           )}
         </div>
 
-        {attachments.length === 0 ? (
-          <p className="text-[11px] text-slate-400">
-            هنوز فایل یا مدرکی به این درخواست پیوست نشده است. (فرمت‌های مجاز: تصویر، PDF و Word)
-          </p>
-        ) : (
-          <CartableAttachmentList attachments={attachments} />
+        {showAttachmentsDrawer && (
+          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            {attachments.length === 0 ? (
+              <p className="text-[11px] text-slate-400">
+                هنوز فایل یا مدرکی به این درخواست پیوست نشده است. (فرمت‌های مجاز: تصویر، PDF و Word)
+              </p>
+            ) : (
+              <CartableAttachmentList attachments={attachments} compact />
+            )}
+          </div>
         )}
       </div>
     </div>

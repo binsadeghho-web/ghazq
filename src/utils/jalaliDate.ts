@@ -220,6 +220,76 @@ export function formatIsoToJalaliNumeric(iso: string): string {
   return toPersianDigits(`${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`);
 }
 
+export function formatJalaliDateTime(
+  value?: string | Date | null,
+  options?: { showTime?: boolean; numeric?: boolean }
+): string {
+  if (!value) return '—';
+  const showTime = options?.showTime ?? true;
+  const numeric = options?.numeric ?? false;
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return '—';
+    // If already formatted as a Jalali date (13xx/14xx or فارسی digits starting with ۱۳/۱۴)
+    if (/^(13|14)\d{2}[\/\-]|^(۱۳|۱۴)[۰-۹]{2}/.test(trimmed)) {
+      return toPersianDigits(trimmed);
+    }
+  }
+
+  const dateObj = value instanceof Date ? value : new Date(value);
+  if (isNaN(dateObj.getTime())) {
+    return toPersianDigits(String(value));
+  }
+
+  let gy: number;
+  let gm: number;
+  let gd: number;
+  let hourStr = '00';
+  let minStr = '00';
+
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(dateObj);
+
+    const getPart = (type: string) => parts.find(p => p.type === type)?.value || '';
+    gy = Number(getPart('year'));
+    gm = Number(getPart('month'));
+    gd = Number(getPart('day'));
+    const rawHour = getPart('hour');
+    hourStr = rawHour === '24' ? '00' : rawHour.padStart(2, '0');
+    minStr = getPart('minute').padStart(2, '0');
+  } catch {
+    const tehran = new Date(dateObj.getTime() + 3.5 * 60 * 60 * 1000);
+    gy = tehran.getUTCFullYear();
+    gm = tehran.getUTCMonth() + 1;
+    gd = tehran.getUTCDate();
+    hourStr = String(tehran.getUTCHours()).padStart(2, '0');
+    minStr = String(tehran.getUTCMinutes()).padStart(2, '0');
+  }
+
+  if (!gy || !gm || !gd) {
+    return toPersianDigits(String(value));
+  }
+
+  const { jy, jm, jd } = gregorianToJalali(gy, gm, gd);
+  const dateLabel = numeric
+    ? `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`
+    : `${jd} ${JALALI_MONTH_NAMES[jm - 1] || ''} ${jy}`;
+
+  if (!showTime) {
+    return toPersianDigits(dateLabel);
+  }
+  return toPersianDigits(`${dateLabel} · ${hourStr}:${minStr}`);
+}
+
 export interface JalaliCalendarCell {
   jy: number;
   jm: number;

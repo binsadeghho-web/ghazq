@@ -3,9 +3,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { RequestStatus } from '../../types';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { formatJalaliDateTime } from '../../utils/jalaliDate';
 import { api } from '../../services/apiClient';
 import { CartableEnhancedTools } from './CartableEnhancedTools';
-import { CartableStatsCards } from './CartableStatsCards';
+import { CartableRequestsDrawer } from './CartableRequestsDrawer';
 import { CartableApplicantInfoPanel } from './CartableApplicantInfoPanel';
 import { CartableAttachmentList } from './CartableAttachmentList';
 import { CartableFollowableTopicsModal } from './CartableFollowableTopicsModal';
@@ -31,10 +32,7 @@ import {
   Send,
   User,
   Shield,
-  Search,
-  X,
   FolderKanban,
-  ChevronLeft,
   HelpCircle,
   BookOpen,
   Sliders,
@@ -306,16 +304,9 @@ export const CartableSection: React.FC = () => {
     }
   };
 
-  // Metrics Counters
-  const pendingCount = myRequests.filter(
-    r => r.status === 'pending' || r.hasUnreadSupervisor
-  ).length;
-  const inProgressCount = myRequests.filter(r => r.status === 'in_progress').length;
+  // Metrics Counter for unread badge inside collapsible drawer
   const unreadCount = myRequests.filter(r =>
     isOfficial ? r.hasUnreadSupervisor : r.hasUnreadApplicant
-  ).length;
-  const archivedCount = myRequests.filter(
-    r => r.status === 'archived' || r.status === 'completed'
   ).length;
 
   // Group requests by applicant for Supervisor People-First View
@@ -364,51 +355,38 @@ export const CartableSection: React.FC = () => {
   const activeCategories = categories.filter(c => c.isActive !== false);
 
   return (
-    <div className="space-y-4" dir="rtl">
-      {/* Stats Strip / Redesigned Alumni KPI Cards (اصلاح ۵) */}
-      <CartableStatsCards
-        isOfficial={isOfficial}
-        totalCount={myRequests.length}
-        pendingCount={pendingCount}
-        inProgressCount={inProgressCount}
-        unreadCount={unreadCount}
-        archivedCount={archivedCount}
-        statusFilter={statusFilter}
-        onSelectFilter={(status, switchToAll) => {
-          if (switchToAll) setViewMode('all_requests');
-          setStatusFilter(status);
-        }}
-      />
-
+    <div className="space-y-3" dir="rtl">
       {/* Luxury Mobile Hero Header (< sm) */}
-      <div className="sm:hidden relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#071E17] via-[#0E3226] to-[#08221A] text-white p-4 border border-amber-400/20 shadow-[0_14px_34px_-16px_rgba(7,30,23,0.65)] space-y-3">
+      <div className="sm:hidden relative overflow-hidden rounded-[22px] bg-gradient-to-br from-[#071E17] via-[#0E3226] to-[#08221A] text-white p-3.5 border border-amber-400/20 shadow-[0_12px_28px_-14px_rgba(7,30,23,0.65)] space-y-2.5">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 luxury-lattice-bg opacity-65" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-l from-transparent via-amber-300/60 to-transparent" />
-        <div className="relative z-10 flex items-center justify-between gap-3">
+        <div className="relative z-10 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300 flex items-center justify-center shrink-0">
-              <Inbox className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-300 flex items-center justify-center shrink-0">
+              <Inbox className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-black text-white truncate">
+              <h1 className="text-[13px] font-black text-white truncate">
                 کارتابل خدمات اداری و آموزشی
               </h1>
               <p className="text-[10px] text-emerald-100/80 truncate mt-0.5">
-                ثبت درخواست رسمی و پیگیری مستقیم با مسئولین
+                ثبت درخواست رسمی و پیگیری مستقیم
               </p>
             </div>
           </div>
           <motion.button
-            whileTap={{ scale: 0.94 }}
+            whileTap={{ scale: 0.95 }}
             type="button"
             onClick={() => {
               setPrefillTopic({});
               setNewRequestModalOpen(true);
             }}
-            className="px-3.5 py-2 min-h-[40px] rounded-xl bg-gradient-to-l from-amber-400 to-amber-300 text-stone-950 text-xs font-black flex items-center gap-1 shrink-0 shadow-sm cursor-pointer"
+            className="px-4 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-l from-amber-400 via-amber-300 to-emerald-300 text-stone-950 text-[13px] font-black flex items-center gap-1.5 shrink-0 shadow-[0_8px_20px_-6px_rgba(251,191,36,0.65)] ring-1 ring-white/40 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>درخواست جدید</span>
+            <span className="w-5 h-5 rounded-lg bg-stone-950/15 flex items-center justify-center">
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            </span>
+            <span>ثبت درخواست جدید</span>
           </motion.button>
         </div>
 
@@ -453,18 +431,18 @@ export const CartableSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Header Bar (Tablet & Desktop >= sm) */}
-      <div className="hidden sm:flex bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs shrink-0">
-            <Inbox className="w-6 h-6" />
+      {/* Compact Main Header Bar (Tablet & Desktop >= sm) */}
+      <div className="hidden sm:flex bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 border border-slate-200 dark:border-slate-800 flex-col xl:flex-row items-start xl:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <Inbox className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
               کارتابل خدمات اداری و آموزشی
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              درگاه ثبت درخواست‌های رسمی، استعلامات و گفت‌وگوی دوطرفه اعضا و مسئولین مرکز
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              درگاه ثبت درخواست‌های رسمی و گفت‌وگوی مستقیم با مسئولین مرکز
             </p>
           </div>
         </div>
@@ -586,228 +564,65 @@ export const CartableSection: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          {/* New Request Button */}
+          {/* Prominent Primary CTA: New Request Button (~10% larger & visually distinct) */}
           <motion.button
-            whileHover={{ scale: 1.02 }}
+            whileHover={{ scale: 1.03, y: -1 }}
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => {
               setPrefillTopic({});
               setNewRequestModalOpen(true);
             }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-stone-950 rounded-2xl text-xs font-black shadow-lg shadow-emerald-500/20 transition-all shrink-0 cursor-pointer"
+            className="flex items-center gap-2.5 px-5 py-3 bg-gradient-to-l from-[#07261C] via-emerald-700 to-emerald-600 hover:from-[#0A3426] hover:to-emerald-500 text-white border border-amber-300/60 rounded-2xl text-[13px] font-black shadow-[0_10px_24px_-8px_rgba(16,185,129,0.55)] ring-2 ring-amber-400/25 transition-all shrink-0 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <span className="w-6 h-6 rounded-xl bg-amber-300 text-stone-950 flex items-center justify-center shadow-xs">
+              <Plus className="w-4 h-4 stroke-[2.75]" />
+            </span>
             <span>ثبت درخواست جدید</span>
           </motion.button>
         </div>
       </div>
 
-      {/* Main Content Grid (True Mobile Master-Detail on < lg, 5:7 Split on >= lg) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* LEFT COLUMN: Applicants or Requests List */}
-        <div
-          className={`${
-            mobilePane === 'list' ? 'flex' : 'hidden lg:flex'
-          } lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex-col transition-colors`}
-        >
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50 dark:bg-slate-900/50">
-            {selectedApplicantId && (
-              <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-2xl text-xs text-emerald-600 dark:text-emerald-400 mb-1 font-bold">
-                <span>درخواست‌های متقاضی انتخاب‌شده</span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedApplicantId(null)}
-                  className="p-1 hover:bg-emerald-500/20 rounded-lg transition-colors text-slate-500 dark:text-slate-300 cursor-pointer"
-                  title="نمایش همه متقاضیان"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+      {/* Main Workspace: Collapsible Hover Right Rail + Spacious Conversation Canvas */}
+      <div className="relative flex flex-col lg:flex-row gap-3 items-stretch">
+        <CartableRequestsDrawer
+          isOfficial={isOfficial}
+          mobilePane={mobilePane}
+          viewMode={viewMode}
+          selectedReqId={selectedReqId}
+          selectedApplicantId={selectedApplicantId}
+          searchQuery={searchQuery}
+          categoryFilter={categoryFilter}
+          statusFilter={statusFilter}
+          categoriesDisabled={categoriesDisabled}
+          activeCategories={activeCategories}
+          applicantGroups={applicantGroups}
+          filteredRequestsList={filteredRequestsList}
+          totalRequestsCount={myRequests.length}
+          unreadCount={unreadCount}
+          getStatusText={getStatusText}
+          onSelectApplicant={setSelectedApplicantId}
+          onSelectRequest={(reqId) => {
+            setSelectedReqId(reqId);
+            setMobilePane('detail');
+          }}
+          onSearchChange={setSearchQuery}
+          onCategoryFilterChange={setCategoryFilter}
+          onStatusFilterChange={setStatusFilter}
+        />
 
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="جستجو در عنوان، کد پیگیری، متقاضی..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-3 pr-9 py-2.5 text-xs rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
-            </div>
-
-            {!categoriesDisabled && activeCategories.length > 0 && (
-              <div className="flex items-center gap-1 p-1 bg-slate-200/80 dark:bg-slate-800/80 rounded-xl text-xs overflow-x-auto scrollbar-none">
-                <button
-                  type="button"
-                  onClick={() => setCategoryFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg whitespace-nowrap font-bold transition-all cursor-pointer ${
-                    categoryFilter === 'all'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  همه
-                </button>
-                {activeCategories.map(cat => (
-                  <button
-                    type="button"
-                    key={cat.id || cat.key}
-                    onClick={() => setCategoryFilter(cat.key)}
-                    className={`px-3 py-1.5 rounded-lg whitespace-nowrap font-bold transition-all cursor-pointer ${
-                      categoryFilter === cat.key
-                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {cat.title.split(' ')[0]}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {isOfficial && viewMode === 'applicants' && !selectedApplicantId ? (
-            <div className="divide-y divide-slate-200/60 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
-              <div className="p-3 bg-slate-100 dark:bg-slate-900/80 text-[11px] text-slate-600 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
-                لیست متقاضیان (جهت مشاهده درخواست‌های فعال و مختومه‌شده هر فرد کلیک کنید):
-              </div>
-              {applicantGroups.length === 0 ? (
-                <div className="p-12 text-center text-xs text-slate-400 space-y-2">
-                  <Inbox className="w-8 h-8 mx-auto text-slate-400" />
-                  <p>هیچ متقاضی یافت نشد.</p>
-                </div>
-              ) : (
-                applicantGroups.map(group => (
-                  <button
-                    type="button"
-                    key={group.applicantId}
-                    onClick={() => setSelectedApplicantId(group.applicantId)}
-                    className="w-full p-4 text-right hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-3 group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-xs">
-                        <User className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                            {group.fullName}
-                          </h3>
-                          {group.hasUnread && (
-                            <span className="w-2 h-2 rounded-full bg-rose-500" />
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                          {group.roleTitle}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0 text-left">
-                      <div className="flex flex-col items-end gap-1">
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          {toPersianNumbers(group.activeRequests.length)} فعال
-                        </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                          {toPersianNumbers(group.closedRequests.length)} مختومه‌شده
-                        </span>
-                      </div>
-                      <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:-translate-x-1 transition-transform" />
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-200/60 dark:divide-slate-800 max-h-[600px] overflow-y-auto">
-              {filteredRequestsList.length === 0 ? (
-                <div className="p-12 text-center text-xs text-slate-400 space-y-2">
-                  <Inbox className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-                  <p>هیچ درخواستی یافت نشد.</p>
-                </div>
-              ) : (
-                filteredRequestsList.map(req => {
-                  const isSelected = selectedReqId === req.id;
-                  const statusMeta = getStatusText(req.status);
-                  const isUnread = isOfficial ? req.hasUnreadSupervisor : req.hasUnreadApplicant;
-                  const cleanTrackingCode = toPersianNumbers(
-                    req.trackingNumber.replace('TRK-1403-', '').replace('TRK-', '')
-                  );
-
-                  return (
-                    <button
-                      type="button"
-                      key={req.id}
-                      onClick={() => {
-                        setSelectedReqId(req.id);
-                        setMobilePane('detail');
-                      }}
-                      className={`w-full p-3.5 text-right transition-colors flex flex-col gap-2 cursor-pointer ${
-                        isSelected
-                          ? 'bg-emerald-50/70 dark:bg-emerald-950/30 ring-1 ring-inset ring-emerald-500/30'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs gap-2">
-                        <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 min-w-0">
-                          <span className="text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-bold">
-                            #{cleanTrackingCode}
-                          </span>
-                          <span>·</span>
-                          <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
-                            {req.categoryTitle ? req.categoryTitle.split(' ')[0] : 'خدمات'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {isUnread && (
-                            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-black">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                              <span>جدید</span>
-                            </span>
-                          )}
-                          <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${statusMeta.color}`}
-                          >
-                            {statusMeta.label}
-                          </span>
-                        </div>
-                      </div>
-
-                      <h3 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 leading-snug">
-                        {req.title}
-                      </h3>
-
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">
-                          {req.applicantName}
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {toPersianNumbers(req.updatedAt)}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* RIGHT COLUMN: Case Inspector & Interactive Chat Canvas */}
+        {/* MAIN COLUMN: Case Inspector & Spacious Interactive Chat Canvas */}
         <div
           className={`${
             mobilePane === 'detail' ? 'flex' : 'hidden lg:flex'
-          } lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex-col transition-colors min-h-[540px] lg:min-h-[620px]`}
+          } flex-1 min-w-0 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex-col transition-colors min-h-[580px] lg:min-h-[660px]`}
         >
           {/* Sticky Mobile Master-Detail Back Header (< lg) */}
-          <div className="lg:hidden sticky top-0 z-20 px-3.5 py-2.5 bg-gradient-to-l from-[#071E17] to-emerald-800 text-white flex items-center justify-between gap-2 border-b border-amber-400/25">
+          <div className="lg:hidden sticky top-0 z-20 px-3.5 py-2 bg-gradient-to-l from-[#071E17] to-emerald-800 text-white flex items-center justify-between gap-2 border-b border-amber-400/25">
             <button
               type="button"
               onClick={() => setMobilePane('list')}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-xl bg-white/12 hover:bg-white/20 text-xs font-bold cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-white/12 hover:bg-white/20 text-xs font-bold cursor-pointer"
             >
               <ArrowRight className="w-4 h-4 text-amber-300" />
               <span>بازگشت به فهرست پرونده‌ها</span>
@@ -820,10 +635,10 @@ export const CartableSection: React.FC = () => {
           </div>
           {selectedRequest ? (
             <>
-              <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-slate-50/70 dark:bg-slate-900/60">
+              <div className="p-3 sm:px-4 sm:py-3 border-b border-slate-200 dark:border-slate-800 space-y-2 bg-slate-50/70 dark:bg-slate-900/60">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                       <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                         {selectedRequest.categoryTitle}
                       </span>
@@ -832,26 +647,32 @@ export const CartableSection: React.FC = () => {
                         کد پیگیری: {toPersianNumbers(selectedRequest.trackingNumber)}
                       </span>
                       <span>·</span>
-                      <span className="font-mono tabular-nums text-slate-400">
-                        {toPersianNumbers(selectedRequest.createdAt)}
+                      <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        {formatJalaliDateTime(selectedRequest.createdAt, { showTime: true })}
                       </span>
                     </div>
 
-                    <h2 className="text-base font-black text-slate-900 dark:text-white leading-snug">
-                      {selectedRequest.title}
-                    </h2>
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="text-[15px] font-black text-slate-900 dark:text-white leading-snug">
+                        {selectedRequest.title}
+                      </h2>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                      <span>
-                        متقاضی:{' '}
-                        <strong className="text-slate-900 dark:text-white font-bold">
-                          {selectedRequest.applicantName}
-                        </strong>
-                      </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {selectedRequest.applicantRoleTitle}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                        <span>
+                          متقاضی:{' '}
+                          <strong className="text-slate-900 dark:text-white font-bold">
+                            {selectedRequest.applicantName}
+                          </strong>
+                        </span>
+                        {isOfficial && selectedRequest.applicantRoleTitle && (
+                          <>
+                            <span className="text-slate-400">·</span>
+                            <span className="text-slate-500 dark:text-slate-400">
+                              {selectedRequest.applicantRoleTitle}
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -910,11 +731,9 @@ export const CartableSection: React.FC = () => {
                 />
               </div>
 
-              {/* Chat Message Timeline */}
+              {/* Chat Message Timeline (Spacious & Clear Two-Way Discussion) */}
               <div
-                className={`p-5 flex-1 overflow-y-auto space-y-4 bg-slate-50/50 dark:bg-slate-950/60 ${
-                  isOfficial ? 'min-h-[380px] max-h-[520px]' : 'min-h-[350px] max-h-[460px]'
-                }`}
+                className="p-4 sm:p-5 flex-1 overflow-y-auto space-y-4 bg-slate-50/60 dark:bg-slate-950/60 min-h-[400px] lg:min-h-[460px] max-h-[600px]"
               >
                 {selectedRequest.messages.map(msg => {
                   const isFromMe = msg.senderId === currentUser?.id;
@@ -925,7 +744,7 @@ export const CartableSection: React.FC = () => {
                       key={msg.id}
                       className={`flex flex-col ${isFromMe ? 'items-start' : 'items-end'}`}
                     >
-                      <div className="flex items-center gap-2 mb-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                      <div className="flex items-center gap-2 mb-1 px-1 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
                         <div className="flex items-center gap-1.5">
                           {isStaff ? (
                             <Shield className="w-3.5 h-3.5 text-amber-500" />
@@ -942,13 +761,13 @@ export const CartableSection: React.FC = () => {
                           </span>
                         )}
                         <span>·</span>
-                        <span className="font-mono tabular-nums text-slate-400">
-                          {toPersianNumbers(msg.timestamp)}
+                        <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                          {formatJalaliDateTime(msg.timestamp, { showTime: true, numeric: true })}
                         </span>
                       </div>
 
                       <div
-                        className={`max-w-[85%] p-4 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-sm transition-all space-y-2.5 ${
+                        className={`max-w-[88%] lg:max-w-[82%] px-4 py-3 rounded-2xl text-xs sm:text-[13px] leading-relaxed shadow-sm transition-all space-y-2 ${
                           isStaff
                             ? 'bg-amber-500/10 dark:bg-amber-950/25 text-slate-900 dark:text-amber-100 border border-amber-500/30 rounded-tl-none shadow-amber-500/5'
                             : isFromMe
@@ -968,8 +787,8 @@ export const CartableSection: React.FC = () => {
                 })}
 
                 {selectedRequest.status === 'archived' && (
-                  <div className="p-4 rounded-2xl bg-stone-500/15 border border-stone-500/30 text-slate-700 dark:text-stone-300 text-xs text-center flex items-center justify-center gap-2.5 font-bold my-4 shadow-xs">
-                    <Lock className="w-5 h-5 text-stone-500 shrink-0" />
+                  <div className="p-3.5 rounded-2xl bg-stone-500/15 border border-stone-500/30 text-slate-700 dark:text-stone-300 text-xs text-center flex items-center justify-center gap-2 font-bold my-3 shadow-xs">
+                    <Lock className="w-4 h-4 text-stone-500 shrink-0" />
                     <span>
                       این درخواست توسط مسئول مربوطه به طور کامل مختومه و بایگانی شده است. امکان ارسال پیام جدید وجود ندارد.
                     </span>
@@ -977,11 +796,11 @@ export const CartableSection: React.FC = () => {
                 )}
               </div>
 
-              {/* Reply Box with Secure Attachment Uploader (اصلاح ۱: پیوست گواهی/فایل در پاسخ مسئول و دانش‌آموخته) */}
+              {/* Compact Reply Box with Secure Attachment Uploader */}
               {selectedRequest.status !== 'archived' ? (
                 <form
                   onSubmit={handleSendReply}
-                  className="p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5"
+                  className="p-3 sm:px-4 sm:py-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2"
                 >
                   <input
                     ref={replyFileInputRef}
