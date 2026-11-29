@@ -17,6 +17,7 @@ import {
 } from '../../context/ThemeContext';
 import { Theme3ShowcaseEditorSection } from './Theme3ShowcaseEditorSection';
 import { HonorsManagerEditor } from '../admin/theme_customizer_subcomponents/CustomizerHonorsUnifiedTab';
+import { CustomizerNavigationTab } from '../admin/theme_customizer_subcomponents/CustomizerNavigationTab';
 import { THEME3_PALETTES } from './theme3Palettes';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
@@ -1232,6 +1233,36 @@ export const Theme3StudioPanel: React.FC<Theme3StudioPanelProps> = ({
                 );
               })}
             </div>
+          </div>
+
+          {/* Horizontal Top Navbar Manager (Shared Across Desktop Themes 2 & 3) */}
+          <div className="p-4 rounded-2xl border border-stone-200 bg-white space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-100">
+              <div>
+                <h4 className="text-xs font-black text-stone-900">
+                  نوار ناوبری افقی بالای داشبورد (ترتیب، نام و فعال/غیرفعال‌سازی عناوین)
+                </h4>
+                <p className="text-[10px] text-stone-500 mt-0.5">
+                  تعیین کنید کدام عناوین (از جمله «مشاوره تخصصی» و «خدمات پژوهشی») در نوار افقی بالا نمایش داده شوند و ترتیب آن‌ها چگونه باشد.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => patchTheme3({ showTopNavBar: !t3.showTopNavBar })}
+                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
+                  t3.showTopNavBar
+                    ? 'bg-emerald-800 text-white border-emerald-800'
+                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                }`}
+              >
+                {t3.showTopNavBar ? 'نوار افقی در تم ۳: فعال' : 'نوار افقی در تم ۳: خاموش'}
+              </button>
+            </div>
+            <CustomizerNavigationTab
+              crextioConfig={crextioConfig}
+              updateCrextioConfig={commit}
+              initialSubTab="horizontal"
+            />
           </div>
         </div>
       )}

@@ -6,6 +6,8 @@ import {
   AuditLog,
   DesignThemeType,
   AlumniProfileSettingsConfig,
+  IdentityFieldConfig,
+  AlumniKpiMetricId,
 } from '../types';
 import { api } from '../services/apiClient';
 import { clearAllDrafts } from '../utils/draftStorage';
@@ -44,7 +46,12 @@ export interface AuthContextType {
   users: User[];
   alumniProfileSettings: AlumniProfileSettingsConfig;
   refreshAlumniProfileSettings: () => Promise<void>;
-  updateAlumniProfileSettings: (updates: { allowAlumniProfileCompletion: boolean; noticeText?: string }) => Promise<AlumniProfileSettingsConfig>;
+  updateAlumniProfileSettings: (updates: {
+    allowAlumniProfileCompletion?: boolean;
+    noticeText?: string;
+    fieldsSchema?: IdentityFieldConfig[];
+    kpiCards?: AlumniKpiMetricId[];
+  }) => Promise<AlumniProfileSettingsConfig>;
   updateMyIdentity: (updates: Partial<User>) => Promise<{ user: User; settings: AlumniProfileSettingsConfig }>;
   login: (nationalId: string, password: string) => Promise<{ success: boolean; mustChangePassword?: boolean; user?: User; message?: string }>;
   logout: () => Promise<void>;
@@ -213,6 +220,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
         return;
       }
 
+      if (event.type === 'user.deleted') {
+        const delta = event.data?.data || event.data;
+        const resourceId = delta?.resourceId;
+        if (resourceId) {
+          setUsers(prev => prev.filter(u => u.id !== resourceId));
+        }
+        return;
+      }
+
       if (event.type.startsWith('user.')) {
         const delta = event.data?.data || event.data;
         const resourceId = delta?.resourceId;
@@ -293,26 +309,31 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({
   }, []);
 
   const updateAlumniProfileSettings = useCallback(
-    async (updates: { allowAlumniProfileCompletion: boolean; noticeText?: string }) => {
+    async (updates: {
+      allowAlumniProfileCompletion?: boolean;
+      noticeText?: string;
+      fieldsSchema?: IdentityFieldConfig[];
+      kpiCards?: AlumniKpiMetricId[];
+    }) => {
       try {
         const saved = await api.updateAlumniProfileSettings({
-          allowAlumniProfileCompletion: updates.allowAlumniProfileCompletion,
+          allowAlumniProfileCompletion:
+            updates.allowAlumniProfileCompletion !== undefined
+              ? updates.allowAlumniProfileCompletion
+              : alumniProfileSettings.allowAlumniProfileCompletion,
           noticeText: updates.noticeText ?? alumniProfileSettings.noticeText,
+          fieldsSchema: updates.fieldsSchema ?? alumniProfileSettings.fieldsSchema,
+          kpiCards: updates.kpiCards ?? alumniProfileSettings.kpiCards,
           expectedVersion: Number(alumniProfileSettings.version || 1),
         });
         setAlumniProfileSettings(saved);
-        notifyToast(
-          saved.allowAlumniProfileCompletion
-            ? 'امکان تکمیل اطلاعات هویتی توسط دانش‌آموختگان فعال شد.'
-            : 'تکمیل اطلاعات هویتی توسط دانش‌آموختگان موقتاً غیرفعال شد.',
-          'success'
-        );
+        notifyToast('تنظیمات کارت هویتی و ساختار فیلدها در پایگاه داده ذخیره شد.', 'success');
         return saved;
       } catch (err: any) {
         if (err?.status === 409) {
           await refreshAlumniProfileSettings();
         }
-        notifyToast(err?.message || 'خطا در ذخیره تنظیمات تکمیل اطلاعات هویتی', 'error');
+        notifyToast(err?.message || 'خطا در ذخیره تنظیمات کارت هویتی', 'error');
         throw err;
       }
     },

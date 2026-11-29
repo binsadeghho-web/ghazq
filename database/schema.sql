@@ -130,12 +130,15 @@ CREATE TABLE IF NOT EXISTS `users` (
   `residential_address` TEXT NULL,
   `permissions` JSON NULL,
   `section_permissions` JSON NULL,
+  `custom_fields` JSON NULL,
   `sessions` JSON NULL,
   `version` INT NOT NULL DEFAULT 1,
   `deleted_at` DATETIME(3) NULL DEFAULT NULL,
   `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   INDEX `idx_users_active_del` (`deleted_at`, `is_active`, `role`),
+  INDEX `idx_users_phone_del` (`deleted_at`, `phone`),
+  INDEX `idx_users_nid_del` (`deleted_at`, `national_id`),
   INDEX `idx_role_status` (`role`, `is_active`),
   INDEX `idx_province` (`province`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -8,14 +8,21 @@ import { sanitizeUserForApi } from '../admin/adminModule';
 import { extractExpectedVersion } from '../../platform/httpUtils';
 import { outbox } from '../../platform/outbox';
 import { auditChain } from '../../platform/auditChain';
-import { AlumniProfileSettingsConfig } from '../../../types';
+import { AlumniKpiMetricId, AlumniProfileSettingsConfig, IdentityFieldConfig } from '../../../types';
 import { normalizeDigits } from '../../platform/persianNormalizer';
+import {
+  DEFAULT_ALUMNI_KPI_CARDS,
+  DEFAULT_IDENTITY_FIELDS_SCHEMA,
+  resolveIdentityFieldsSchema,
+} from '../../../utils/identityFieldsSchema';
 
 const SETTINGS_KEY = 'alumni_profile_settings';
 
 const DEFAULT_PROFILE_SETTINGS: AlumniProfileSettingsConfig = {
   allowAlumniProfileCompletion: true,
   noticeText: 'تکمیل و ویرایش اطلاعات هویتی و سوابق علمی در این بخش با تایید مدیریت مرکز فعال است. چهار فیلد هویتی پایه (نام، کد ملی، شماره تماس و کد مرکز) همواره فقط خواندنی هستند.',
+  fieldsSchema: DEFAULT_IDENTITY_FIELDS_SCHEMA,
+  kpiCards: DEFAULT_ALUMNI_KPI_CARDS,
   version: 1,
 };
 
@@ -58,19 +65,25 @@ async function loadProfileSettings(): Promise<AlumniProfileSettingsConfig> {
   if (!record) {
     return { ...DEFAULT_PROFILE_SETTINGS };
   }
-  return {
+  const merged: AlumniProfileSettingsConfig = {
     ...DEFAULT_PROFILE_SETTINGS,
     ...(record.value || {}),
+    fieldsSchema: resolveIdentityFieldsSchema(record.value),
+    kpiCards:
+      Array.isArray(record.value?.kpiCards) && record.value.kpiCards.length > 0
+        ? record.value.kpiCards
+        : DEFAULT_ALUMNI_KPI_CARDS,
     version: record.version || 1,
     updatedBy: record.lastModifiedBy || record.value?.updatedBy,
     updatedAt: record.updatedAt || record.value?.updatedAt,
   };
+  return merged;
 }
 
 export function createUserRouter(): Router {
   const router = Router();
 
-  // Global Toggle Read (All authenticated users)
+  // Global Toggle & Schema Read (All authenticated users)
   router.get('/alumni-profile-settings', async (req: Request, res: Response, next) => {
     try {
       getCurrentUser(req);
@@ -81,7 +94,7 @@ export function createUserRouter(): Router {
     }
   });
 
-  // Global Toggle Update (Admin / Alumni Manager Only, Strict OCC)
+  // Global Toggle, Dynamic Fields Schema & KPI Cards Update (Admin / Alumni Manager Only, Strict OCC)
   router.put('/alumni-profile-settings', async (req: Request, res: Response, next) => {
     try {
       const u = getCurrentUser(req);
@@ -100,9 +113,34 @@ export function createUserRouter(): Router {
         );
       }
 
+      const prevValue = existingRecord?.value || DEFAULT_PROFILE_SETTINGS;
+
+      let nextFieldsSchema: IdentityFieldConfig[] = resolveIdentityFieldsSchema(prevValue);
+      if (Array.isArray(req.body?.fieldsSchema)) {
+        nextFieldsSchema = resolveIdentityFieldsSchema(req.body.fieldsSchema);
+      }
+
+      let nextKpiCards: AlumniKpiMetricId[] = Array.isArray(prevValue.kpiCards) && prevValue.kpiCards.length > 0
+        ? prevValue.kpiCards
+        : DEFAULT_ALUMNI_KPI_CARDS;
+      if (Array.isArray(req.body?.kpiCards)) {
+        const cleaned = req.body.kpiCards.filter((k: any) => typeof k === 'string' && k.trim().length > 0);
+        if (cleaned.length > 0) {
+          nextKpiCards = cleaned.slice(0, 8);
+        }
+      }
+
       const nextValue: AlumniProfileSettingsConfig = {
-        allowAlumniProfileCompletion: Boolean(req.body?.allowAlumniProfileCompletion),
-        noticeText: typeof req.body?.noticeText === 'string' ? req.body.noticeText.trim() : DEFAULT_PROFILE_SETTINGS.noticeText,
+        allowAlumniProfileCompletion:
+          req.body?.allowAlumniProfileCompletion !== undefined
+            ? Boolean(req.body.allowAlumniProfileCompletion)
+            : Boolean(prevValue.allowAlumniProfileCompletion),
+        noticeText:
+          typeof req.body?.noticeText === 'string'
+            ? req.body.noticeText.trim()
+            : prevValue.noticeText || DEFAULT_PROFILE_SETTINGS.noticeText,
+        fieldsSchema: nextFieldsSchema,
+        kpiCards: nextKpiCards,
         updatedBy: u.fullName,
         updatedAt: new Date().toISOString(),
         version: existingRecord ? Number(existingRecord.version) + 1 : 1,
@@ -114,7 +152,7 @@ export function createUserRouter(): Router {
         const upd = await adminSettingsRepo.updateOptimistic(SETTINGS_KEY, nextValue, baseVer, u.fullName);
         finalVersion = upd.newVersion;
       } else {
-        await adminSettingsRepo.saveSetting(SETTINGS_KEY, nextValue, 'Alumni Identity Card Completion Toggle', u.fullName);
+        await adminSettingsRepo.saveSetting(SETTINGS_KEY, nextValue, 'Alumni Identity Card Completion & Schema Config', u.fullName);
         finalVersion = 1;
       }
 
@@ -137,7 +175,7 @@ export function createUserRouter(): Router {
         actorName: u.fullName,
         actorRole: u.role,
         ip: req.ip || '127.0.0.1',
-        details: `امکان تکمیل اطلاعات هویتی توسط دانش‌آموختگان به حالت [${savedSettings.allowAlumniProfileCompletion ? 'فعال' : 'غیرفعال'}] تغییر یافت.`,
+        details: `پیکربندی کارت اطلاعات هویتی، فیلدها و آمارهای بخش کاربران و دانش‌آموختگان به‌روزرسانی شد (نسخه ${finalVersion}).`,
         severity: 'warning',
       });
 
@@ -169,7 +207,7 @@ export function createUserRouter(): Router {
     }
   });
 
-  // Self-Service Identity Card Update (Strict 4-core-field lock + Admin Completion Toggle + OCC)
+  // Self-Service Identity Card Update (Strict 4-core-field lock + Dynamic Schema + Custom Fields + OCC)
   router.put('/me/identity', async (req: Request, res: Response, next) => {
     try {
       const u = getCurrentUser(req);
@@ -204,14 +242,37 @@ export function createUserRouter(): Router {
         }
       }
 
+      const activeSchema = resolveIdentityFieldsSchema(settings);
+      const schemaByKey = new Map(activeSchema.map(f => [f.key, f]));
+
       const filteredUpdates: Record<string, any> = {};
       for (const [key, val] of Object.entries(body)) {
         if (SELF_SERVICE_IDENTITY_FIELDS.has(key) && val !== undefined) {
+          const def = schemaByKey.get(key);
+          if (!isOfficial && def && (def.enabled === false || def.editableByAlumni === false)) {
+            continue;
+          }
           if (typeof val === 'string') {
             filteredUpdates[key] = key === 'graduationYear' ? normalizeDigits(val).trim() : val.trim();
           } else {
             filteredUpdates[key] = val;
           }
+        }
+      }
+
+      // Handle dynamic customFields persistence into MySQL users.custom_fields JSON column
+      if (body.customFields && typeof body.customFields === 'object' && !Array.isArray(body.customFields)) {
+        const mergedCustomFields: Record<string, any> = { ...(dbUser.customFields || {}) };
+        let hasCustomChanges = false;
+        for (const [cKey, cVal] of Object.entries(body.customFields)) {
+          const def = schemaByKey.get(cKey);
+          if (!def || !def.isCustom || !def.enabled) continue;
+          if (!isOfficial && def.editableByAlumni === false) continue;
+          mergedCustomFields[cKey] = typeof cVal === 'string' ? cVal.trim() : cVal;
+          hasCustomChanges = true;
+        }
+        if (hasCustomChanges) {
+          filteredUpdates.customFields = mergedCustomFields;
         }
       }
 

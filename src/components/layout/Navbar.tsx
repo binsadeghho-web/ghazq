@@ -35,10 +35,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   setMobileMenuOpen,
   activeSectionTitle = 'کارتابل خدمات اداری و آموزشی',
 }) => {
-  const { currentUser, logout, switchUserRole, theme, toggleTheme, designTheme, setDesignTheme } = useApp();
+  const { currentUser, logout, switchUserRole, theme, toggleTheme, designTheme, setDesignTheme, alumniProfileSettings } = useApp();
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [isIdentityCardOpen, setIsIdentityCardOpen] = useState(false);
-  const completionPct = calculateProfileCompletion(currentUser).percentage;
+  const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
 
   const getRoleLabel = (role: UserRole) => {
     switch (role) {

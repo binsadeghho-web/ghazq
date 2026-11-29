@@ -40,6 +40,8 @@ import {
   LayoutGrid,
   ArrowRight,
   Sparkles,
+  Briefcase,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { AppSectionId } from '../../types';
@@ -53,6 +55,7 @@ import {
   isReadOnlyObserverRole,
 } from '../../utils/rbacPolicy';
 import type { CustomizerTab } from '../admin/ThemeCustomizerModal';
+import type { NavSubTab } from '../admin/theme_customizer_subcomponents/CustomizerNavigationTab';
 
 const AdminControlCenter = lazy(() =>
   import('../admin/AdminControlCenter').then(m => ({ default: m.AdminControlCenter }))
@@ -74,6 +77,7 @@ export const Theme3Layout: React.FC = () => {
     isAlumniPreview,
     setIsAlumniPreview,
     toggleAlumniPreview,
+    alumniProfileSettings,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -83,6 +87,7 @@ export const Theme3Layout: React.FC = () => {
   const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
   const [isCustomizerOpen, setIsCustomizerOpen] = useState<boolean>(false);
   const [customizerInitialTab, setCustomizerInitialTab] = useState<CustomizerTab>('modules');
+  const [customizerInitialNavSubTab, setCustomizerInitialNavSubTab] = useState<NavSubTab>('horizontal');
   const [isIdentityCardOpen, setIsIdentityCardOpen] = useState<boolean>(false);
   const [counselingDropdownOpen, setCounselingDropdownOpen] = useState<boolean>(false);
   const [hoveredNavId, setHoveredNavId] = useState<string | null>(null);
@@ -115,7 +120,7 @@ export const Theme3Layout: React.FC = () => {
     setSubTabNav({ nav, subTab, nonce: Date.now() });
   };
 
-  const completionPct = calculateProfileCompletion(currentUser).percentage;
+  const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
   const isStaffMember = isOrganizationalRole(currentUser?.role);
   const isReadOnlyObserver = isReadOnlyObserverRole(currentUser?.role);
   const currentRoleMeta = getRoleMetadata(currentUser?.role);
@@ -132,6 +137,7 @@ export const Theme3Layout: React.FC = () => {
       case 'Courses': return 'text-cyan-700';
       case 'Products': return 'text-violet-700';
       case 'Counseling': return 'text-rose-600';
+      case 'SpecializedCounseling': return 'text-amber-700';
       case 'Research': return 'text-teal-700';
       case 'Welfare': return 'text-pink-600';
       case 'Rulings': return 'text-amber-700';
@@ -150,12 +156,13 @@ export const Theme3Layout: React.FC = () => {
     { id: 'Courses', sectionId: 'courses', label: 'گالری دوره‌ها', icon: BookOpen },
     { id: 'Products', sectionId: 'products', label: 'کتاب و محصولات چند رسانه‌ای', icon: BookOpen },
     { id: 'Counseling', sectionId: 'counseling', label: 'مشاوره', icon: HeartHandshake },
-    { id: 'Research', sectionId: 'research', label: 'راهبری پژوهش و مقاله (خدمات پژوهشی)', icon: Compass },
+    { id: 'SpecializedCounseling', sectionId: 'specialized_counseling', label: 'مشاوره تخصصی', icon: Briefcase },
+    { id: 'Research', sectionId: 'research', label: 'خدمات پژوهشی', icon: Compass },
     { id: 'Welfare', sectionId: 'welfare', label: 'رفاهیات', icon: Gift },
     { id: 'Rulings', sectionId: 'rulings', label: 'تالار آراء', icon: Laptop },
     { id: 'Synergy', sectionId: 'synergy', label: 'هم‌افزایی', icon: HeartHandshake },
     { id: 'Finance', sectionId: 'finance', label: 'امور مالی و حسابداری', icon: Wallet },
-    { id: 'Alumni', sectionId: 'alumni', label: 'دانش‌آموختگان', icon: GraduationCap },
+    { id: 'Alumni', sectionId: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: GraduationCap },
     { id: 'Users', sectionId: 'users', label: 'مدیریت کاربران و نقش‌ها', icon: Users },
     { id: 'Admin', sectionId: 'admin', label: 'مدیریت سایت و پایش امنیت', icon: ShieldCheck },
     { id: 'Setting', sectionId: 'admin', label: 'تنظیمات', icon: Settings },
@@ -328,6 +335,7 @@ export const Theme3Layout: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setCustomizerInitialTab('navigation');
+                        setCustomizerInitialNavSubTab('horizontal');
                         setIsCustomizerOpen(true);
                       }}
                       className="flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-xl bg-white/10 hover:bg-white/16 text-[#FCFCF9] border border-white/15 text-xs font-bold transition-colors shrink-0 whitespace-nowrap cursor-pointer"
@@ -776,23 +784,23 @@ export const Theme3Layout: React.FC = () => {
               backgroundColor: palette.cardBg,
               borderColor: palette.headerBorder,
             }}
-            className="hidden lg:block relative backdrop-blur-2xl rounded-[22px] py-2 px-3.5 border shadow-[0_12px_30px_-20px_rgba(7,30,23,0.22)] z-20"
+            className="hidden lg:block relative backdrop-blur-2xl rounded-[22px] py-2 px-3 border shadow-[0_12px_30px_-20px_rgba(7,30,23,0.22)] z-20"
           >
           <span
             aria-hidden="true"
             style={{ background: palette.heroAccentLine }}
             className="pointer-events-none absolute inset-x-14 top-0 h-px"
           />
+          <div className="flex items-center gap-1.5">
           <div
             onMouseLeave={() => setHoveredNavId(null)}
-            className="flex items-center justify-start xl:justify-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 px-0.5"
+            className="flex-1 min-w-0 flex items-center justify-start xl:justify-center gap-1 overflow-x-auto scrollbar-none py-0.5 px-0.5"
           >
             {navItems.map(item => {
               const Icon = item.icon;
               const isActive =
                 activeNav === item.id ||
-                (item.id === 'Counseling' &&
-                  (activeNav === 'CounselingGeneral' || activeNav === 'SpecializedCounseling'));
+                (item.id === 'Counseling' && activeNav === 'CounselingGeneral');
               const isHovered = hoveredNavId === item.id;
               const iconAccent = getNavIconAccent(item.id);
 
@@ -821,7 +829,7 @@ export const Theme3Layout: React.FC = () => {
                       style={{
                         color: isActive ? palette.primaryButtonText : palette.brandTitleText,
                       }}
-                      className="group relative flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="group relative flex items-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {isHovered && !isActive && (
                         <motion.span
@@ -921,7 +929,7 @@ export const Theme3Layout: React.FC = () => {
                   style={{
                     color: isActive ? palette.primaryButtonText : palette.brandTitleText,
                   }}
-                  className="group relative flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  className="group relative flex items-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {isHovered && !isActive && (
                     <motion.span
@@ -953,6 +961,26 @@ export const Theme3Layout: React.FC = () => {
                 </motion.button>
               );
             })}
+          </div>
+          {canCustomizeLayout && (
+            <button
+              type="button"
+              onClick={() => {
+                setCustomizerInitialTab('navigation');
+                setCustomizerInitialNavSubTab('horizontal');
+                setIsCustomizerOpen(true);
+              }}
+              style={{
+                borderColor: palette.headerBorder,
+                color: palette.brandTitleText,
+              }}
+              title="تغییر ترتیب، نام و فعال یا غیرفعال‌سازی عناوین نوار بالا"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-xl bg-black/[0.04] hover:bg-[#071E17] hover:!text-[#F3D078] border text-[11px] font-black transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">تنظیم منوی بالا</span>
+            </button>
+          )}
           </div>
         </nav>
         )}
@@ -1056,6 +1084,7 @@ export const Theme3Layout: React.FC = () => {
           <ThemeCustomizerModal
             isOpen={isCustomizerOpen}
             initialTab={customizerInitialTab}
+            initialNavSubTab={customizerInitialNavSubTab}
             onClose={() => setIsCustomizerOpen(false)}
           />
         </Suspense>

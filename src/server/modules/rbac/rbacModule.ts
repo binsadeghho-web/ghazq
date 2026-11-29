@@ -636,6 +636,11 @@ export function createRbacRouter(): Router {
         throw AppError.badRequest('این کد ملی یا شماره کاربری قبلاً در سامانه ثبت شده است. لطفاً از بخش ورود اقدام فرمایید.');
       }
 
+      const existingPhone = await userRepository.findByPhone(phone);
+      if (existingPhone) {
+        throw AppError.badRequest('این شماره تلفن همراه قبلاً در سامانه ثبت شده است. شماره موبایل باید برای هر کاربر یکتا باشد.');
+      }
+
       await loadAndEnsureRolePolicies();
       const customerPolicy = serverRolePoliciesCache.customer || DEFAULT_ROLE_POLICIES.customer;
       const passwordHash = bcrypt.hashSync(password, 10);

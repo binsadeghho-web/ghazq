@@ -160,6 +160,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     synergyPosts,
     crextioConfig,
     generalShowcase,
+    alumniProfileSettings,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -221,7 +222,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     [crextioConfig.mobileConfig]
   );
 
-  const completionPct = calculateProfileCompletion(currentUser).percentage;
+  const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
   const welcomeTitle = formatWelcomeBannerTitle(
     crextioConfig.heroTitle,
     crextioConfig.heroGreetingPrefix,
@@ -290,7 +291,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     { id: 'Products', sectionId: 'products', label: 'انتشارات', icon: BookMarked, accentColor: 'text-indigo-700' },
     { id: 'Synergy', sectionId: 'synergy', label: 'هم‌افزایی', icon: Users2, accentColor: 'text-violet-700' },
     { id: 'Finance', sectionId: 'finance', label: 'امور مالی', icon: Wallet, accentColor: 'text-emerald-800' },
-    { id: 'Alumni', sectionId: 'alumni', label: 'دانش‌آموختگان', icon: Award, accentColor: 'text-teal-800' },
+    { id: 'Alumni', sectionId: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: Award, accentColor: 'text-teal-800' },
     { id: 'Users', sectionId: 'users', label: 'کاربران', icon: Users, accentColor: 'text-indigo-800' },
     { id: 'Admin', sectionId: 'admin', label: 'مدیریت', icon: ShieldCheck, accentColor: 'text-stone-800' },
   ];
@@ -1128,37 +1129,45 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                   {currentUser && (
                     <motion.button
                       type="button"
-                      whileTap={{ scale: 0.94 }}
+                      whileTap={{ scale: 0.95 }}
                       onClick={onOpenIdentityCard}
-                      className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] rounded-2xl bg-white/10 hover:bg-white/16 border border-[#F3D078]/30 text-[11px] font-black text-white transition-colors cursor-pointer shrink-0"
+                      style={{
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 100%)',
+                      }}
+                      className="flex items-center gap-2 px-3 py-1.5 min-h-[46px] rounded-2xl border border-[#F3D078]/45 text-[11px] font-black text-white shadow-sm transition-colors cursor-pointer shrink-0"
                       aria-label="کارت اطلاعات هویتی من"
                     >
-                      <svg className="w-7 h-7 -rotate-90 shrink-0" viewBox="0 0 30 30" aria-hidden="true">
-                        <circle
-                          cx="15"
-                          cy="15"
-                          r="12"
-                          fill="none"
-                          stroke="rgba(255,255,255,0.16)"
-                          strokeWidth="2.5"
-                        />
-                        <motion.circle
-                          cx="15"
-                          cy="15"
-                          r="12"
-                          fill="none"
-                          stroke="#F3D078"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeDasharray={ringCircumference}
-                          initial={{ strokeDashoffset: ringCircumference }}
-                          animate={{ strokeDashoffset: ringOffset }}
-                          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-                        />
-                      </svg>
+                      <div className="relative shrink-0 flex items-center justify-center">
+                        <svg className="w-7 h-7 -rotate-90" viewBox="0 0 30 30" aria-hidden="true">
+                          <circle
+                            cx="15"
+                            cy="15"
+                            r="12"
+                            fill="none"
+                            stroke="rgba(255,255,255,0.18)"
+                            strokeWidth="2.5"
+                          />
+                          <motion.circle
+                            cx="15"
+                            cy="15"
+                            r="12"
+                            fill="none"
+                            stroke="#F3D078"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeDasharray={ringCircumference}
+                            initial={{ strokeDashoffset: ringCircumference }}
+                            animate={{ strokeDashoffset: ringOffset }}
+                            transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                          />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[8.5px] font-black tabular-nums text-[#F3D078]">
+                          {toPersianNumbers(completionPct)}٪
+                        </span>
+                      </div>
                       <div className="text-right leading-tight">
-                        <span className="block text-[9px] text-[#F3D078] font-bold">هویت</span>
-                        <span className="tabular-nums text-[11px] font-black">{toPersianNumbers(completionPct)}٪</span>
+                        <span className="block text-[9.5px] text-[#F3D078] font-black">کارت هویتی</span>
+                        <span className="block text-[9.5px] text-white/85 font-semibold mt-0.5">مشاهده / تکمیل</span>
                       </div>
                     </motion.button>
                   )}

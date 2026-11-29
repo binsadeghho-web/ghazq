@@ -61,6 +61,7 @@ export interface UserDbRow {
   deleted_at?: string | Date | null;
   sessions?: string | object | null;
   section_permissions?: string | object | null;
+  custom_fields?: string | object | null;
   created_at: string | Date;
   updated_at: string | Date;
 }
@@ -99,6 +100,18 @@ export function mapRowToUser(row: UserDbRow): User & { password_hash?: string; v
       associationContributions = JSON.parse(row.association_contributions);
     } else if (Array.isArray(row.association_contributions)) {
       associationContributions = row.association_contributions;
+    }
+  } catch {}
+
+  let customFields: Record<string, any> | undefined = undefined;
+  try {
+    if (typeof row.custom_fields === 'string') {
+      const parsed = JSON.parse(row.custom_fields);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        customFields = parsed;
+      }
+    } else if (row.custom_fields && typeof row.custom_fields === 'object' && !Array.isArray(row.custom_fields)) {
+      customFields = row.custom_fields as Record<string, any>;
     }
   } catch {}
 
@@ -158,6 +171,7 @@ export function mapRowToUser(row: UserDbRow): User & { password_hash?: string; v
     status: row.deleted_at ? 'archived' : (row.is_locked ? 'locked' : (row.is_active ? 'active' : 'suspended')),
     sessions,
     sectionPermissions,
+    customFields,
     password_hash: row.password_hash || undefined,
   };
 
@@ -174,6 +188,14 @@ async function ensureCenterCodeColumn(): Promise<void> {
   try {
     const p = getPool();
     await p.query(`ALTER TABLE users ADD COLUMN center_code VARCHAR(64) NULL UNIQUE;`);
+  } catch {}
+  try {
+    const p = getPool();
+    await p.query(`ALTER TABLE users ADD COLUMN custom_fields JSON NULL;`);
+  } catch {}
+  try {
+    const p = getPool();
+    await p.query(`CREATE INDEX idx_users_phone_del ON users (deleted_at, phone);`);
   } catch {}
   centerCodeColEnsured = true;
 }
@@ -211,6 +233,7 @@ export class UserRepository {
 
   async findById(id: string, includeArchived = false): Promise<(User & { password_hash?: string; version: number }) | undefined> {
     ensureDatabaseConnection();
+    await ensureCenterCodeColumn();
     try {
       const sql = includeArchived
         ? `SELECT * FROM users WHERE (id = ? OR national_id = ?) LIMIT 1`
@@ -227,6 +250,30 @@ export class UserRepository {
       return undefined;
     } catch (err: any) {
       logger.error(`MySQL findById error: ${err.message}`);
+      throw AppError.serviceUnavailable('پایگاه داده در دسترس نیست یا با خطا مواجه شد.');
+    }
+  }
+
+  async findByPhone(phone: string, excludeUserId?: string): Promise<(User & { password_hash?: string; version: number }) | undefined> {
+    ensureDatabaseConnection();
+    await ensureCenterCodeColumn();
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) return undefined;
+    try {
+      let sql = `SELECT * FROM users WHERE phone = ? AND deleted_at IS NULL`;
+      const params: any[] = [cleanPhone];
+      if (excludeUserId) {
+        sql += ` AND id != ? AND id != ?`;
+        params.push(toIdBuffer(excludeUserId), excludeUserId);
+      }
+      sql += ` LIMIT 1`;
+      const rows = await selectWithTimeout<UserDbRow>(sql, params, 3000);
+      if (rows && rows.length > 0) {
+        return mapRowToUser(rows[0]);
+      }
+      return undefined;
+    } catch (err: any) {
+      logger.error(`MySQL findByPhone error: ${err.message}`);
       throw AppError.serviceUnavailable('پایگاه داده در دسترس نیست یا با خطا مواجه شد.');
     }
   }
@@ -279,10 +326,13 @@ export class UserRepository {
     judicialSpecialty?: string;
     permissions?: any;
     sectionPermissions?: any;
+    customFields?: Record<string, any>;
+    hasAccount?: boolean;
   }): Promise<User> {
     const avatarText = user.avatarText || user.fullName.slice(0, 2);
     const isActive = user.isActive !== undefined ? user.isActive : true;
     const mustChangePassword = user.mustChangePassword !== undefined ? user.mustChangePassword : true;
+    const hasAccount = user.hasAccount !== undefined ? user.hasAccount : true;
     const username = user.username || user.nationalId;
 
     const newUser: User = {
@@ -355,51 +405,8 @@ export class UserRepository {
           membership_status, internal_notes, employment_status, current_judicial_post,
           service_years, judicial_specialty, permissions, organization, graduation_year,
           avatar_text, is_active, is_locked, failed_attempts, token_version, must_change_password,
-          has_account, version, sessions, section_permissions
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1, ?, 1, 1, '[]', ?)
-        ON DUPLICATE KEY UPDATE
-          center_code = COALESCE(VALUES(center_code), center_code),
-          password_hash = VALUES(password_hash),
-          full_name = VALUES(full_name),
-          phone = VALUES(phone),
-          role = VALUES(role),
-          role_title = VALUES(role_title),
-          site_title = VALUES(site_title),
-          profile_picture_url = VALUES(profile_picture_url),
-          personnel_id = VALUES(personnel_id),
-          judicial_grade = VALUES(judicial_grade),
-          court_branch = VALUES(court_branch),
-          province = VALUES(province),
-          email = VALUES(email),
-          academic_degree = VALUES(academic_degree),
-          thesis_title = VALUES(thesis_title),
-          supervisor_professor = VALUES(supervisor_professor),
-          birth_date = VALUES(birth_date),
-          father_name = VALUES(father_name),
-          id_number = VALUES(id_number),
-          marital_status = VALUES(marital_status),
-          children_count = VALUES(children_count),
-          residential_address = VALUES(residential_address),
-          seminary_level = VALUES(seminary_level),
-          seminary_school = VALUES(seminary_school),
-          university_degree = VALUES(university_degree),
-          university_name = VALUES(university_name),
-          field_of_study = VALUES(field_of_study),
-          academic_honors = VALUES(academic_honors),
-          association_membership_date = VALUES(association_membership_date),
-          association_responsibility = VALUES(association_responsibility),
-          association_contributions = VALUES(association_contributions),
-          membership_status = VALUES(membership_status),
-          internal_notes = VALUES(internal_notes),
-          employment_status = VALUES(employment_status),
-          current_judicial_post = VALUES(current_judicial_post),
-          service_years = VALUES(service_years),
-          judicial_specialty = VALUES(judicial_specialty),
-          permissions = VALUES(permissions),
-          organization = VALUES(organization),
-          graduation_year = VALUES(graduation_year),
-          avatar_text = VALUES(avatar_text),
-          is_active = VALUES(is_active)`,
+          has_account, version, sessions, section_permissions, custom_fields
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1, ?, ?, 1, '[]', ?, ?)`,
         [
           toIdBuffer(user.id),
           user.nationalId,
@@ -447,11 +454,16 @@ export class UserRepository {
           avatarText,
           isActive ? 1 : 0,
           mustChangePassword ? 1 : 0,
+          hasAccount ? 1 : 0,
           user.sectionPermissions ? JSON.stringify(user.sectionPermissions) : null,
+          user.customFields ? JSON.stringify(user.customFields) : null,
         ]
       );
     } catch (err: any) {
       logger.error(`MySQL createUser error: ${err.message}`);
+      if (err?.code === 'ER_DUP_ENTRY') {
+        throw AppError.conflict('کد ملی، نام کاربری، شماره موبایل یا کد مرکز وارد شده از قبل در سامانه ثبت شده است.');
+      }
       throw AppError.serviceUnavailable('ثبت کاربر در پایگاه داده با خطا مواجه شد.');
     }
 
@@ -469,6 +481,8 @@ export class UserRepository {
   ): Promise<User> {
     ensureDatabaseConnection();
 
+    await ensureCenterCodeColumn();
+
     // 1. Dynamic Uniqueness check ONLY for fields explicitly supplied in updates
     const checkConds: string[] = [];
     const checkParams: any[] = [];
@@ -476,6 +490,10 @@ export class UserRepository {
     if (updates.nationalId !== undefined && updates.nationalId !== null && String(updates.nationalId).trim() !== '') {
       checkConds.push('national_id = ?');
       checkParams.push(String(updates.nationalId).trim());
+    }
+    if (updates.phone !== undefined && updates.phone !== null && String(updates.phone).trim() !== '') {
+      checkConds.push('phone = ?');
+      checkParams.push(String(updates.phone).trim());
     }
     if (updates.username !== undefined && updates.username !== null && String(updates.username).trim() !== '') {
       checkConds.push('username = ?');
@@ -493,7 +511,7 @@ export class UserRepository {
 
       const [existing]: any = await pool.query(sql, checkParams);
       if (existing && existing.length > 0) {
-        throw AppError.conflict('کد ملی، نام کاربری یا کد مرکز وارد شده متعلق به کاربر دیگری است.');
+        throw AppError.conflict('کد ملی، شماره موبایل، نام کاربری یا کد مرکز وارد شده متعلق به کاربر دیگری است.');
       }
     }
 
@@ -572,9 +590,17 @@ export class UserRepository {
           fields.push(`section_permissions = ?`);
           params.push(updates.sectionPermissions ? JSON.stringify(updates.sectionPermissions) : null);
         }
+        if (updates.customFields !== undefined) {
+          fields.push(`custom_fields = ?`);
+          params.push(updates.customFields ? JSON.stringify(updates.customFields) : null);
+        }
         if (updates.sessions !== undefined) {
           fields.push(`sessions = ?`);
           params.push(updates.sessions ? JSON.stringify(updates.sessions) : '[]');
+        }
+        if (updates.hasAccount !== undefined) {
+          fields.push('has_account = ?');
+          params.push(updates.hasAccount ? 1 : 0);
         }
         if (updates.isActive !== undefined) {
           fields.push('is_active = ?');
@@ -716,6 +742,7 @@ export class UserRepository {
 
   async listUsers(search?: string, roleFilter?: string, includeArchived = false): Promise<User[]> {
     ensureDatabaseConnection();
+    await ensureCenterCodeColumn();
     try {
       let sql = `SELECT * FROM users WHERE 1=1`;
       const params: any[] = [];
@@ -735,14 +762,102 @@ export class UserRepository {
         params.push(term, term, term, term, term, term);
       }
 
-      sql += ` ORDER BY created_at DESC LIMIT 200`;
+      sql += ` ORDER BY created_at DESC LIMIT 2000`;
 
-      const rows = await selectWithTimeout<UserDbRow>(sql, params, 3000);
+      const rows = await selectWithTimeout<UserDbRow>(sql, params, 5000);
       return (rows || []).map(r => mapRowToUser(r));
     } catch (err: any) {
       logger.error(`MySQL listUsers error: ${err.message}`);
       throw AppError.serviceUnavailable('پایگاه داده در دسترس نیست یا با خطا مواجه شد.');
     }
+  }
+
+  async findDuplicateGroups(): Promise<{
+    duplicateNationalIds: Array<{ key: string; users: User[] }>;
+    duplicatePhones: Array<{ key: string; users: User[] }>;
+  }> {
+    ensureDatabaseConnection();
+    await ensureCenterCodeColumn();
+    const allActive = await this.listUsers(undefined, undefined, false);
+
+    const byNid = new Map<string, User[]>();
+    const byPhone = new Map<string, User[]>();
+
+    const norm = (v: string | undefined) => {
+      const p = '۰۱۲۳۴۵۶۷۸۹';
+      const a = '٠١٢٣٤٥٦٧٨٩';
+      return String(v || '')
+        .replace(/[۰-۹]/g, d => String(p.indexOf(d)))
+        .replace(/[٠-٩]/g, d => String(a.indexOf(d)))
+        .replace(/\s+/g, '')
+        .trim();
+    };
+
+    for (const u of allActive) {
+      const nid = norm(u.nationalId);
+      if (nid) {
+        const arr = byNid.get(nid) || [];
+        arr.push(u);
+        byNid.set(nid, arr);
+      }
+      const ph = norm(u.phone);
+      if (ph) {
+        const arr = byPhone.get(ph) || [];
+        arr.push(u);
+        byPhone.set(ph, arr);
+      }
+    }
+
+    const duplicateNationalIds = Array.from(byNid.entries())
+      .filter(([, list]) => list.length > 1)
+      .map(([key, users]) => ({ key, users }));
+
+    const duplicatePhones = Array.from(byPhone.entries())
+      .filter(([, list]) => list.length > 1)
+      .map(([key, users]) => ({ key, users }));
+
+    return { duplicateNationalIds, duplicatePhones };
+  }
+
+  async softDeleteDuplicates(
+    targets: Array<{ id: string; version?: number }>,
+    actorId: string
+  ): Promise<string[]> {
+    ensureDatabaseConnection();
+    const deletedIds: string[] = [];
+
+    await withTx(async (conn) => {
+      for (const item of targets) {
+        if (!item?.id) continue;
+        if (item.id === actorId) {
+          throw AppError.badRequest('نمی‌توانید حساب کاربری فعال خودتان را حذف نمایید.');
+        }
+        const idBuf = toIdBuffer(item.id);
+        let sql = `UPDATE users
+                   SET deleted_at = NOW(3),
+                       status = 'archived',
+                       is_active = FALSE,
+                       token_version = token_version + 1,
+                       version = version + 1
+                   WHERE (id = ? OR id = ?) AND deleted_at IS NULL`;
+        const params: any[] = [idBuf, item.id];
+        if (item.version !== undefined && !isNaN(Number(item.version))) {
+          sql += ` AND version = ?`;
+          params.push(Number(item.version));
+        }
+
+        const [res]: any = await conn.query(sql, params);
+        if (res && res.affectedRows === 0) {
+          throw AppError.conflict('اطلاعات یکی از کاربران تکراری هم‌زمان تغییر کرده یا قبلاً حذف شده است.');
+        }
+
+        await conn.query(`UPDATE user_sessions SET is_revoked = TRUE WHERE user_id = ? OR user_id = ?`, [idBuf, item.id]);
+        await conn.query(`UPDATE refresh_tokens SET is_revoked = TRUE, revocation_reason = 'USER_DEDUPLICATED' WHERE user_id = ? OR user_id = ?`, [idBuf, item.id]);
+        deletedIds.push(item.id);
+      }
+    });
+
+    return deletedIds;
   }
 }
 

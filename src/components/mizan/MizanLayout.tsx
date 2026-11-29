@@ -143,7 +143,7 @@ export const MizanLayout: React.FC = () => {
       items: [
         { id: 'welfare', label: 'تسهیلات، اقامتگاه و هدایا', icon: Gift, color: '#B23A00' },
         { id: 'synergy', label: 'دیوار هم‌افزایی و تبادل نظر', icon: Users2, color: '#3463A6' },
-        { id: 'alumni', label: 'شبکه دانش‌آموختگان و قضات', icon: Users, color: '#158561' }
+        { id: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: Users, color: '#158561' }
       ]
     },
     ...(isAdminOrSupervisor ? [{

@@ -129,6 +129,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     crextioConfig,
     updateCrextioConfig,
     generalShowcase,
+    alumniProfileSettings,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -203,7 +204,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     [incomingPalette, t3.theme3PalettePolicy, t3.theme3Palette, userTheme3Palette]
   );
 
-  const completionPct = calculateProfileCompletion(currentUser).percentage;
+  const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
   const welcomeTitle = formatWelcomeBannerTitle(
     t3.heroTitleOverride?.trim() ? t3.heroTitleOverride : crextioConfig.heroTitle,
     crextioConfig.heroGreetingPrefix,
@@ -270,7 +271,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     Products: { id: 'Products', sectionId: 'products', label: 'انتشارات', icon: BookMarked, accentColor: 'text-indigo-700' },
     Synergy: { id: 'Synergy', sectionId: 'synergy', label: 'هم‌افزایی', icon: Users2, accentColor: 'text-violet-700' },
     Finance: { id: 'Finance', sectionId: 'finance', label: 'امور مالی', icon: Wallet, accentColor: 'text-emerald-800' },
-    Alumni: { id: 'Alumni', sectionId: 'alumni', label: 'دانش‌آموختگان', icon: Award, accentColor: 'text-teal-800' },
+    Alumni: { id: 'Alumni', sectionId: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: Award, accentColor: 'text-teal-800' },
     Users: { id: 'Users', sectionId: 'users', label: 'کاربران', icon: Users, accentColor: 'text-indigo-800' },
     Admin: { id: 'Admin', sectionId: 'admin', label: 'مدیریت', icon: ShieldCheck, accentColor: 'text-stone-800' },
   };

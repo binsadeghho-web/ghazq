@@ -231,10 +231,10 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
     {
       id: 'Alumni',
       sectionId: 'alumni',
-      title: 'بانک جامع دانش‌آموختگان',
-      subtext: 'فهرست ۱,۰۰۰ دانش‌آموخته حوزوی و قضایی، سوابق علمی و تخصصی',
+      title: 'کاربران و دانش‌آموختگان',
+      subtext: 'مدیریت پرونده دانش‌آموختگان، مسئولین و کاربران آزاد با ورود و خروجی اکسل',
       badge: 'دایرکتوری',
-      tag: 'بانک اطلاعاتی',
+      tag: 'مدیریت اعضا',
       icon: Users2,
       accent: '#0D9488',
       category: 'مدیریت',

@@ -72,6 +72,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
     synergyPosts,
     crextioConfig,
     updateCrextioConfig,
+    alumniProfileSettings,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -225,10 +226,10 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
       navTab: 'alumni',
       sectionId: 'alumni',
       staffOnly: true,
-      title: 'دانش‌آموختگان',
-      subtext: 'بانک جامع سوابق هویتی، قضایی، پژوهشی، رساله‌ها و ثبت پرونده‌های تفصیلی',
-      badge: 'بانک دانش‌آموختگان',
-      trendContext: `${toPersianNumbers(users.filter(u => u.role === 'alumni' || u.judicialGrade).length)} پرونده ثبت‌شده دانش‌آموخته`,
+      title: 'کاربران و دانش‌آموختگان',
+      subtext: 'مدیریت پرونده دانش‌آموختگان، مسئولین و کاربران آزاد با ورود و خروجی اکسل',
+      badge: 'کاربران و دانش‌آموختگان',
+      trendContext: `${toPersianNumbers(users.length)} پرونده ثبت‌شده در سامانه`,
       accent: 'emerald',
       icon: <GraduationCap className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />,
     },
@@ -267,7 +268,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
     return canViewSection(currentUser, card.sectionId, rolePolicies);
   });
 
-  const completionPct = calculateProfileCompletion(currentUser).percentage;
+  const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
   const ringCirc = 2 * Math.PI * 11;
   const ringOff = ringCirc * (1 - Math.max(0, Math.min(100, completionPct)) / 100);
 

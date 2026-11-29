@@ -83,7 +83,12 @@ export interface AppContextType {
   users: User[];
   alumniProfileSettings: AlumniProfileSettingsConfig;
   refreshAlumniProfileSettings: () => Promise<void>;
-  updateAlumniProfileSettings: (updates: { allowAlumniProfileCompletion: boolean; noticeText?: string }) => Promise<AlumniProfileSettingsConfig>;
+  updateAlumniProfileSettings: (updates: {
+    allowAlumniProfileCompletion?: boolean;
+    noticeText?: string;
+    fieldsSchema?: import('../types').IdentityFieldConfig[];
+    kpiCards?: import('../types').AlumniKpiMetricId[];
+  }) => Promise<AlumniProfileSettingsConfig>;
   updateMyIdentity: (updates: Partial<User>) => Promise<{ user: User; settings: AlumniProfileSettingsConfig }>;
   cartableRequests: CartableRequest[];
   courses: Course[];

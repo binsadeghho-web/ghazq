@@ -145,6 +145,7 @@ export interface User {
   currentJudicialPost?: string;
   serviceYears?: number;
   judicialSpecialty?: string; // کیفری، حقوقی، خانواده، اقتصادی، اداری
+  customFields?: Record<string, any>; // فیلدهای سفارشی تعریف‌شده توسط مسئول
   
   permissions?: UserPermissions;
 }
@@ -1377,9 +1378,39 @@ export interface CounselingRequest {
   updatedAt?: string;
 }
 
+export type IdentityFieldTabId = 'identity' | 'academic' | 'association' | 'career';
+export type IdentityFieldType = 'text' | 'number' | 'textarea' | 'select' | 'date';
+
+export interface IdentityFieldConfig {
+  key: string;
+  label: string;
+  tab: IdentityFieldTabId;
+  type: IdentityFieldType;
+  enabled: boolean;
+  isCustom?: boolean;
+  isCoreLocked?: boolean;
+  editableByAlumni?: boolean;
+  required?: boolean;
+  placeholder?: string;
+  options?: string[];
+  order: number;
+}
+
+export type AlumniKpiMetricId =
+  | 'total_users'
+  | 'alumni_count'
+  | 'officials_count'
+  | 'customers_count'
+  | 'with_account'
+  | 'without_account'
+  | 'high_grade_judges'
+  | 'avg_completion';
+
 export interface AlumniProfileSettingsConfig {
   allowAlumniProfileCompletion: boolean;
   noticeText?: string;
+  fieldsSchema?: IdentityFieldConfig[];
+  kpiCards?: AlumniKpiMetricId[];
   updatedBy?: string;
   updatedAt?: string;
   version: number;

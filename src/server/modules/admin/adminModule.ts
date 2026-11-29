@@ -65,32 +65,42 @@ export class AdminService {
     organization: string;
     graduationYear: string;
     mustChangePassword?: boolean;
+    hasAccount?: boolean;
     siteTitle?: string;
     profilePictureUrl?: string;
     judicialGrade?: number;
     courtBranch?: string;
     province?: string;
+    customFields?: Record<string, any>;
+    [key: string]: any;
   }): Promise<User> {
     AuthorizationPolicy.requireRole(authCtx, ['admin', 'supervisor']);
     assertCanManageTargetUser(authCtx, undefined, data.role || 'alumni');
 
     const nationalId = (data.nationalId ? normalizeDigits(data.nationalId) : '').trim();
     const centerCode = data.centerCode ? normalizeDigits(data.centerCode).trim() : undefined;
-    const phone = (data.phone ? normalizeDigits(data.phone) : '09120000000').trim();
+    const phone = (data.phone ? normalizeDigits(data.phone) : '').trim();
     const username = data.username ? normalizeDigits(data.username).trim() : nationalId;
-    const rawPassword = data.password ? normalizeDigits(data.password).trim() : phone;
+    const rawPassword = data.password ? normalizeDigits(data.password).trim() : (phone || nationalId);
 
     if (!nationalId || nationalId.length < 3) {
       throw AppError.badRequest('کد ملی یا شناسه کاربری باید حداقل ۳ کاراکتر باشد.');
+    }
+    if (!phone || phone.length < 8) {
+      throw AppError.badRequest('شماره تلفن همراه معتبر و یکتا الزامی است.');
     }
     if (!data.fullName || data.fullName.trim().length < 2) {
       throw AppError.badRequest('نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد.');
     }
 
-    // Check duplicate nationalId or username
+    // Check duplicate nationalId, username, OR phone
     const existing = await userRepository.findByNationalIdOrUsername(nationalId);
     if (existing) {
-      throw AppError.badRequest('کاربری با این کد ملی یا نام کاربری از قبل در سامانه ثبت شده است.');
+      throw AppError.conflict('کاربری با این کد ملی یا نام کاربری از قبل در سامانه ثبت شده است.');
+    }
+    const existingPhone = await userRepository.findByPhone(phone);
+    if (existingPhone) {
+      throw AppError.conflict('کاربری با این شماره تلفن همراه از قبل در سامانه ثبت شده است.');
     }
 
     const passwordHash = await bcrypt.hash(rawPassword, 8);
@@ -105,14 +115,43 @@ export class AdminService {
       fullName: data.fullName.trim(),
       phone,
       role: data.role || 'alumni',
-      roleTitle: data.roleTitle || 'دانش‌آموخته نخبه',
+      roleTitle: data.roleTitle || (data.role === 'customer' ? 'کاربر آزاد' : 'دانش‌آموخته نخبه'),
       siteTitle: data.siteTitle,
       profilePictureUrl: data.profilePictureUrl,
+      personnelId: data.personnelId,
       judicialGrade: data.judicialGrade,
       courtBranch: data.courtBranch,
       province: data.province,
+      email: data.email,
+      academicDegree: data.academicDegree,
+      thesisTitle: data.thesisTitle,
+      supervisorProfessor: data.supervisorProfessor,
+      birthDate: data.birthDate,
+      fatherName: data.fatherName,
+      idNumber: data.idNumber,
+      maritalStatus: data.maritalStatus,
+      childrenCount: data.childrenCount,
+      residentialAddress: data.residentialAddress,
+      seminaryLevel: data.seminaryLevel,
+      seminarySchool: data.seminarySchool,
+      universityDegree: data.universityDegree,
+      universityName: data.universityName,
+      fieldOfStudy: data.fieldOfStudy,
+      academicHonors: data.academicHonors,
+      associationMembershipDate: data.associationMembershipDate,
+      associationResponsibility: data.associationResponsibility,
+      associationContributions: data.associationContributions,
+      membershipStatus: data.membershipStatus,
+      internalNotes: data.internalNotes,
+      employmentStatus: data.employmentStatus,
+      currentJudicialPost: data.currentJudicialPost,
+      serviceYears: data.serviceYears,
+      judicialSpecialty: data.judicialSpecialty,
+      sectionPermissions: data.sectionPermissions,
+      customFields: data.customFields,
+      hasAccount: data.hasAccount,
       organization: data.organization || 'مرکز فقه و حقوق اسلامی',
-      graduationYear: data.graduationYear || '۱۴۰۲',
+      graduationYear: data.graduationYear ? normalizeDigits(data.graduationYear).trim() : '۱۴۰۲',
       mustChangePassword: data.mustChangePassword !== undefined ? data.mustChangePassword : false,
     });
 
@@ -149,6 +188,7 @@ export class AdminService {
       password?: string;
       mustChangePassword?: boolean;
       sectionPermissions?: any;
+      customFields?: Record<string, any>;
       [key: string]: any;
     },
     baseVersion?: number
@@ -175,7 +215,7 @@ export class AdminService {
       'academicHonors', 'associationMembershipDate', 'associationResponsibility',
       'associationContributions', 'membershipStatus', 'internalNotes', 'employmentStatus',
       'currentJudicialPost', 'serviceYears', 'judicialSpecialty', 'permissions', 'sectionPermissions',
-      'isActive', 'mustChangePassword', 'personnelId'
+      'isActive', 'mustChangePassword', 'personnelId', 'hasAccount'
     ];
 
     for (const key of allowedKeys) {
@@ -189,6 +229,13 @@ export class AdminService {
           updateFields[key] = val;
         }
       }
+    }
+
+    if (updates.customFields && typeof updates.customFields === 'object' && !Array.isArray(updates.customFields)) {
+      updateFields.customFields = {
+        ...(targetUser.customFields || {}),
+        ...updates.customFields,
+      };
     }
 
     if (updates.password && updates.password.trim()) {

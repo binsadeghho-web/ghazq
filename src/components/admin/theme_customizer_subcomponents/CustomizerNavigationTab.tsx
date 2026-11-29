@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   CrextioDashboardConfig,
   CustomNavItemConfig,
@@ -24,15 +24,17 @@ import {
   LayoutGrid,
   Sparkles,
   Lock,
+  CheckCheck,
 } from 'lucide-react';
+
+export type NavSubTab = 'vertical' | 'horizontal' | 'services';
 
 interface CustomizerNavigationTabProps {
   crextioConfig: CrextioDashboardConfig;
   updateCrextioConfig: (updates: Partial<CrextioDashboardConfig>) => void;
   triggerSuccess?: () => void;
+  initialSubTab?: NavSubTab;
 }
-
-type NavSubTab = 'vertical' | 'horizontal' | 'services';
 
 const STAFF_ONLY_IDS = new Set([
   'alumni',
@@ -52,10 +54,15 @@ export const CustomizerNavigationTab: React.FC<CustomizerNavigationTabProps> = (
   crextioConfig,
   updateCrextioConfig,
   triggerSuccess,
+  initialSubTab = 'vertical',
 }) => {
-  const [subTab, setSubTab] = useState<NavSubTab>('vertical');
+  const [subTab, setSubTab] = useState<NavSubTab>(initialSubTab);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
 
   const resolvedNav: Required<NavigationCustomizationConfig> = getResolvedNavigationConfig(
     crextioConfig.navigationConfig
@@ -72,6 +79,8 @@ export const CustomizerNavigationTab: React.FC<CustomizerNavigationTabProps> = (
       : 'servicesMenuItems';
 
   const items: CustomNavItemConfig[] = resolvedNav[activeListKey];
+  const visibleCount = items.filter(i => i.visible !== false).length;
+  const hiddenCount = items.length - visibleCount;
 
   const commitNav = (patch: Partial<NavigationCustomizationConfig>) => {
     updateCrextioConfig({
@@ -113,6 +122,11 @@ export const CustomizerNavigationTab: React.FC<CustomizerNavigationTabProps> = (
     updateList(next);
   };
 
+  const enableAllItems = () => {
+    const next = items.map(item => ({ ...item, visible: true }));
+    updateList(next);
+  };
+
   const resetCurrentSubTab = () => {
     if (subTab === 'vertical') {
       commitNav({ verticalSidebar: DEFAULT_VERTICAL_NAV_ITEMS.map(d => ({ ...d })) });
@@ -139,21 +153,33 @@ export const CustomizerNavigationTab: React.FC<CustomizerNavigationTabProps> = (
           <div>
             <h3 className="text-xs sm:text-sm font-black text-emerald-950 flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-emerald-700" />
-              <span>مدیریت ترتیب، آیکون‌ها و عناوین ناوبری و منوی خدمات</span>
+              <span>مدیریت ترتیب، فعال‌سازی و عناوین ناوبری و منوی خدمات</span>
             </h3>
             <p className="text-[11px] text-emerald-900/75 mt-0.5 leading-relaxed">
-              مدیران سامانه و مدیران دانش‌آموختگان می‌توانند ترتیب نمایش و نام تمام بخش‌ها را در ناوبری عمودی، ناوبری افقی و منوی خدمات سامانه تغییر دهند (با کشیدن و رها کردن یا دکمه‌های بالا و پایین).
+              مدیران مجاز می‌توانند ترتیب نمایش، نام و وضعیت فعال یا غیرفعال بودن هر عنوان را در ناوبری عمودی، ناوبری افقی بالا و منوی خدمات تغییر دهند (با کشیدن و رها کردن یا دکمه‌های بالا و پایین).
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={resetCurrentSubTab}
-            className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>بازنشانی این بخش به پیش‌فرض</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                onClick={enableAllItems}
+                className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span>فعال‌سازی همه ({toPersianNumbers(hiddenCount)} مورد)</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={resetCurrentSubTab}
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>بازنشانی این بخش به پیش‌فرض</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -161,19 +187,19 @@ export const CustomizerNavigationTab: React.FC<CustomizerNavigationTabProps> = (
             {
               id: 'vertical' as NavSubTab,
               label: 'ناوبری عمودی (ستون کناری)',
-              desc: `${toPersianNumbers(resolvedNav.verticalSidebar.length)} گزینه`,
+              desc: `${toPersianNumbers(resolvedNav.verticalSidebar.filter(i => i.visible !== false).length)} فعال از ${toPersianNumbers(resolvedNav.verticalSidebar.length)} گزینه`,
               icon: PanelRight,
             },
             {
               id: 'horizontal' as NavSubTab,
               label: 'ناوبری افقی (نوار بالای تم ۲ و ۳)',
-              desc: `${toPersianNumbers(resolvedNav.horizontalNavbar.length)} گزینه`,
+              desc: `${toPersianNumbers(resolvedNav.horizontalNavbar.filter(i => i.visible !== false).length)} فعال از ${toPersianNumbers(resolvedNav.horizontalNavbar.length)} گزینه`,
               icon: PanelTop,
             },
             {
               id: 'services' as NavSubTab,
               label: 'منو و خدمات سامانه (مگا منو و کارت‌ها)',
-              desc: `${toPersianNumbers(resolvedNav.servicesMenuItems.length)} خدمت`,
+              desc: `${toPersianNumbers(resolvedNav.servicesMenuItems.filter(i => i.visible !== false).length)} فعال از ${toPersianNumbers(resolvedNav.servicesMenuItems.length)} خدمت`,
               icon: LayoutGrid,
             },
           ].map(tab => {
@@ -324,7 +350,7 @@ export const CustomizerNavigationTab: React.FC<CustomizerNavigationTabProps> = (
                       }`}
                     >
                       {isVisible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                      <span>{isVisible ? 'نمایش' : 'مخفی'}</span>
+                      <span>{isVisible ? 'فعال' : 'غیرفعال'}</span>
                     </button>
                   )}
                 </div>

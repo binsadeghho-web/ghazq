@@ -12,7 +12,7 @@ export const DEFAULT_VERTICAL_NAV_ITEMS: CustomNavItemConfig[] = [
   { id: 'welfare', label: 'تسهیلات و رفاهیات', subtext: 'وام قرض‌الحسنه، اسکان زیارتی و اقلام معیشتی', visible: true },
   { id: 'synergy', label: 'دیوار هم‌افزایی', subtext: 'ارتباط مستقیم و تبادل تجارب اداری اعضا', visible: true },
   { id: 'finance', label: 'امور مالی و حسابداری', subtext: 'مدیریت درآمدها، تسویه‌حساب‌ها و آمار جامع مالی', visible: true },
-  { id: 'alumni', label: 'دانش‌آموختگان', subtext: 'بانک جامع اطلاعات، سوابق قضایی و علمی دانش‌آموختگان', visible: true },
+  { id: 'alumni', label: 'کاربران و دانش‌آموختگان', subtext: 'مدیریت پرونده‌ها، مسئولین، کاربران آزاد و سوابق تخصصی', visible: true },
   { id: 'users', label: 'مدیریت کاربران و نقش‌ها', subtext: 'مدیریت حساب‌ها، ۹ نقش سازمانی و سطوح دسترسی', visible: true },
   { id: 'admin', label: 'مدیریت سایت و پایش امنیت', subtext: 'پایش امنیت پایگاه داده، زنجیره وقایع SHA-256 و عیب‌یابی آنی سامانه', visible: true },
 ];
@@ -23,12 +23,13 @@ export const DEFAULT_HORIZONTAL_NAV_ITEMS: CustomNavItemConfig[] = [
   { id: 'Courses', label: 'گالری دوره‌ها', visible: true },
   { id: 'Products', label: 'کتاب و محصولات چند رسانه‌ای', visible: true },
   { id: 'Counseling', label: 'مشاوره', visible: true },
-  { id: 'Research', label: 'راهبری پژوهش و مقاله (خدمات پژوهشی)', visible: true },
+  { id: 'SpecializedCounseling', label: 'مشاوره تخصصی', visible: true },
+  { id: 'Research', label: 'خدمات پژوهشی', visible: true },
   { id: 'Welfare', label: 'رفاهیات', visible: true },
   { id: 'Rulings', label: 'تالار آراء', visible: true },
   { id: 'Synergy', label: 'هم‌افزایی', visible: true },
   { id: 'Finance', label: 'امور مالی و حسابداری', visible: true },
-  { id: 'Alumni', label: 'دانش‌آموختگان', visible: true },
+  { id: 'Alumni', label: 'کاربران و دانش‌آموختگان', visible: true },
   { id: 'Users', label: 'مدیریت کاربران و نقش‌ها', visible: true },
   { id: 'Admin', label: 'مدیریت سایت و پایش امنیت', visible: true },
   { id: 'Setting', label: 'تنظیمات', visible: true },
@@ -109,8 +110,8 @@ export const DEFAULT_SERVICES_MENU_ITEMS: CustomNavItemConfig[] = [
   },
   {
     id: 'Alumni',
-    label: 'بانک جامع دانش‌آموختگان',
-    subtext: 'فهرست ۱,۰۰۰ دانش‌آموخته حوزوی و قضایی، سوابق علمی و تخصصی',
+    label: 'کاربران و دانش‌آموختگان',
+    subtext: 'مدیریت پرونده دانش‌آموختگان، مسئولین و کاربران آزاد با ورود و خروجی اکسل',
     badge: 'دایرکتوری',
     visible: true,
   },
@@ -130,15 +131,24 @@ export const DEFAULT_SERVICES_MENU_ITEMS: CustomNavItemConfig[] = [
   },
 ];
 
+interface ReconcileNavOptions {
+  /** Legacy verbatim default labels per item ID that should automatically upgrade to the new canonical label */
+  legacyLabelUpgrades?: Record<string, string[]>;
+  /** When inserting a newly added canonical item not yet saved, place it immediately after this anchor ID if present */
+  insertAfterMap?: Record<string, string>;
+}
+
 /**
  * Reconciles saved custom navigation items against canonical defaults:
  * - Preserves admin's saved ordering and custom labels/subtexts/badges/visibility.
- * - Appends any newly added canonical items not yet in saved list.
+ * - Upgrades known obsolete verbatim defaults when requested, without overwriting custom labels.
+ * - Inserts any newly added canonical items cleanly (either after a preferred anchor or at the end).
  * - Deduplicates by ID cleanly.
  */
 export function reconcileCustomNavItems(
   saved: CustomNavItemConfig[] | undefined,
-  defaults: CustomNavItemConfig[]
+  defaults: CustomNavItemConfig[],
+  options?: ReconcileNavOptions
 ): CustomNavItemConfig[] {
   if (!Array.isArray(saved) || saved.length === 0) {
     return defaults.map(d => ({ ...d }));
@@ -153,9 +163,18 @@ export function reconcileCustomNavItems(
     const canonical = defaultsById.get(item.id);
     if (!canonical) continue;
     seen.add(item.id);
+
+    const savedLabel = item.label?.trim() || '';
+    const legacyList = options?.legacyLabelUpgrades?.[item.id];
+    const shouldUpgradeLabel = Boolean(savedLabel && legacyList?.includes(savedLabel));
+
     result.push({
       id: item.id,
-      label: item.label?.trim() ? item.label : canonical.label,
+      label: shouldUpgradeLabel
+        ? canonical.label
+        : savedLabel
+        ? item.label
+        : canonical.label,
       subtext: item.subtext !== undefined ? item.subtext : canonical.subtext,
       badge: item.badge !== undefined ? item.badge : canonical.badge,
       visible: item.visible !== false,
@@ -164,7 +183,14 @@ export function reconcileCustomNavItems(
 
   for (const canonical of defaults) {
     if (!seen.has(canonical.id)) {
-      result.push({ ...canonical });
+      const anchorId = options?.insertAfterMap?.[canonical.id];
+      const anchorIdx = anchorId ? result.findIndex(r => r.id === anchorId) : -1;
+      if (anchorIdx >= 0) {
+        result.splice(anchorIdx + 1, 0, { ...canonical });
+      } else {
+        result.push({ ...canonical });
+      }
+      seen.add(canonical.id);
     }
   }
 
@@ -235,7 +261,14 @@ export function getResolvedNavigationConfig(
 ): Required<NavigationCustomizationConfig> {
   return {
     verticalSidebar: reconcileCustomNavItems(navConfig?.verticalSidebar, DEFAULT_VERTICAL_NAV_ITEMS),
-    horizontalNavbar: reconcileCustomNavItems(navConfig?.horizontalNavbar, DEFAULT_HORIZONTAL_NAV_ITEMS),
+    horizontalNavbar: reconcileCustomNavItems(navConfig?.horizontalNavbar, DEFAULT_HORIZONTAL_NAV_ITEMS, {
+      legacyLabelUpgrades: {
+        Research: ['راهبری پژوهش و مقاله (خدمات پژوهشی)', 'راهبری پژوهش و مقاله', 'راهبری پژوهش'],
+      },
+      insertAfterMap: {
+        SpecializedCounseling: 'Counseling',
+      },
+    }),
     servicesMenuTitle: navConfig?.servicesMenuTitle?.trim() || DEFAULT_SERVICES_MENU_TITLE,
     servicesMenuItems: reconcileCustomNavItems(navConfig?.servicesMenuItems, DEFAULT_SERVICES_MENU_ITEMS),
   };

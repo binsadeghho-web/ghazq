@@ -254,42 +254,54 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                 {currentUser && (
                   <motion.button
                     type="button"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.95 }}
+                    whileHover={{ scale: 1.02, y: -1 }}
+                    whileTap={{ scale: 0.96 }}
                     onClick={onOpenIdentityCard}
-                    style={{ borderColor: palette.heroBorder }}
-                    className={`flex items-center ${isHeroCompact ? 'gap-1.5 px-2.5 py-1 min-h-[34px] rounded-xl text-[10.5px]' : 'gap-2 px-3 py-1.5 min-h-[46px] rounded-2xl text-xs'} bg-white/10 hover:bg-white/16 border font-black text-white transition-colors cursor-pointer shrink-0`}
+                    style={{
+                      borderColor: palette.heroAccentText ? `${palette.heroAccentText}55` : palette.heroBorder,
+                      background: 'linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 100%)',
+                    }}
+                    className={`group flex items-center ${
+                      isHeroCompact
+                        ? 'gap-2 px-2.5 py-1.5 min-h-[38px] rounded-xl text-[10.5px]'
+                        : 'gap-2.5 px-3.5 py-2 min-h-[50px] rounded-2xl text-xs'
+                    } border backdrop-blur-sm font-black text-white shadow-sm transition-all cursor-pointer shrink-0`}
                     aria-label="کارت اطلاعات هویتی من"
                   >
-                    <svg className={`${isHeroCompact ? 'w-5 h-5' : 'w-7 h-7'} -rotate-90 shrink-0`} viewBox="0 0 34 34" aria-hidden="true">
-                      <circle
-                        cx="17"
-                        cy="17"
-                        r="14"
-                        fill="none"
-                        stroke="rgba(255,255,255,0.16)"
-                        strokeWidth="2.5"
-                      />
-                      <motion.circle
-                        cx="17"
-                        cy="17"
-                        r="14"
-                        fill="none"
-                        stroke={palette.heroAccentText}
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeDasharray={ringCircumference}
-                        initial={{ strokeDashoffset: ringCircumference }}
-                        animate={{ strokeDashoffset: ringOffset }}
-                        transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-                      />
-                    </svg>
-                    <div className="text-right leading-tight">
-                      <span className="block text-[9.5px] font-bold" style={{ color: palette.heroAccentText }}>
-                        کارت هویت
+                    <div className="relative shrink-0 flex items-center justify-center">
+                      <svg className={`${isHeroCompact ? 'w-6 h-6' : 'w-8 h-8'} -rotate-90`} viewBox="0 0 34 34" aria-hidden="true">
+                        <circle
+                          cx="17"
+                          cy="17"
+                          r="14"
+                          fill="none"
+                          stroke="rgba(255,255,255,0.18)"
+                          strokeWidth="2.5"
+                        />
+                        <motion.circle
+                          cx="17"
+                          cy="17"
+                          r="14"
+                          fill="none"
+                          stroke={palette.heroAccentText}
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeDasharray={ringCircumference}
+                          initial={{ strokeDashoffset: ringCircumference }}
+                          animate={{ strokeDashoffset: ringOffset }}
+                          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+                        />
+                      </svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-[9px] font-black tabular-nums" style={{ color: palette.heroAccentText }}>
+                        {toPersianNumbers(completionPct)}٪
                       </span>
-                      <span className={`tabular-nums ${isHeroCompact ? 'text-[10.5px]' : 'text-xs'} font-black`}>
-                        {toPersianNumbers(completionPct)}٪ تکمیل
+                    </div>
+                    <div className="text-right leading-tight">
+                      <span className="block text-[10px] font-black tracking-tight" style={{ color: palette.heroAccentText }}>
+                        کارت اطلاعات هویتی من
+                      </span>
+                      <span className={`block tabular-nums ${isHeroCompact ? 'text-[9.5px]' : 'text-[10.5px]'} text-white/85 font-semibold mt-0.5`}>
+                        {currentUser.centerCode ? `کد ${toPersianNumbers(currentUser.centerCode)}` : 'مشاهده و تکمیل'}
                       </span>
                     </div>
                   </motion.button>

@@ -22,12 +22,13 @@ import { CustomizerFontsTab } from './theme_customizer_subcomponents/CustomizerF
 import { CustomizerBentoCardsTab } from './theme_customizer_subcomponents/CustomizerBentoCardsTab';
 import { CustomizerStylingModesTab } from './theme_customizer_subcomponents/CustomizerStylingModesTab';
 import { HonorsManagerEditor, UnifiedShowcaseManagerEditor } from './theme_customizer_subcomponents/CustomizerHonorsUnifiedTab';
-import { CustomizerNavigationTab } from './theme_customizer_subcomponents/CustomizerNavigationTab';
+import { CustomizerNavigationTab, type NavSubTab } from './theme_customizer_subcomponents/CustomizerNavigationTab';
 import { MobileStudioPanel } from '../crextio/MobileStudioPanel';
 
 interface ThemeCustomizerModalProps {
   isOpen: boolean;
   initialTab?: CustomizerTab;
+  initialNavSubTab?: NavSubTab;
   onClose: () => void;
 }
 
@@ -56,6 +57,7 @@ export type CustomizerTab =
 export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
   isOpen,
   initialTab = 'modules',
+  initialNavSubTab = 'vertical',
   onClose,
 }) => {
   const { crextioConfig, updateCrextioConfig, resetCrextioConfig, rulings } = useApp();
@@ -227,6 +229,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
               triggerSuccess={triggerSuccess}
+              initialSubTab={initialNavSubTab}
             />
           )}
 

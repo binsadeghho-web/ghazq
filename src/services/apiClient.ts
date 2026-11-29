@@ -263,21 +263,17 @@ class ApiClient {
 
   // Self-service Alumni Identity Card & Global Completion Settings (Reform 56)
   async getAlumniProfileSettings() {
-    return this.request<{
-      allowAlumniProfileCompletion: boolean;
-      noticeText?: string;
-      updatedBy?: string;
-      updatedAt?: string;
-      version: number;
-    }>('/api/users/alumni-profile-settings');
+    return this.request<import('../types').AlumniProfileSettingsConfig>('/api/users/alumni-profile-settings');
   }
 
   async updateAlumniProfileSettings(data: {
-    allowAlumniProfileCompletion: boolean;
+    allowAlumniProfileCompletion?: boolean;
     noticeText?: string;
+    fieldsSchema?: import('../types').IdentityFieldConfig[];
+    kpiCards?: import('../types').AlumniKpiMetricId[];
     expectedVersion: number;
   }) {
-    return this.request<any>('/api/users/alumni-profile-settings', {
+    return this.request<import('../types').AlumniProfileSettingsConfig>('/api/users/alumni-profile-settings', {
       method: 'PUT',
       body: JSON.stringify(data),
     });
@@ -2048,6 +2044,21 @@ class ApiClient {
     return this.request<any>('/api/admin/users/bulk-import', {
       method: 'POST',
       body: JSON.stringify({ rows }),
+    });
+  }
+
+  async getDuplicateUsers() {
+    return this.request<{
+      duplicateNationalIds: Array<{ key: string; users: any[] }>;
+      duplicatePhones: Array<{ key: string; users: any[] }>;
+      totalGroups: number;
+    }>('/api/admin/users/duplicates');
+  }
+
+  async deduplicateUsers(removals: Array<{ id: string; version?: number }>) {
+    return this.request<{ success: boolean; deletedCount: number; deletedIds: string[] }>('/api/admin/users/deduplicate', {
+      method: 'POST',
+      body: JSON.stringify({ removals }),
     });
   }
 

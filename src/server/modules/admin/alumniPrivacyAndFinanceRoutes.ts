@@ -76,12 +76,12 @@ export function registerAlumniPrivacyAndFinanceRoutes(router: Router): void {
     }
   });
 
-  // 3. Bulk User Import into MySQL `users` table (Admin Only)
+  // 3. Smart Excel / Bulk User Import into MySQL `users` table (Admin Only, Strict Phone + NationalID uniqueness)
   router.post('/users/bulk-import', async (req: Request, res: Response, next) => {
     try {
       ensureDatabaseConnection();
       const user = getCurrentUser(req);
-      AuthorizationPolicy.requireRole({ userId: user.id, role: user.role, fullName: user.fullName }, ['admin', 'supervisor']);
+      AuthorizationPolicy.requireRole({ userId: user.id, role: user.role, fullName: user.fullName }, ['admin', 'super_admin', 'alumni_manager', 'supervisor']);
 
       const { rows } = req.body;
       if (!Array.isArray(rows) || rows.length === 0) {
@@ -89,49 +89,136 @@ export function registerAlumniPrivacyAndFinanceRoutes(router: Router): void {
       }
 
       const createdUsers: any[] = [];
-      const skipped: Array<{ nationalId: string; reason: string }> = [];
+      const skipped: Array<{ rowIndex: number; fullName: string; nationalId: string; phone: string; reason: string }> = [];
+      const seenBatchNationalIds = new Set<string>();
+      const seenBatchPhones = new Set<string>();
 
-      for (const item of rows.slice(0, 200)) {
-        const nationalId = normalizeDigits(String(item.nationalId || '')).trim();
+      const validRoles = new Set([
+        'alumni',
+        'customer',
+        'supervisor',
+        'alumni_manager',
+        'admin_finance_officer',
+        'education_deputy',
+        'cultural_educational_officer',
+        'research_deputy',
+        'psychologist_counselor',
+        'general_observer',
+        'admin',
+      ]);
+
+      for (let i = 0; i < Math.min(rows.length, 1000); i++) {
+        const item = rows[i] || {};
+        const nationalId = normalizeDigits(String(item.nationalId || '')).replace(/\s+/g, '').trim();
         const fullName = String(item.fullName || '').trim();
-        const phone = normalizeDigits(String(item.phone || '09120000000')).trim();
-        const roleTitle = String(item.roleTitle || 'دانش‌آموخته نخبه').trim();
-        const organization = String(item.organization || 'قوه قضائیه').trim();
-        const graduationYear = normalizeDigits(String(item.graduationYear || '۱۴۰۲')).trim();
-        const province = String(item.province || 'قم').trim();
-        const judicialGrade = Number(item.judicialGrade || 7);
+        const phone = normalizeDigits(String(item.phone || '')).replace(/\s+/g, '').trim();
 
-        if (!nationalId || nationalId.length < 3 || !fullName) {
-          skipped.push({ nationalId: nationalId || 'نامشخص', reason: 'کد ملی یا نام نامعتبر' });
+        if (!fullName || fullName.length < 2) {
+          skipped.push({ rowIndex: i + 1, fullName: fullName || 'نامشخص', nationalId, phone, reason: 'نام و نام خانوادگی نامعتبر است' });
+          continue;
+        }
+        if (!nationalId || nationalId.length < 3) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId: nationalId || 'نامشخص', phone, reason: 'کد ملی نامعتبر یا خالی است' });
+          continue;
+        }
+        if (!phone || phone.length < 8) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId, phone: phone || 'نامشخص', reason: 'شماره موبایل معتبر وارد نشده است' });
           continue;
         }
 
-        const existing = await userRepository.findByNationalIdOrUsername(nationalId);
-        if (existing) {
-          skipped.push({ nationalId, reason: 'کد ملی تکراری در دیتابیس' });
+        if (seenBatchNationalIds.has(nationalId)) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId, phone, reason: 'کد ملی تکراری در فایل اکسل' });
           continue;
         }
+        if (seenBatchPhones.has(phone)) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId, phone, reason: 'شماره موبایل تکراری در فایل اکسل' });
+          continue;
+        }
+
+        const existingNid = await userRepository.findByNationalIdOrUsername(nationalId);
+        if (existingNid) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId, phone, reason: 'کد ملی از قبل در پایگاه داده ثبت شده است' });
+          continue;
+        }
+
+        const existingPhone = await userRepository.findByPhone(phone);
+        if (existingPhone) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId, phone, reason: 'شماره موبایل از قبل متعلق به کاربر دیگری است' });
+          continue;
+        }
+
+        const requestedRole = String(item.role || 'alumni').trim();
+        const resolvedRole = validRoles.has(requestedRole) ? requestedRole : 'alumni';
+        if (resolvedRole === 'super_admin' || (resolvedRole === 'admin' && user.role !== 'super_admin' && user.role !== 'admin')) {
+          skipped.push({ rowIndex: i + 1, fullName, nationalId, phone, reason: 'عدم مجوز ثبت کاربر با نقش مدیریتی عالی' });
+          continue;
+        }
+
+        seenBatchNationalIds.add(nationalId);
+        seenBatchPhones.add(phone);
 
         const id = generateUUIDv7();
-        const passwordHash = bcrypt.hashSync(phone, 10);
+        const passwordHash = bcrypt.hashSync(phone, 8);
+        const centerCode = item.centerCode ? normalizeDigits(String(item.centerCode)).trim() : undefined;
 
-        const created = await userRepository.createUser({
-          id,
-          nationalId,
-          username: nationalId,
-          passwordHash,
-          fullName,
-          phone,
-          role: 'alumni',
-          roleTitle,
-          organization,
-          graduationYear,
-          province,
-          judicialGrade,
-          mustChangePassword: true,
-        });
+        try {
+          const created = await userRepository.createUser({
+            id,
+            nationalId,
+            centerCode,
+            username: nationalId,
+            passwordHash,
+            fullName,
+            phone,
+            role: resolvedRole as any,
+            roleTitle: String(item.roleTitle || (resolvedRole === 'customer' ? 'کاربر آزاد' : 'دانش‌آموخته نخبه')).trim(),
+            siteTitle: item.siteTitle ? String(item.siteTitle).trim() : undefined,
+            organization: String(item.organization || 'مرکز فقه و حقوق اسلامی').trim(),
+            graduationYear: normalizeDigits(String(item.graduationYear || '۱۴۰۲')).trim(),
+            province: item.province ? String(item.province).trim() : undefined,
+            courtBranch: item.courtBranch ? String(item.courtBranch).trim() : undefined,
+            personnelId: item.personnelId ? normalizeDigits(String(item.personnelId)).trim() : undefined,
+            judicialGrade: item.judicialGrade !== undefined ? Number(normalizeDigits(String(item.judicialGrade))) || 0 : 0,
+            email: item.email ? String(item.email).trim() : undefined,
+            fatherName: item.fatherName ? String(item.fatherName).trim() : undefined,
+            idNumber: item.idNumber ? normalizeDigits(String(item.idNumber)).trim() : undefined,
+            birthDate: item.birthDate ? String(item.birthDate).trim() : undefined,
+            maritalStatus: item.maritalStatus ? String(item.maritalStatus).trim() : undefined,
+            childrenCount: item.childrenCount !== undefined ? Number(normalizeDigits(String(item.childrenCount))) || 0 : undefined,
+            residentialAddress: item.residentialAddress ? String(item.residentialAddress).trim() : undefined,
+            academicDegree: item.academicDegree ? String(item.academicDegree).trim() : undefined,
+            seminaryLevel: item.seminaryLevel ? String(item.seminaryLevel).trim() : undefined,
+            seminarySchool: item.seminarySchool ? String(item.seminarySchool).trim() : undefined,
+            universityDegree: item.universityDegree ? String(item.universityDegree).trim() : undefined,
+            universityName: item.universityName ? String(item.universityName).trim() : undefined,
+            fieldOfStudy: item.fieldOfStudy ? String(item.fieldOfStudy).trim() : undefined,
+            supervisorProfessor: item.supervisorProfessor ? String(item.supervisorProfessor).trim() : undefined,
+            thesisTitle: item.thesisTitle ? String(item.thesisTitle).trim() : undefined,
+            academicHonors: item.academicHonors ? String(item.academicHonors).trim() : undefined,
+            associationMembershipDate: item.associationMembershipDate ? String(item.associationMembershipDate).trim() : undefined,
+            associationResponsibility: item.associationResponsibility ? String(item.associationResponsibility).trim() : undefined,
+            employmentStatus: item.employmentStatus ? String(item.employmentStatus).trim() : undefined,
+            currentJudicialPost: item.currentJudicialPost ? String(item.currentJudicialPost).trim() : undefined,
+            serviceYears: item.serviceYears !== undefined ? Number(normalizeDigits(String(item.serviceYears))) || 0 : undefined,
+            judicialSpecialty: item.judicialSpecialty ? String(item.judicialSpecialty).trim() : undefined,
+            customFields:
+              item.customFields && typeof item.customFields === 'object' && !Array.isArray(item.customFields)
+                ? item.customFields
+                : undefined,
+            mustChangePassword: true,
+          });
 
-        createdUsers.push(created);
+          const { password_hash: _ph, ...safeUser } = created as any;
+          createdUsers.push(safeUser);
+        } catch (insertErr: any) {
+          skipped.push({
+            rowIndex: i + 1,
+            fullName,
+            nationalId,
+            phone,
+            reason: insertErr?.message || 'خطا در ثبت رکورد',
+          });
+        }
       }
 
       if (createdUsers.length > 0) {
@@ -147,6 +234,74 @@ export function registerAlumniPrivacyAndFinanceRoutes(router: Router): void {
         skippedCount: skipped.length,
         skipped,
         createdUsers,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // 3.1. Scan Active Users for Duplicate National IDs or Mobile Numbers
+  router.get('/users/duplicates', async (req: Request, res: Response, next) => {
+    try {
+      ensureDatabaseConnection();
+      const user = getCurrentUser(req);
+      AuthorizationPolicy.requireRole(
+        { userId: user.id, role: user.role, fullName: user.fullName },
+        ['admin', 'super_admin', 'alumni_manager', 'supervisor']
+      );
+
+      const groups = await userRepository.findDuplicateGroups();
+      const sanitizeList = (list: any[]) =>
+        list.map(({ password_hash: _ph, passwordHash: _ph2, password: _p, ...rest }) => rest);
+
+      const duplicateNationalIds = groups.duplicateNationalIds.map(g => ({
+        key: g.key,
+        users: sanitizeList(g.users),
+      }));
+      const duplicatePhones = groups.duplicatePhones.map(g => ({
+        key: g.key,
+        users: sanitizeList(g.users),
+      }));
+
+      res.json({
+        duplicateNationalIds,
+        duplicatePhones,
+        totalGroups: duplicateNationalIds.length + duplicatePhones.length,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // 3.2. Soft-Delete Selected Duplicate Users (Transactional + Session Revocation + OCC)
+  router.post('/users/deduplicate', async (req: Request, res: Response, next) => {
+    try {
+      ensureDatabaseConnection();
+      const user = getCurrentUser(req);
+      AuthorizationPolicy.requireRole(
+        { userId: user.id, role: user.role, fullName: user.fullName },
+        ['admin', 'super_admin', 'alumni_manager']
+      );
+
+      const removals = Array.isArray(req.body?.removals) ? req.body.removals : [];
+      if (removals.length === 0) {
+        throw AppError.badRequest('هیچ کاربری برای حذف تکراری‌ها انتخاب نشده است.');
+      }
+
+      const deletedIds = await userRepository.softDeleteDuplicates(removals, user.id);
+
+      for (const deletedId of deletedIds) {
+        outbox.enqueue('user.deleted', {
+          resourceId: deletedId,
+          actorId: user.id,
+          actorName: user.fullName,
+        });
+      }
+
+      res.json({
+        success: true,
+        deletedCount: deletedIds.length,
+        deletedIds,
       });
     } catch (err) {
       next(err);
