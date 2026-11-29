@@ -9,9 +9,15 @@ import {
   MobileServiceShowcaseId,
   MobileDetailedShowcaseId,
   MobileServiceListTabId,
+  SiteActiveSectionsConfig,
+  AppSectionId,
 } from '../types';
 import { DEFAULT_CREXTIO_CONFIG, DEFAULT_MIZAN_CONFIG } from '../data/mockData';
 import { api } from '../services/apiClient';
+import {
+  DEFAULT_SITE_ACTIVE_SECTIONS_CONFIG,
+  normalizeSiteActiveSectionsConfig,
+} from '../utils/siteActiveSections';
 
 const STORAGE_KEY_PREFIX = 'feqh_portal_v3_';
 
@@ -81,6 +87,7 @@ export const CANONICAL_THEME3_QUICK_DOCK_ORDER: string[] = [
   'Alumni',
   'Users',
   'Admin',
+  'SiteSections',
 ];
 
 export function reconcileMobileOrder<T extends string>(saved: T[] | undefined, canonical: readonly T[]): T[] {
@@ -377,6 +384,11 @@ export interface ThemeContextType {
   resetMizanConfig: () => void;
   userTheme3Palette: 'emerald_gold' | 'sapphire_pearl' | null;
   setUserTheme3Palette: (palette: 'emerald_gold' | 'sapphire_pearl') => Promise<void>;
+  siteActiveSections: SiteActiveSectionsConfig;
+  refreshSiteActiveSections: () => Promise<void>;
+  updateSiteActiveSections: (
+    sections: Partial<Record<string, { enabled: boolean; reason?: string }>>
+  ) => Promise<SiteActiveSectionsConfig>;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -403,6 +415,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [crextioConfig, setCrextioConfig] = useState<CrextioDashboardConfig>(DEFAULT_CREXTIO_CONFIG);
   const [mizanConfig, setMizanConfig] = useState<MizanDashboardConfig>(DEFAULT_MIZAN_CONFIG);
+  const [siteActiveSections, setSiteActiveSections] = useState<SiteActiveSectionsConfig>(
+    DEFAULT_SITE_ACTIVE_SECTIONS_CONFIG
+  );
+  const siteActiveSectionsVersionRef = React.useRef<number>(1);
   const crextioVersionRef = React.useRef<number>(1);
   const mizanVersionRef = React.useRef<number>(1);
   const crextioStateRef = React.useRef<CrextioDashboardConfig>(DEFAULT_CREXTIO_CONFIG);
@@ -493,6 +509,76 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  const siteActiveSectionsStateRef = React.useRef<SiteActiveSectionsConfig>(
+    DEFAULT_SITE_ACTIVE_SECTIONS_CONFIG
+  );
+
+  const emitUnfrozenSectionsIfNeeded = useCallback(
+    (prevCfg: SiteActiveSectionsConfig, nextCfg: SiteActiveSectionsConfig) => {
+      if (typeof window === 'undefined') return;
+      const unfrozenIds: string[] = [];
+      Object.entries(nextCfg.sections || {}).forEach(([secId, entry]) => {
+        const wasFrozen = prevCfg.sections?.[secId as AppSectionId]?.enabled === false;
+        if (wasFrozen && entry?.enabled !== false) {
+          unfrozenIds.push(secId);
+        }
+      });
+      if (unfrozenIds.length > 0) {
+        window.dispatchEvent(
+          new CustomEvent('app:sections_unfrozen', { detail: { sectionIds: unfrozenIds } })
+        );
+      }
+    },
+    []
+  );
+
+  const applySiteActiveSectionsPayload = useCallback(
+    (incoming?: Partial<SiteActiveSectionsConfig> | null) => {
+      if (!incoming) return;
+      const normalized = normalizeSiteActiveSectionsConfig(incoming);
+      const prevCfg = siteActiveSectionsStateRef.current;
+      siteActiveSectionsVersionRef.current = Number(normalized.version || 1);
+      siteActiveSectionsStateRef.current = normalized;
+      setSiteActiveSections(normalized);
+      emitUnfrozenSectionsIfNeeded(prevCfg, normalized);
+    },
+    [emitUnfrozenSectionsIfNeeded]
+  );
+
+  const refreshSiteActiveSections = useCallback(async () => {
+    try {
+      const res = await api.getSiteActiveSections();
+      if (res) {
+        applySiteActiveSectionsPayload(res);
+      }
+    } catch {}
+  }, [applySiteActiveSectionsPayload]);
+
+  const updateSiteActiveSections = useCallback(
+    async (sections: Partial<Record<string, { enabled: boolean; reason?: string }>>) => {
+      const expectedVersion = Number(siteActiveSectionsVersionRef.current || 1);
+      try {
+        const res = await api.updateSiteActiveSections({
+          sections,
+          expectedVersion,
+        });
+        const normalized = normalizeSiteActiveSectionsConfig(res.config);
+        const prevCfg = siteActiveSectionsStateRef.current;
+        siteActiveSectionsVersionRef.current = Number(normalized.version || expectedVersion + 1);
+        siteActiveSectionsStateRef.current = normalized;
+        setSiteActiveSections(normalized);
+        emitUnfrozenSectionsIfNeeded(prevCfg, normalized);
+        return normalized;
+      } catch (err: any) {
+        if (err?.problem?.status === 409) {
+          await refreshSiteActiveSections();
+        }
+        throw err;
+      }
+    },
+    [emitUnfrozenSectionsIfNeeded, refreshSiteActiveSections]
+  );
+
   const refreshDashboardConfig = useCallback(async () => {
     try {
       const res: any = await api.getThemeConfig();
@@ -508,6 +594,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     refreshDashboardConfig();
+    refreshSiteActiveSections();
 
     let sseUnsubscribe: (() => void) | null = null;
     const connectThemeSse = () => {
@@ -518,6 +605,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const token = typeof window !== 'undefined' ? localStorage.getItem('feqh_access_token') : null;
       if (!token) return;
       sseUnsubscribe = api.subscribeToEvents(event => {
+        if (event.type === 'admin.active_sections_updated') {
+          const envelope = event.data?.data?.updates || event.data?.data || event.data;
+          if (envelope && typeof envelope === 'object') {
+            applySiteActiveSectionsPayload(envelope as SiteActiveSectionsConfig);
+          }
+          return;
+        }
         if (event.type === 'admin.theme_updated' || event.type === 'admin.dashboard_config_updated') {
           const envelope = event.data?.data?.updates || event.data?.data || event.data;
           const ver = event.data?.data?.version || envelope?.version;
@@ -545,6 +639,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const handleAuthOrRoleSync = () => {
       refreshDashboardConfig();
+      refreshSiteActiveSections();
       connectThemeSse();
     };
     window.addEventListener('app:auth_changed', handleAuthOrRoleSync);
@@ -555,7 +650,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.removeEventListener('app:role_switched', handleAuthOrRoleSync);
       if (sseUnsubscribe) sseUnsubscribe();
     };
-  }, [refreshDashboardConfig, applyCrextioConfigPayload, applyMizanConfigPayload]);
+  }, [
+    refreshDashboardConfig,
+    refreshSiteActiveSections,
+    applySiteActiveSectionsPayload,
+    applyCrextioConfigPayload,
+    applyMizanConfigPayload,
+  ]);
 
   const updateCrextioConfig = useCallback((updates: Partial<CrextioDashboardConfig>) => {
     const prev = crextioStateRef.current;
@@ -732,6 +833,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     resetMizanConfig,
     userTheme3Palette,
     setUserTheme3Palette,
+    siteActiveSections,
+    refreshSiteActiveSections,
+    updateSiteActiveSections,
   }), [
     theme,
     toggleTheme,
@@ -748,6 +852,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     resetMizanConfig,
     userTheme3Palette,
     setUserTheme3Palette,
+    siteActiveSections,
+    refreshSiteActiveSections,
+    updateSiteActiveSections,
   ]);
 
   return (

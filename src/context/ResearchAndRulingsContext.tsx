@@ -270,6 +270,14 @@ export const ResearchAndRulingsProvider: React.FC<ResearchAndRulingsProviderProp
 
   useEffect(() => {
     refreshResearchAndRulings();
+    const handleUnfrozen = (e: Event) => {
+      const ids: string[] = (e as CustomEvent)?.detail?.sectionIds || [];
+      if (ids.includes('research') || ids.includes('rulings') || ids.includes('synergy')) {
+        refreshResearchAndRulings();
+      }
+    };
+    window.addEventListener('app:sections_unfrozen', handleUnfrozen);
+    return () => window.removeEventListener('app:sections_unfrozen', handleUnfrozen);
   }, [refreshResearchAndRulings, currentUser?.id, currentUser?.role]);
 
   // Zero-F5 Background Sync Resilience:

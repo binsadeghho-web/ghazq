@@ -71,6 +71,11 @@ export const CoursesProvider: React.FC<CoursesProviderProps> = ({
 
   useEffect(() => {
     refreshCourses();
+    const handleUnfrozen = (e: Event) => {
+      const ids: string[] = (e as CustomEvent)?.detail?.sectionIds || [];
+      if (ids.includes('courses')) refreshCourses();
+    };
+    window.addEventListener('app:sections_unfrozen', handleUnfrozen);
     const unsubscribe = api.subscribeToEvents(event => {
       if (event.type.startsWith('courses.')) {
         const delta = event.data?.data || event.data;
@@ -109,7 +114,10 @@ export const CoursesProvider: React.FC<CoursesProviderProps> = ({
         }
       }
     });
-    return () => unsubscribe();
+    return () => {
+      window.removeEventListener('app:sections_unfrozen', handleUnfrozen);
+      unsubscribe();
+    };
   }, [refreshCourses, refreshMyInstallments]);
 
   const enrollCourseWithDetails = useCallback(async (courseId: string, enrollmentData: any) => {

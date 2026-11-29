@@ -32,8 +32,13 @@ export const CartableProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     refreshCartable();
     const handleSync = () => refreshCartable();
+    const handleUnfrozen = (e: Event) => {
+      const ids: string[] = (e as CustomEvent)?.detail?.sectionIds || [];
+      if (ids.includes('cartable')) refreshCartable();
+    };
     window.addEventListener('app:auth_changed', handleSync);
     window.addEventListener('app:role_switched', handleSync);
+    window.addEventListener('app:sections_unfrozen', handleUnfrozen);
 
     const unsubscribe = api.subscribeToEvents(event => {
       if (
@@ -72,6 +77,7 @@ export const CartableProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => {
       window.removeEventListener('app:auth_changed', handleSync);
       window.removeEventListener('app:role_switched', handleSync);
+      window.removeEventListener('app:sections_unfrozen', handleUnfrozen);
       unsubscribe();
     };
   }, [refreshCartable]);

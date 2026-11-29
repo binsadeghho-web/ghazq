@@ -616,6 +616,7 @@ export const DEFAULT_CREXTIO_CONFIG: CrextioDashboardConfig = {
       'Alumni',
       'Users',
       'Admin',
+      'SiteSections',
     ],
     hiddenQuickDockItems: {},
     quickDockLabelOverrides: {},

@@ -1397,6 +1397,25 @@ class ApiClient {
     });
   }
 
+  async getSiteActiveSections() {
+    return this.request<import('../types').SiteActiveSectionsConfig>('/api/admin/active-sections');
+  }
+
+  async updateSiteActiveSections(payload: {
+    sections: Partial<Record<string, { enabled: boolean; reason?: string }>>;
+    expectedVersion: number;
+  }) {
+    return this.request<{
+      success: boolean;
+      config: import('../types').SiteActiveSectionsConfig;
+      changedSections: Array<{ id: string; enabled: boolean }>;
+      message: string;
+    }>('/api/admin/active-sections', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async getMyThemePreference() {
     return this.request<{ theme3Palette: 'emerald_gold' | 'sapphire_pearl'; hasCustomSelection: boolean; version?: number }>(
       '/api/users/me/theme-preference'

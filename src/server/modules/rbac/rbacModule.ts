@@ -12,6 +12,10 @@ import { normalizeDigits } from '../../platform/persianNormalizer';
 import { userRepository } from '../user/userRepository';
 import { sanitizeUserForApi } from '../admin/adminModule';
 import {
+  getFrozenSectionEntry,
+  hydrateSiteActiveSectionsIfConnected,
+} from '../admin/siteActiveSectionsService';
+import {
   UserRole,
   AppSectionId,
   PermissionAccessLevel,
@@ -134,18 +138,82 @@ export async function rbacEnforcementMiddleware(
     if (!policiesLoadedFromDb && isDatabaseConnected()) {
       await loadAndEnsureRolePolicies();
     }
+    await hydrateSiteActiveSectionsIfConnected();
 
     const subPath = req.path || '';
 
-    // 1. Public / Auth / Real-time Event stream routes bypass section guard
+    // 1. Public / Auth / Real-time Event stream / Core Config routes bypass section & freeze guard
     if (
       subPath.startsWith('/auth') ||
       subPath.startsWith('/events') ||
       subPath === '/rbac/policies' ||
       subPath === '/rbac/register-customer' ||
-      subPath.startsWith('/dashboard/widgets-data')
+      subPath.startsWith('/dashboard/widgets-data') ||
+      subPath.startsWith('/admin/active-sections') ||
+      subPath.startsWith('/admin/dashboard-config') ||
+      subPath.startsWith('/admin/theme-config')
     ) {
       return next();
+    }
+
+    // 1.5. Global Frozen Site-Section Enforcement (applies to ALL roles including super_admin; preserves 100% of DB data)
+    let freezeCheckSection: AppSectionId | null = null;
+    if (subPath.startsWith('/cartable')) freezeCheckSection = 'cartable';
+    else if (subPath.startsWith('/courses')) freezeCheckSection = 'courses';
+    else if (subPath.startsWith('/products')) freezeCheckSection = 'products';
+    else if (subPath.startsWith('/research')) freezeCheckSection = 'research';
+    else if (subPath.startsWith('/rulings')) freezeCheckSection = 'rulings';
+    else if (subPath.startsWith('/welfare')) freezeCheckSection = 'welfare';
+    else if (subPath.startsWith('/synergy')) freezeCheckSection = 'synergy';
+    else if (subPath.startsWith('/admin/financial-balance')) freezeCheckSection = 'finance';
+    else if (subPath.startsWith('/counseling')) {
+      const counselingTypeHint = String(
+        req.query?.counselingType ||
+        req.body?.counselingType ||
+        req.query?.type ||
+        req.body?.type ||
+        ''
+      );
+      if (subPath.startsWith('/counseling/config/specialized') || counselingTypeHint === 'specialized_career' || counselingTypeHint === 'specialized') {
+        freezeCheckSection = 'specialized_counseling';
+      } else if (
+        subPath.startsWith('/counseling/config/general') ||
+        subPath.startsWith('/counseling/fields') ||
+        subPath.startsWith('/counseling/tariffs') ||
+        subPath.startsWith('/counseling/tests') ||
+        subPath.startsWith('/counseling/test-assignments') ||
+        subPath.startsWith('/counseling/test-results') ||
+        subPath.startsWith('/counseling/clients-basic') ||
+        subPath.startsWith('/counseling/general-showcase') ||
+        subPath.startsWith('/counseling/workshops') ||
+        subPath.startsWith('/counseling/dossiers') ||
+        counselingTypeHint === 'general'
+      ) {
+        freezeCheckSection = 'counseling';
+      } else {
+        // Shared /counseling/consultants or /counseling/requests without explicit type:
+        // block if BOTH counseling sub-modules are frozen, or on ambiguous mutation when general counseling is frozen
+        const generalFrozen = getFrozenSectionEntry('counseling');
+        const specializedFrozen = getFrozenSectionEntry('specialized_counseling');
+        if (generalFrozen && specializedFrozen) {
+          freezeCheckSection = 'counseling';
+        } else if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS' && generalFrozen && !counselingTypeHint) {
+          freezeCheckSection = 'counseling';
+        }
+      }
+    }
+
+    const frozenEntry = getFrozenSectionEntry(freezeCheckSection);
+    if (frozenEntry) {
+      res.status(403).json({
+        type: 'forbidden',
+        title: `بخش «${frozenEntry.title}» موقتاً غیرفعال و فریز شده است`,
+        status: 403,
+        detail: `${frozenEntry.reason} تمامی داده‌ها بدون هیچ حذفی در پایگاه داده محفوظ است.`,
+        code: 'SITE_SECTION_FROZEN',
+        sectionId: frozenEntry.sectionId,
+      });
+      return;
     }
 
     const user = (req as any).user;
@@ -166,7 +234,7 @@ export async function rbacEnforcementMiddleware(
       return;
     }
 
-    // 2. Super Admin has full access to all endpoints
+    // 2. Super Admin has full access to all active endpoints
     if (user.role === 'admin' || user.role === 'super_admin') {
       return next();
     }

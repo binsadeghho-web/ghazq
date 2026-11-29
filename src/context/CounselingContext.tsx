@@ -470,6 +470,14 @@ export const CounselingProvider: React.FC<{ children: React.ReactNode; currentUs
     refreshCounseling();
     if (!currentUserId) return;
 
+    const handleUnfrozen = (e: Event) => {
+      const ids: string[] = (e as CustomEvent)?.detail?.sectionIds || [];
+      if (ids.includes('counseling') || ids.includes('specialized_counseling')) {
+        refreshCounseling();
+      }
+    };
+    window.addEventListener('app:sections_unfrozen', handleUnfrozen);
+
     const unsubscribe = api.subscribeToEvents(event => {
       if (!event.type.startsWith('counseling.')) return;
       const rawData = event.data?.data ?? event.data ?? (event as any).payload;
@@ -605,7 +613,10 @@ export const CounselingProvider: React.FC<{ children: React.ReactNode; currentUs
         refreshCounseling();
       }
     });
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+      window.removeEventListener('app:sections_unfrozen', handleUnfrozen);
+    };
   }, [currentUser, refreshCounseling]);
 
   const bookCounseling = useCallback(async (data: Omit<CounselingRequest, 'id' | 'status' | 'createdAt'>) => {

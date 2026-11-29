@@ -51,6 +51,7 @@ import {
   WelfareRecreationProgram,
   WelfareRecreationRegistration,
   DeliveryMethodType,
+  SiteActiveSectionsConfig,
 } from '../types';
 import { api } from '../services/apiClient';
 
@@ -367,6 +368,13 @@ export interface AppContextType {
   updateMizanConfig: (updates: Partial<MizanDashboardConfig>) => void;
   resetMizanConfig: () => void;
 
+  // Global Site Active Sections Freeze/Unfreeze Config
+  siteActiveSections: SiteActiveSectionsConfig;
+  refreshSiteActiveSections: () => Promise<void>;
+  updateSiteActiveSections: (
+    sections: Partial<Record<string, { enabled: boolean; reason?: string }>>
+  ) => Promise<SiteActiveSectionsConfig>;
+
   // Enterprise User Management & Dossier
   createUser: (userData: Omit<User, 'id' | 'sessions' | 'tokenVersion' | 'failedAttempts' | 'isLocked'>) => Promise<User>;
   updateUserDetails: (userId: string, updates: Partial<User>) => Promise<void>;
@@ -549,6 +557,9 @@ const AppContextBridge: React.FC<{ children: React.ReactNode }> = ({ children })
     mizanConfig: theme.mizanConfig,
     updateMizanConfig: theme.updateMizanConfig,
     resetMizanConfig: theme.resetMizanConfig,
+    siteActiveSections: theme.siteActiveSections,
+    refreshSiteActiveSections: theme.refreshSiteActiveSections,
+    updateSiteActiveSections: theme.updateSiteActiveSections,
 
     // Cartable
     cartableRequests: cartable.cartableRequests,

@@ -67,6 +67,7 @@ import {
   formatWelcomeBannerTitle,
   formatWelcomeBannerSubtitle,
 } from '../../utils/welcomeBanner';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 import { MobileDashboardExperience } from './MobileDashboardExperience';
 
 const ThemeCustomizerModal = lazy(() =>
@@ -171,6 +172,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
     setDesignTheme,
     isAlumniPreview,
     toggleAlumniPreview,
+    siteActiveSections,
   } = useApp();
 
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
@@ -343,6 +345,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
     scale: 'micro' | 'compact' | 'normal' | 'expanded',
     boxShowImage: boolean
   ) => {
+    if (!isSiteSectionEnabled(sectionKey, siteActiveSections)) return null;
     const resolvedBoxImg = resolveShowcaseImageUrl(sectionKey, crextioConfig.showcaseImageOverrides);
     const shouldShowBoxImg = globalMinimalImages && boxShowImage;
 
@@ -388,9 +391,13 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
             (b.targetNav === 'Alumni' ||
               b.targetNav === 'Users' ||
               b.targetNav === 'Admin' ||
+              b.targetNav === 'SiteSections' ||
               b.targetNav === 'Setting' ||
               b.targetNav === 'Finance')
           ) {
+            return false;
+          }
+          if (!isSiteSectionEnabled(b.targetNav, siteActiveSections)) {
             return false;
           }
           return true;
@@ -1292,6 +1299,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
       {/* DYNAMIC 12-COLUMN DASHBOARD SECTIONS GRID (Includes Movable Status Widget, Events Calendar, Banners & All Showcases) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
         {sectionOrder.map((sectionKey, sectionIdx) => {
+          if (!isSiteSectionEnabled(sectionKey, siteActiveSections)) return null;
           const isHidden = hiddenMap[sectionKey] === true;
           if (isHidden && !isLayoutEditMode) return null;
 

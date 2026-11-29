@@ -910,6 +910,7 @@ export function createMasterRouter(): Router {
           msg.topic === 'research.config_updated' ||
           msg.topic === 'admin.theme_updated' ||
           msg.topic === 'admin.dashboard_config_updated' ||
+          msg.topic === 'admin.active_sections_updated' ||
           msg.topic.startsWith('dashboard.') ||
           msg.topic.startsWith('courses.');
         const isOwnCartableOrPrivate =

@@ -15,6 +15,11 @@ import { getPool, isDatabaseConnected, ensureDatabaseConnection } from '../../pl
 import { DEFAULT_CREXTIO_CONFIG, DEFAULT_MIZAN_CONFIG, INITIAL_SECURITY_CONFIG } from '../../../data/mockData';
 import { normalizeDigits } from '../../platform/persianNormalizer';
 import { setCachedRateLimitMaxAttempts } from '../../platform/rateLimiter';
+import { extractExpectedVersion } from '../../platform/httpUtils';
+import {
+  loadAndEnsureSiteActiveSections,
+  updateSiteActiveSectionsStrict,
+} from './siteActiveSectionsService';
 
 function assertCanManageTargetUser(
   actor: AuthContext,
@@ -870,6 +875,35 @@ export function createAdminRouter(): Router {
       const baseVersion = req.body?._baseVersion !== undefined ? Number(req.body._baseVersion) : undefined;
       const result = await service.saveDashboardConfig(authCtx, req.body, baseVersion);
       res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/active-sections', async (_req: Request, res: Response, next) => {
+    try {
+      const config = await loadAndEnsureSiteActiveSections(true);
+      res.json(config);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/active-sections', async (req: Request, res: Response, next) => {
+    try {
+      const u = getCurrentUser(req);
+      const authCtx: AuthContext = { userId: u.id, role: u.role, fullName: u.fullName };
+      const expectedVersion = extractExpectedVersion(req, true);
+      const result = await updateSiteActiveSectionsStrict(authCtx, {
+        sections: req.body?.sections,
+        expectedVersion,
+      });
+      res.json({
+        success: true,
+        config: result.config,
+        changedSections: result.changedSections,
+        message: 'وضعیت بخش‌های فعال سایت در پایگاه داده ذخیره و در سراسر سامانه اعمال شد (تمامی سوابق بدون حذف محفوظ هستند).',
+      });
     } catch (err) {
       next(err);
     }

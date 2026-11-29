@@ -14,6 +14,10 @@ const ThemeCustomizerModal = lazy(() => import('../admin/ThemeCustomizerModal').
 import type { CustomizerTab } from '../admin/ThemeCustomizerModal';
 import type { NavSubTab } from '../admin/theme_customizer_subcomponents/CustomizerNavigationTab';
 const AlumniDirectorySection = lazy(() => import('../alumni/AlumniDirectorySection').then(m => ({ default: m.AlumniDirectorySection })));
+const SiteActiveSectionsManager = lazy(() =>
+  import('../admin/SiteActiveSectionsManager').then(m => ({ default: m.SiteActiveSectionsManager }))
+);
+import { SectionFrozenNotice } from '../common/SectionFrozenNotice';
 import {
   applyNavigationCustomization,
   getResolvedNavigationConfig,
@@ -60,8 +64,10 @@ import {
   isOrganizationalRole,
   isReadOnlyObserverRole,
   isSuperAdminRole,
+  canManageActiveSiteSections,
   NINE_ORGANIZATIONAL_ROLES,
 } from '../../utils/rbacPolicy';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 
 import { NavTabId } from '../../types';
 
@@ -70,7 +76,7 @@ interface CrextioLayoutProps {
 }
 
 export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTheme }) => {
-  const { currentUser, users, switchUserRole, logout, crextioConfig, updateCrextioConfig, productsStoreConfig, setDesignTheme, isAlumniPreview, setIsAlumniPreview, alumniProfileSettings } = useApp();
+  const { currentUser, users, switchUserRole, logout, crextioConfig, updateCrextioConfig, productsStoreConfig, setDesignTheme, isAlumniPreview, setIsAlumniPreview, alumniProfileSettings, siteActiveSections } = useApp();
   const { rolePolicies } = useRbacPolicies();
   const [activeNav, setActiveNav] = useState<string>('Dashboard');
   const [servicesSheetOpen, setServicesSheetOpen] = useState<boolean>(false);
@@ -111,6 +117,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
       case 'Alumni': return 'text-teal-700';
       case 'Users': return 'text-indigo-600';
       case 'Admin': return 'text-rose-700';
+      case 'SiteSections': return 'text-emerald-700';
       default: return 'text-[#0C4A38]';
     }
   };
@@ -121,6 +128,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
     if (n === 'specializedcounseling') return 'specialized_counseling';
     if (n === 'counselinggeneral') return 'counseling';
     if (n === 'finance') return 'finance';
+    if (n === 'sitesections') return 'site_sections';
     return (n as NavTabId) || 'dashboard';
   };
 
@@ -140,6 +148,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
       case 'users': return 'Users';
       case 'finance': return 'Finance';
       case 'admin': return 'Admin';
+      case 'site_sections': return 'SiteSections';
       default: return 'Dashboard';
     }
   };
@@ -147,6 +156,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
   const isStaffMember = isOrganizationalRole(currentUser?.role);
   const isReadOnlyObserver = isReadOnlyObserverRole(currentUser?.role);
   const currentRoleMeta = getRoleMetadata(currentUser?.role);
+  const canManageSiteSections = canManageActiveSiteSections(currentUser, isAlumniPreview);
 
   const allNavCandidates: Array<{ id: string; sectionId?: AppSectionId; label: string; icon: any }> = [
     { id: 'Dashboard', sectionId: 'dashboard', label: 'داشبورد', icon: ShieldCheck },
@@ -163,10 +173,11 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
     { id: 'Alumni', sectionId: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: GraduationCap },
     { id: 'Users', sectionId: 'users', label: 'مدیریت کاربران و نقش‌ها', icon: Users },
     { id: 'Admin', sectionId: 'admin', label: 'مدیریت سایت و پایش امنیت', icon: ShieldCheck },
+    { id: 'SiteSections', sectionId: 'site_sections', label: 'تنظیمات بخش‌های فعال سایت', icon: SlidersHorizontal },
     { id: 'Setting', sectionId: 'admin', label: 'تنظیمات', icon: Settings },
   ];
 
-  // Strict Menu Cloaking (Reform 57): Hide Alumni, Users, Admin, Setting, Finance from alumni & preview mode
+  // Strict Menu Cloaking (Reform 57): Hide Alumni, Users, Admin, SiteSections, Setting, Finance from alumni & preview mode
   const effectiveStaff = isStaffMember && !isAlumniPreview;
   const resolvedNav = getResolvedNavigationConfig(crextioConfig.navigationConfig);
   const customizedNav = applyNavigationCustomization(allNavCandidates, resolvedNav.horizontalNavbar, {
@@ -174,10 +185,16 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
     alwaysKeepVisibleIds: ['Dashboard'],
   });
   const navItems = customizedNav.filter(item => {
-    if (!effectiveStaff && (item.id === 'Alumni' || item.id === 'Users' || item.id === 'Admin' || item.id === 'Setting' || item.id === 'Finance')) {
+    if (!effectiveStaff && (item.id === 'Alumni' || item.id === 'Users' || item.id === 'Admin' || item.id === 'SiteSections' || item.id === 'Setting' || item.id === 'Finance')) {
+      return false;
+    }
+    if (item.sectionId === 'site_sections' && !canManageSiteSections) {
       return false;
     }
     if (!item.sectionId) return effectiveStaff;
+    if (!isSiteSectionEnabled(item.sectionId || item.id, siteActiveSections)) {
+      return false;
+    }
     return canViewSection(currentUser, item.sectionId, rolePolicies);
   });
   const canCustomizeLayout =
@@ -756,45 +773,49 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                           transition={{ type: 'spring', stiffness: 380, damping: 28 }}
                           className="absolute right-0 mt-2.5 w-72 bg-[#FCFCF9]/98 backdrop-blur-xl rounded-2xl border border-[#D8CEB4] shadow-[0_22px_48px_-16px_rgba(7,30,23,0.3)] p-2 z-50 space-y-1.5"
                         >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveNav('CounselingGeneral');
-                              setCounselingDropdownOpen(false);
-                            }}
-                            className="w-full text-right p-2.5 rounded-xl hover:bg-gradient-to-l hover:from-rose-50/90 hover:to-white text-xs font-bold text-[#071E17] flex items-center justify-between gap-2 group cursor-pointer border border-transparent hover:border-rose-200/70 transition-all"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 group-hover:bg-rose-600 group-hover:text-white transition-colors">
-                                <HeartHandshake className="w-4 h-4" />
+                          {isSiteSectionEnabled('counseling', siteActiveSections) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveNav('CounselingGeneral');
+                                setCounselingDropdownOpen(false);
+                              }}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-gradient-to-l hover:from-rose-50/90 hover:to-white text-xs font-bold text-[#071E17] flex items-center justify-between gap-2 group cursor-pointer border border-transparent hover:border-rose-200/70 transition-all"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                                  <HeartHandshake className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-black">خدمات روانشناختی و مشاوره</p>
+                                  <p className="text-[10px] text-[#525E58] font-medium">خانواده، شخصیت و ازدواج</p>
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <p className="font-black">خدمات روانشناختی و مشاوره</p>
-                                <p className="text-[10px] text-[#525E58] font-medium">خانواده، شخصیت و ازدواج</p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-black text-rose-700 shrink-0">روانشناختی</span>
-                          </button>
+                              <span className="text-[10px] font-black text-rose-700 shrink-0">روانشناختی</span>
+                            </button>
+                          )}
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveNav('SpecializedCounseling');
-                              setCounselingDropdownOpen(false);
-                            }}
-                            className="w-full text-right p-2.5 rounded-xl hover:bg-gradient-to-l hover:from-amber-50/90 hover:to-white text-xs font-bold text-[#071E17] flex items-center justify-between gap-2 group cursor-pointer border border-transparent hover:border-amber-200/70 transition-all"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
-                                <Scale className="w-4 h-4" />
+                          {isSiteSectionEnabled('specialized_counseling', siteActiveSections) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveNav('SpecializedCounseling');
+                                setCounselingDropdownOpen(false);
+                              }}
+                              className="w-full text-right p-2.5 rounded-xl hover:bg-gradient-to-l hover:from-amber-50/90 hover:to-white text-xs font-bold text-[#071E17] flex items-center justify-between gap-2 group cursor-pointer border border-transparent hover:border-amber-200/70 transition-all"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                                  <Scale className="w-4 h-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-black">مشاوره تخصصی شغلی</p>
+                                  <p className="text-[10px] text-[#525E58] font-medium">هدایت قضایی و تحصیلی</p>
+                                </div>
                               </div>
-                              <div className="min-w-0">
-                                <p className="font-black">مشاوره تخصصی شغلی</p>
-                                <p className="text-[10px] text-[#525E58] font-medium">هدایت قضایی و تحصیلی</p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-black text-amber-800 shrink-0">تخصصی</span>
-                          </button>
+                              <span className="text-[10px] font-black text-amber-800 shrink-0">تخصصی</span>
+                            </button>
+                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -870,12 +891,22 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                 activeNav === 'Alumni' ||
                 activeNav === 'Users' ||
                 activeNav === 'Admin' ||
-                activeNav === 'Setting'))
+                activeNav === 'SiteSections' ||
+                activeNav === 'Setting')) ||
+            (activeNav === 'SiteSections' && !canManageSiteSections)
               ? 'max-lg:!bg-transparent max-lg:!border-0 max-lg:!shadow-none max-lg:!p-0 max-lg:!rounded-none'
               : 'rounded-2xl p-3.5 shadow-sm border'
           } lg:rounded-[30px] lg:p-7 xl:p-8 lg:shadow-[0_14px_40px_-24px_rgba(7,30,23,0.12)] lg:border text-stone-900 min-h-[60vh] sm:min-h-[700px] transition-colors duration-500`}
         >
-          {activeNav === 'Dashboard' || (!effectiveStaff && (activeNav === 'Finance' || activeNav === 'Alumni' || activeNav === 'Users' || activeNav === 'Admin' || activeNav === 'Setting')) ? (
+          {activeNav === 'Dashboard' ||
+          (!effectiveStaff &&
+            (activeNav === 'Finance' ||
+              activeNav === 'Alumni' ||
+              activeNav === 'Users' ||
+              activeNav === 'Admin' ||
+              activeNav === 'SiteSections' ||
+              activeNav === 'Setting')) ||
+          (activeNav === 'SiteSections' && !canManageSiteSections) ? (
             <CrextioDashboard
               onNavigateTab={nav => {
                 setSubTabNav({ nav, subTab: undefined, nonce: 0 });
@@ -888,6 +919,12 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                 setActiveNav('CounselingGeneral');
               }}
             />
+          ) : !isSiteSectionEnabled(activeNav, siteActiveSections) ? (
+            <SectionFrozenNotice
+              sectionKey={activeNav}
+              onBackToDashboard={() => setActiveNav('Dashboard')}
+              onOpenSiteSections={canManageSiteSections ? () => setActiveNav('SiteSections') : undefined}
+            />
           ) : activeNav === 'Finance' ? (
             <FinanceSection />
           ) : activeNav === 'Alumni' ? (
@@ -899,6 +936,10 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
           ) : activeNav === 'Admin' ? (
             <Suspense fallback={<ModuleFallback />}>
               <AdminControlCenter />
+            </Suspense>
+          ) : activeNav === 'SiteSections' && canManageSiteSections ? (
+            <Suspense fallback={<ModuleFallback />}>
+              <SiteActiveSectionsManager />
             </Suspense>
           ) : (
             <CrextioSubViews

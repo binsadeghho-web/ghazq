@@ -40,7 +40,22 @@ export type AppSectionId =
   | 'alumni'
   | 'users'
   | 'finance'
-  | 'admin';
+  | 'admin'
+  | 'site_sections';
+
+export interface SiteActiveSectionEntry {
+  enabled: boolean;
+  reason?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface SiteActiveSectionsConfig {
+  sections: Partial<Record<AppSectionId, SiteActiveSectionEntry>>;
+  version: number;
+  lastModifiedBy?: string;
+  lastModifiedAt?: string;
+}
 
 export type PermissionAccessLevel =
   | 'none'          // عدم دسترسی (مخفی‌سازی کامل از منو و مسدود در سرور)
@@ -656,7 +671,8 @@ export type NavTabId =
   | 'alumni'
   | 'users'
   | 'finance'
-  | 'admin';
+  | 'admin'
+  | 'site_sections';
 
 export type DesignThemeType = 'portal' | 'crextio' | 'theme3';
 

@@ -277,11 +277,18 @@ export const ProductsProvider: React.FC<ProductsProviderProps> = ({
       }
     });
 
+    const handleUnfrozen = (e: Event) => {
+      const ids: string[] = (e as CustomEvent)?.detail?.sectionIds || [];
+      if (ids.includes('products')) refreshProducts();
+    };
+    window.addEventListener('app:sections_unfrozen', handleUnfrozen);
+
     return () => {
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('app:auth_changed', handleForceSync);
       window.removeEventListener('app:role_switched', handleForceSync);
+      window.removeEventListener('app:sections_unfrozen', handleUnfrozen);
       window.clearInterval(pollInterval);
       unsubscribe();
     };

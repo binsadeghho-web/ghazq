@@ -9,7 +9,8 @@ import { DashboardWidgetsSuite } from './DashboardWidgetsSuite';
 import { AlumniProfileCompletionWidget } from '../alumni/AlumniProfileCompletionWidget';
 import { AlumniIdentityCardModal } from '../alumni/AlumniIdentityCardModal';
 import { AppSectionId } from '../../types';
-import { canViewSection, useRbacPolicies } from '../../utils/rbacPolicy';
+import { canViewSection, useRbacPolicies, canManageActiveSiteSections } from '../../utils/rbacPolicy';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 import {
   applyNavigationCustomization,
   getResolvedNavigationConfig,
@@ -31,7 +32,8 @@ import {
   Sparkles,
   Layers,
   Wallet,
-  Menu
+  Menu,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 const ThemeCustomizerModal = lazy(() =>
@@ -73,6 +75,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
     crextioConfig,
     updateCrextioConfig,
     alumniProfileSettings,
+    siteActiveSections,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -257,6 +260,18 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
       accent: 'amber',
       icon: <ShieldCheck className="w-6 h-6 text-amber-600 dark:text-amber-400" />,
     },
+    {
+      id: 'SiteSections',
+      navTab: 'site_sections',
+      sectionId: 'site_sections',
+      staffOnly: true,
+      title: 'تنظیمات بخش‌های فعال سایت',
+      subtext: 'فعال‌سازی و فریز موقت هر یک از بخش‌های سامانه بدون حذف اطلاعات دیتابیس',
+      badge: 'کنترل ماژول‌ها',
+      trendContext: 'فعال / غیرفعال‌سازی سراسری بخش‌ها',
+      accent: 'teal',
+      icon: <SlidersHorizontal className="w-6 h-6 text-teal-600 dark:text-teal-400" />,
+    },
   ];
 
   const customizedCards = applyNavigationCustomization(
@@ -264,6 +279,12 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
     resolvedNav.servicesMenuItems,
     { hideInvisible: true }
   ).filter(card => {
+    if (card.sectionId === 'site_sections') {
+      return canManageActiveSiteSections(currentUser, isAlumniPreview);
+    }
+    if (!isSiteSectionEnabled(card.sectionId, siteActiveSections)) {
+      return false;
+    }
     if (card.staffOnly && !showAdminCard) return false;
     return canViewSection(currentUser, card.sectionId, rolePolicies);
   });

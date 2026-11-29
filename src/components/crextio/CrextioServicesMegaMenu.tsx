@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { AppSectionId } from '../../types';
-import { canViewSection, useRbacPolicies, isOrganizationalRole } from '../../utils/rbacPolicy';
+import { canViewSection, useRbacPolicies, isOrganizationalRole, canManageActiveSiteSections } from '../../utils/rbacPolicy';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 import {
   applyNavigationCustomization,
   getResolvedNavigationConfig,
@@ -26,6 +27,7 @@ import {
   Search,
   X,
   Wallet,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 interface CrextioServicesMegaMenuProps {
@@ -76,6 +78,7 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
     productsStoreConfig,
     isAlumniPreview,
     crextioConfig,
+    siteActiveSections,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
   const pendingCartable = cartableRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length;
@@ -261,6 +264,17 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
       accent: '#DC2626',
       category: 'مدیریت',
     },
+    {
+      id: 'SiteSections',
+      sectionId: 'site_sections',
+      title: 'تنظیمات بخش‌های فعال سایت',
+      subtext: 'فعال‌سازی و فریز موقت بخش‌های سامانه در تمام منوها بدون حذف اطلاعات',
+      badge: 'کنترل ماژول‌ها',
+      tag: 'فعال / فریز موقت',
+      icon: SlidersHorizontal,
+      accent: '#0F766E',
+      category: 'مدیریت',
+    },
   ];
 
   const customizedCards = applyNavigationCustomization(
@@ -270,6 +284,12 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
   );
 
   const serviceCards = customizedCards.filter(card => {
+    if (card.sectionId === 'site_sections') {
+      return canManageActiveSiteSections(currentUser, isAlumniPreview);
+    }
+    if (!isSiteSectionEnabled(card.sectionId, siteActiveSections)) {
+      return false;
+    }
     if (!isStaff && (card.sectionId === 'alumni' || card.sectionId === 'users' || card.sectionId === 'admin' || card.sectionId === 'finance')) {
       return false;
     }

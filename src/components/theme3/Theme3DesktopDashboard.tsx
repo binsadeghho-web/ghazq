@@ -9,7 +9,8 @@ import { calculateProfileCompletion } from '../../utils/profileCompletion';
 import { formatWelcomeBannerTitle } from '../../utils/welcomeBanner';
 import { DEFAULT_SHOWCASE_IMAGES, resolveShowcaseImageUrl, resolveHonorImageUrl } from '../../data/showcaseImages';
 import { DEFAULT_HERO_STATS } from '../../data/mockData';
-import { canViewSection, useRbacPolicies } from '../../utils/rbacPolicy';
+import { canViewSection, useRbacPolicies, canManageActiveSiteSections } from '../../utils/rbacPolicy';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 import {
   AppSectionId,
   HonorAppointmentItem,
@@ -41,6 +42,7 @@ import {
   ArrowLeft,
   Sparkles,
   BookMarked,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 const ThemeCustomizerModal = lazy(() =>
@@ -130,6 +132,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     updateCrextioConfig,
     generalShowcase,
     alumniProfileSettings,
+    siteActiveSections,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -228,9 +231,13 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
         (b.targetNav === 'Alumni' ||
           b.targetNav === 'Users' ||
           b.targetNav === 'Admin' ||
+          b.targetNav === 'SiteSections' ||
           b.targetNav === 'Setting' ||
           b.targetNav === 'Finance')
       ) {
+        return false;
+      }
+      if (!isSiteSectionEnabled(b.targetNav, siteActiveSections)) {
         return false;
       }
       return b.visible !== false;
@@ -274,8 +281,16 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     Alumni: { id: 'Alumni', sectionId: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: Award, accentColor: 'text-teal-800' },
     Users: { id: 'Users', sectionId: 'users', label: 'کاربران', icon: Users, accentColor: 'text-indigo-800' },
     Admin: { id: 'Admin', sectionId: 'admin', label: 'مدیریت', icon: ShieldCheck, accentColor: 'text-stone-800' },
+    SiteSections: {
+      id: 'SiteSections',
+      sectionId: 'site_sections',
+      label: 'بخش‌های فعال سایت',
+      icon: SlidersHorizontal,
+      accentColor: 'text-emerald-700',
+    },
   };
 
+  const canManageSiteSections = canManageActiveSiteSections(currentUser, isAlumniPreview);
   const permittedDock = t3.quickDockOrder
     .map(id => {
       const base = launcherCandidatesMap[id];
@@ -294,8 +309,15 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
         (item.sectionId === 'alumni' ||
           item.sectionId === 'users' ||
           item.sectionId === 'admin' ||
+          item.sectionId === 'site_sections' ||
           item.sectionId === 'finance')
       ) {
+        return false;
+      }
+      if (item.sectionId === 'site_sections' && !canManageSiteSections) {
+        return false;
+      }
+      if (!isSiteSectionEnabled(item.sectionId, siteActiveSections)) {
         return false;
       }
       return canViewSection(currentUser, item.sectionId, rolePolicies);
@@ -439,7 +461,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
 
       const detailedMap: Record<MobileDetailedShowcaseId, Theme3VisualSlide | null> = {
         counseling_workshops:
-          t3.detailedShowcaseEnabled?.counseling_workshops !== false
+          t3.detailedShowcaseEnabled?.counseling_workshops !== false &&
+          isSiteSectionEnabled('counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_workshops',
                 kicker: `کارگاه‌های روانشناختی · ${toPersianNumbers(combinedWorkshopsCount)} کارگاه فعال`,
@@ -460,7 +483,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         counseling_announcements:
-          t3.detailedShowcaseEnabled?.counseling_announcements !== false
+          t3.detailedShowcaseEnabled?.counseling_announcements !== false &&
+          isSiteSectionEnabled('counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_announcements',
                 kicker: `اطلاعیه‌های روانشناختی · ${toPersianNumbers(activeAnnouncements.length)} فراخوان`,
@@ -479,7 +503,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         counseling_booking:
-          t3.detailedShowcaseEnabled?.counseling_booking !== false
+          t3.detailedShowcaseEnabled?.counseling_booking !== false &&
+          isSiteSectionEnabled('counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_booking',
                 kicker: 'کلینیک سلامت روان و خانواده',
@@ -500,7 +525,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         counseling_career:
-          t3.detailedShowcaseEnabled?.counseling_career !== false
+          t3.detailedShowcaseEnabled?.counseling_career !== false &&
+          isSiteSectionEnabled('specialized_counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_career',
                 kicker: 'هدایت شغلی و ارتقای قضایی',
@@ -515,7 +541,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         courses_active:
-          t3.detailedShowcaseEnabled?.courses_active !== false
+          t3.detailedShowcaseEnabled?.courses_active !== false &&
+          isSiteSectionEnabled('courses', siteActiveSections)
             ? {
                 id: 'detailed_courses_active',
                 kicker: `آموزش عالی · ${toPersianNumbers(courses.length)} دوره`,
@@ -530,7 +557,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         rulings_featured:
-          t3.detailedShowcaseEnabled?.rulings_featured !== false
+          t3.detailedShowcaseEnabled?.rulings_featured !== false &&
+          isSiteSectionEnabled('rulings', siteActiveSections)
             ? {
                 id: 'detailed_rulings_featured',
                 kicker: `مباحثات قضایی · ${toPersianNumbers(rulings.length)} دادنامه`,
@@ -545,7 +573,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         research_guidance:
-          t3.detailedShowcaseEnabled?.research_guidance !== false
+          t3.detailedShowcaseEnabled?.research_guidance !== false &&
+          isSiteSectionEnabled('research', siteActiveSections)
             ? {
                 id: 'detailed_research_guidance',
                 kicker: `معاونت پژوهش · ${toPersianNumbers(researchMentorships.length)} پرونده`,
@@ -559,7 +588,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
                 onPress: () => navigateDeep('Research'),
               }
             : null,
-        welfare_emergency: isWelfareSlideEnabled('emergency_loan', 'welfare_emergency')
+        welfare_emergency:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('emergency_loan', 'welfare_emergency')
           ? {
               id: 'detailed_welfare_emergency',
               kicker: 'رفاهیات · تسهیلات اضطراری',
@@ -573,7 +604,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               onPress: () => navigateDeep('Welfare', 'emergency_loan'),
             }
           : null,
-        welfare_fund: isWelfareSlideEnabled('qarzolhasaneh_fund', 'welfare_fund')
+        welfare_fund:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('qarzolhasaneh_fund', 'welfare_fund')
           ? {
               id: 'detailed_welfare_fund',
               kicker: 'رفاهیات · صندوق حامی',
@@ -587,7 +620,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               onPress: () => navigateDeep('Welfare', 'qarzolhasaneh_fund'),
             }
           : null,
-        welfare_accommodation: isWelfareSlideEnabled('accommodation', 'welfare_accommodation')
+        welfare_accommodation:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('accommodation', 'welfare_accommodation')
           ? {
               id: 'detailed_welfare_accommodation',
               kicker: 'رفاهیات · زائرسرا و اسکان',
@@ -601,7 +636,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               onPress: () => navigateDeep('Welfare', 'accommodation'),
             }
           : null,
-        welfare_consumables: isWelfareSlideEnabled('consumables', 'welfare_consumables')
+        welfare_consumables:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('consumables', 'welfare_consumables')
           ? {
               id: 'detailed_welfare_consumables',
               kicker: `رفاهیات · ${toPersianNumbers(activeConsumables.length)} قلم فعال`,
@@ -615,7 +652,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               onPress: () => navigateDeep('Welfare', 'consumables'),
             }
           : null,
-        welfare_installments: isWelfareSlideEnabled('installment_sales', 'welfare_installments')
+        welfare_installments:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('installment_sales', 'welfare_installments')
           ? {
               id: 'detailed_welfare_installments',
               kicker: 'رفاهیات · خرید اقساطی',
@@ -629,7 +668,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               onPress: () => navigateDeep('Welfare', 'installment_sales'),
             }
           : null,
-        welfare_recreation: isWelfareSlideEnabled('recreation_tourism', 'welfare_recreation')
+        welfare_recreation:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('recreation_tourism', 'welfare_recreation')
           ? (() => {
               const activePrograms = (recreationPrograms || []).filter(p => p.isActive !== false);
               const firstProgram = activePrograms[0];
@@ -655,7 +696,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
             })()
           : null,
         products_featured:
-          t3.detailedShowcaseEnabled?.products_featured !== false
+          t3.detailedShowcaseEnabled?.products_featured !== false &&
+          isSiteSectionEnabled('products', siteActiveSections)
             ? {
                 id: 'detailed_products_featured',
                 kicker: `نشر و رسانه علمی · ${toPersianNumbers(products.length)} اثر`,
@@ -670,7 +712,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         cartable_requests:
-          t3.detailedShowcaseEnabled?.cartable_requests !== false
+          t3.detailedShowcaseEnabled?.cartable_requests !== false &&
+          isSiteSectionEnabled('cartable', siteActiveSections)
             ? {
                 id: 'detailed_cartable_requests',
                 kicker: `دبیرخانه و پیگیری · ${toPersianNumbers(myCartableActive)} پرونده در جریان`,
@@ -687,7 +730,8 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               }
             : null,
         synergy_wall:
-          t3.detailedShowcaseEnabled?.synergy_wall !== false
+          t3.detailedShowcaseEnabled?.synergy_wall !== false &&
+          isSiteSectionEnabled('synergy', siteActiveSections)
             ? {
                 id: 'detailed_synergy_wall',
                 kicker: `شبکه نخبگان · ${toPersianNumbers(synergyPosts.length)} ایده و گفتگو`,
@@ -839,8 +883,21 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
         },
       };
 
+      const simpleSectionMap: Record<MobileServiceShowcaseId, AppSectionId> = {
+        counseling: 'counseling',
+        counseling_specialized: 'specialized_counseling',
+        courses: 'courses',
+        rulings: 'rulings',
+        research: 'research',
+        welfare: 'welfare',
+        products: 'products',
+        cartable: 'cartable',
+        synergy: 'synergy',
+      };
+
       t3.showcaseOrder.forEach(scId => {
         if (t3.hiddenShowcases[scId]) return;
+        if (!isSiteSectionEnabled(simpleSectionMap[scId], siteActiveSections)) return;
         const slide = mapById[scId];
         if (slide) {
           orderedSlides.push(applySlideOverride(slide, t3.showcaseOverrides?.[scId]));
@@ -849,7 +906,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     }
 
     (t3.customShowcaseCards || [])
-      .filter(c => c.enabled)
+      .filter(c => c.enabled && isSiteSectionEnabled(c.targetView, siteActiveSections))
       .forEach(customCard => {
         orderedSlides.push({
           id: `custom_${customCard.id}`,
@@ -873,6 +930,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     welfarePortalConfig,
     honorDeckSlides,
     crextioConfig,
+    siteActiveSections,
     activeWorkshops,
     activeWorkshopCourses,
     activeAnnouncements,
@@ -951,6 +1009,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
       if (t3.hiddenServicesListItems[tabId]) return;
       const meta = metaMap[tabId];
       if (!meta) return;
+      if (!isSiteSectionEnabled(meta.sectionId, siteActiveSections)) return;
       if (!canViewSection(currentUser, meta.sectionId, rolePolicies)) return;
       const customLabel = t3.servicesListLabelOverrides?.[tabId]?.trim();
       list.push({ id: tabId, label: customLabel || meta.label, icon: meta.icon });
@@ -962,6 +1021,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     t3.servicesListLabelOverrides,
     currentUser,
     rolePolicies,
+    siteActiveSections,
   ]);
 
   const [activeFeedTab, setActiveFeedTab] = useState<MobileServiceListTabId>('courses');
@@ -1195,7 +1255,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               resolvedFeedTab={resolvedFeedTab}
               onSelectTab={setActiveFeedTab}
               showServicesListHeaderBox={t3.showServicesListHeaderBox}
-              showActiveWorkshopsSpotlight={t3.showActiveWorkshopsSpotlight}
+              showActiveWorkshopsSpotlight={
+                t3.showActiveWorkshopsSpotlight && isSiteSectionEnabled('counseling', siteActiveSections)
+              }
               workshopSpotlightMode={t3.workshopSpotlightMode}
               workshopSpotlightBadge={t3.workshopSpotlightBadge}
               workshopSpotlightTitle={t3.workshopSpotlightTitle}

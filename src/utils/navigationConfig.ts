@@ -15,6 +15,7 @@ export const DEFAULT_VERTICAL_NAV_ITEMS: CustomNavItemConfig[] = [
   { id: 'alumni', label: 'کاربران و دانش‌آموختگان', subtext: 'مدیریت پرونده‌ها، مسئولین، کاربران آزاد و سوابق تخصصی', visible: true },
   { id: 'users', label: 'مدیریت کاربران و نقش‌ها', subtext: 'مدیریت حساب‌ها، ۹ نقش سازمانی و سطوح دسترسی', visible: true },
   { id: 'admin', label: 'مدیریت سایت و پایش امنیت', subtext: 'پایش امنیت پایگاه داده، زنجیره وقایع SHA-256 و عیب‌یابی آنی سامانه', visible: true },
+  { id: 'site_sections', label: 'تنظیمات بخش‌های فعال سایت', subtext: 'فعال‌سازی یا فریز موقت بخش‌های سامانه بدون حذف اطلاعات', visible: true },
 ];
 
 export const DEFAULT_HORIZONTAL_NAV_ITEMS: CustomNavItemConfig[] = [
@@ -32,6 +33,7 @@ export const DEFAULT_HORIZONTAL_NAV_ITEMS: CustomNavItemConfig[] = [
   { id: 'Alumni', label: 'کاربران و دانش‌آموختگان', visible: true },
   { id: 'Users', label: 'مدیریت کاربران و نقش‌ها', visible: true },
   { id: 'Admin', label: 'مدیریت سایت و پایش امنیت', visible: true },
+  { id: 'SiteSections', label: 'بخش‌های فعال سایت', visible: true },
   { id: 'Setting', label: 'تنظیمات', visible: true },
 ];
 
@@ -127,6 +129,13 @@ export const DEFAULT_SERVICES_MENU_ITEMS: CustomNavItemConfig[] = [
     label: 'مرکز مدیریت و تنظیمات کلان',
     subtext: 'تنظیمات امنیتی، لاگ‌های سیستمی، نظارت بر کارتابل و تالارها',
     badge: 'مدیریت ارشد',
+    visible: true,
+  },
+  {
+    id: 'SiteSections',
+    label: 'تنظیمات بخش‌های فعال سایت',
+    subtext: 'فعال‌سازی و فریز موقت بخش‌های سامانه در تمام منوها بدون حذف اطلاعات',
+    badge: 'کنترل ماژول‌ها',
     visible: true,
   },
 ];
@@ -260,16 +269,25 @@ export function getResolvedNavigationConfig(
   navConfig?: NavigationCustomizationConfig
 ): Required<NavigationCustomizationConfig> {
   return {
-    verticalSidebar: reconcileCustomNavItems(navConfig?.verticalSidebar, DEFAULT_VERTICAL_NAV_ITEMS),
+    verticalSidebar: reconcileCustomNavItems(navConfig?.verticalSidebar, DEFAULT_VERTICAL_NAV_ITEMS, {
+      insertAfterMap: {
+        site_sections: 'admin',
+      },
+    }),
     horizontalNavbar: reconcileCustomNavItems(navConfig?.horizontalNavbar, DEFAULT_HORIZONTAL_NAV_ITEMS, {
       legacyLabelUpgrades: {
         Research: ['راهبری پژوهش و مقاله (خدمات پژوهشی)', 'راهبری پژوهش و مقاله', 'راهبری پژوهش'],
       },
       insertAfterMap: {
         SpecializedCounseling: 'Counseling',
+        SiteSections: 'Admin',
       },
     }),
     servicesMenuTitle: navConfig?.servicesMenuTitle?.trim() || DEFAULT_SERVICES_MENU_TITLE,
-    servicesMenuItems: reconcileCustomNavItems(navConfig?.servicesMenuItems, DEFAULT_SERVICES_MENU_ITEMS),
+    servicesMenuItems: reconcileCustomNavItems(navConfig?.servicesMenuItems, DEFAULT_SERVICES_MENU_ITEMS, {
+      insertAfterMap: {
+        SiteSections: 'Admin',
+      },
+    }),
   };
 }

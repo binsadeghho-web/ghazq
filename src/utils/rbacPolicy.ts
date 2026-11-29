@@ -35,6 +35,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'manage_all',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -63,6 +64,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'manage_all',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -91,6 +93,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'view_all',
       finance: 'view_all',
       admin: 'view_all',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -119,6 +122,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'manage_all',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -147,6 +151,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -175,6 +180,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -203,6 +209,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -231,6 +238,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'manage_all',
       finance: 'manage_all',
       admin: 'manage_all',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -259,6 +267,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'none',
       finance: 'none',
       admin: 'none',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: false,
@@ -287,6 +296,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'view_all',
       finance: 'view_all',
       admin: 'view_all',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -315,6 +325,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'none',
       finance: 'none',
       admin: 'none',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: true,
@@ -343,6 +354,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
       users: 'none',
       finance: 'none',
       admin: 'none',
+      site_sections: 'none',
     },
     subSectionPermissions: {
       welfare_loans: false,
@@ -521,6 +533,23 @@ export function isReadOnlyObserverRole(role?: UserRole | string | null): boolean
 
 export function canConfigureCustomerAndAlumniVisibility(user?: User | null): boolean {
   if (!user) return false;
+  return (
+    user.role === 'admin' ||
+    user.role === 'super_admin' ||
+    user.role === 'alumni_manager'
+  );
+}
+
+/**
+ * Strict guard for «تنظیمات بخش‌های فعال سایت»:
+ * ONLY Super Admin ('admin' | 'super_admin') and Alumni Manager ('alumni_manager')
+ * are allowed to see/open/modify active site sections (never visible in Alumni Preview).
+ */
+export function canManageActiveSiteSections(
+  user?: User | null,
+  isAlumniPreview = false
+): boolean {
+  if (!user || isAlumniPreview) return false;
   return (
     user.role === 'admin' ||
     user.role === 'super_admin' ||

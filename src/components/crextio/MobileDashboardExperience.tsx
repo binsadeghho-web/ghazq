@@ -19,7 +19,8 @@ import {
   applyNavigationCustomization,
   getResolvedNavigationConfig,
 } from '../../utils/navigationConfig';
-import { canViewSection, useRbacPolicies } from '../../utils/rbacPolicy';
+import { canViewSection, useRbacPolicies, canManageActiveSiteSections } from '../../utils/rbacPolicy';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 import {
   AppSectionId,
   HonorAppointmentItem,
@@ -161,6 +162,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     crextioConfig,
     generalShowcase,
     alumniProfileSettings,
+    siteActiveSections,
   } = useApp();
   const { rolePolicies } = useRbacPolicies();
 
@@ -249,9 +251,13 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
         (b.targetNav === 'Alumni' ||
           b.targetNav === 'Users' ||
           b.targetNav === 'Admin' ||
+          b.targetNav === 'SiteSections' ||
           b.targetNav === 'Setting' ||
           b.targetNav === 'Finance')
       ) {
+        return false;
+      }
+      if (!isSiteSectionEnabled(b.targetNav, siteActiveSections)) {
         return false;
       }
       return b.visible !== false;
@@ -294,8 +300,16 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     { id: 'Alumni', sectionId: 'alumni', label: 'کاربران و دانش‌آموختگان', icon: Award, accentColor: 'text-teal-800' },
     { id: 'Users', sectionId: 'users', label: 'کاربران', icon: Users, accentColor: 'text-indigo-800' },
     { id: 'Admin', sectionId: 'admin', label: 'مدیریت', icon: ShieldCheck, accentColor: 'text-stone-800' },
+    {
+      id: 'SiteSections',
+      sectionId: 'site_sections',
+      label: 'بخش‌های فعال سایت',
+      icon: SlidersHorizontal,
+      accentColor: 'text-emerald-700',
+    },
   ];
 
+  const canManageSiteSections = canManageActiveSiteSections(currentUser, isAlumniPreview);
   const permittedDock = applyNavigationCustomization(
     launcherCandidates,
     resolvedNav.servicesMenuItems,
@@ -306,8 +320,15 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
       (item.sectionId === 'alumni' ||
         item.sectionId === 'users' ||
         item.sectionId === 'admin' ||
+        item.sectionId === 'site_sections' ||
         item.sectionId === 'finance')
     ) {
+      return false;
+    }
+    if (item.sectionId === 'site_sections' && !canManageSiteSections) {
+      return false;
+    }
+    if (!isSiteSectionEnabled(item.sectionId, siteActiveSections)) {
       return false;
     }
     return canViewSection(currentUser, item.sectionId, rolePolicies);
@@ -465,7 +486,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
       const detailedMap: Record<MobileDetailedShowcaseId, VisualDeckSlide | null> = {
         counseling_workshops:
           mobileConfig.detailedShowcaseEnabled?.counseling_workshops !== false &&
-          crextioConfig.showCounselingGeneralShowcase !== false
+          crextioConfig.showCounselingGeneralShowcase !== false &&
+          isSiteSectionEnabled('counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_workshops',
                 kicker: `کارگاه‌های روانشناختی · ${toPersianNumbers(combinedWorkshopsCount)} کارگاه فعال`,
@@ -487,7 +509,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             : null,
         counseling_announcements:
           mobileConfig.detailedShowcaseEnabled?.counseling_announcements !== false &&
-          crextioConfig.showCounselingGeneralShowcase !== false
+          crextioConfig.showCounselingGeneralShowcase !== false &&
+          isSiteSectionEnabled('counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_announcements',
                 kicker: `اطلاعیه‌های روانشناختی · ${toPersianNumbers(activeAnnouncements.length)} فراخوان`,
@@ -507,7 +530,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             : null,
         counseling_booking:
           mobileConfig.detailedShowcaseEnabled?.counseling_booking !== false &&
-          crextioConfig.showCounselingGeneralShowcase !== false
+          crextioConfig.showCounselingGeneralShowcase !== false &&
+          isSiteSectionEnabled('counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_booking',
                 kicker: 'کلینیک سلامت روان و خانواده',
@@ -529,7 +553,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             : null,
         counseling_career:
           mobileConfig.detailedShowcaseEnabled?.counseling_career !== false &&
-          crextioConfig.showCounselingPromo !== false
+          crextioConfig.showCounselingPromo !== false &&
+          isSiteSectionEnabled('specialized_counseling', siteActiveSections)
             ? {
                 id: 'detailed_counseling_career',
                 kicker: 'هدایت شغلی و ارتقای قضایی',
@@ -545,7 +570,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             : null,
         courses_active:
           mobileConfig.detailedShowcaseEnabled?.courses_active !== false &&
-          crextioConfig.showCourseShowcase !== false
+          crextioConfig.showCourseShowcase !== false &&
+          isSiteSectionEnabled('courses', siteActiveSections)
             ? {
                 id: 'detailed_courses_active',
                 kicker: `آموزش عالی · ${toPersianNumbers(courses.length)} دوره`,
@@ -561,7 +587,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             : null,
         rulings_featured:
           mobileConfig.detailedShowcaseEnabled?.rulings_featured !== false &&
-          crextioConfig.showRulingsShowcase !== false
+          crextioConfig.showRulingsShowcase !== false &&
+          isSiteSectionEnabled('rulings', siteActiveSections)
             ? {
                 id: 'detailed_rulings_featured',
                 kicker: `مباحثات قضایی · ${toPersianNumbers(rulings.length)} دادنامه`,
@@ -577,7 +604,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             : null,
         research_guidance:
           mobileConfig.detailedShowcaseEnabled?.research_guidance !== false &&
-          crextioConfig.showResearchPromoShowcase !== false
+          crextioConfig.showResearchPromoShowcase !== false &&
+          isSiteSectionEnabled('research', siteActiveSections)
             ? {
                 id: 'detailed_research_guidance',
                 kicker: `معاونت پژوهش · ${toPersianNumbers(researchMentorships.length)} پرونده`,
@@ -591,7 +619,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                 onPress: () => navigateDeep('Research'),
               }
             : null,
-        welfare_emergency: isWelfareSlideEnabled('emergency_loan', 'welfare_emergency')
+        welfare_emergency:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('emergency_loan', 'welfare_emergency')
           ? {
               id: 'detailed_welfare_emergency',
               kicker: 'رفاهیات · تسهیلات اضطراری',
@@ -605,7 +635,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               onPress: () => navigateDeep('Welfare', 'emergency_loan'),
             }
           : null,
-        welfare_fund: isWelfareSlideEnabled('qarzolhasaneh_fund', 'welfare_fund')
+        welfare_fund:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('qarzolhasaneh_fund', 'welfare_fund')
           ? {
               id: 'detailed_welfare_fund',
               kicker: 'رفاهیات · صندوق حامی',
@@ -619,7 +651,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               onPress: () => navigateDeep('Welfare', 'qarzolhasaneh_fund'),
             }
           : null,
-        welfare_accommodation: isWelfareSlideEnabled('accommodation', 'welfare_accommodation')
+        welfare_accommodation:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('accommodation', 'welfare_accommodation')
           ? {
               id: 'detailed_welfare_accommodation',
               kicker: 'رفاهیات · زائرسرا و اسکان',
@@ -633,7 +667,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               onPress: () => navigateDeep('Welfare', 'accommodation'),
             }
           : null,
-        welfare_consumables: isWelfareSlideEnabled('consumables', 'welfare_consumables')
+        welfare_consumables:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('consumables', 'welfare_consumables')
           ? {
               id: 'detailed_welfare_consumables',
               kicker: `رفاهیات · ${toPersianNumbers(activeConsumables.length)} قلم فعال`,
@@ -647,7 +683,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               onPress: () => navigateDeep('Welfare', 'consumables'),
             }
           : null,
-        welfare_installments: isWelfareSlideEnabled('installment_sales', 'welfare_installments')
+        welfare_installments:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('installment_sales', 'welfare_installments')
           ? {
               id: 'detailed_welfare_installments',
               kicker: 'رفاهیات · خرید اقساطی',
@@ -661,7 +699,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               onPress: () => navigateDeep('Welfare', 'installment_sales'),
             }
           : null,
-        welfare_recreation: isWelfareSlideEnabled('recreation_tourism', 'welfare_recreation')
+        welfare_recreation:
+          isSiteSectionEnabled('welfare', siteActiveSections) &&
+          isWelfareSlideEnabled('recreation_tourism', 'welfare_recreation')
           ? (() => {
               const activePrograms = (recreationPrograms || []).filter(p => p.isActive !== false);
               const firstProgram = activePrograms[0];
@@ -688,7 +728,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
           : null,
         products_featured:
           mobileConfig.detailedShowcaseEnabled?.products_featured !== false &&
-          crextioConfig.showProductsMiniPromo !== false
+          crextioConfig.showProductsMiniPromo !== false &&
+          isSiteSectionEnabled('products', siteActiveSections)
             ? {
                 id: 'detailed_products_featured',
                 kicker: `نشر و رسانه علمی · ${toPersianNumbers(products.length)} اثر`,
@@ -703,7 +744,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               }
             : null,
         cartable_requests:
-          mobileConfig.detailedShowcaseEnabled?.cartable_requests !== false
+          mobileConfig.detailedShowcaseEnabled?.cartable_requests !== false &&
+          isSiteSectionEnabled('cartable', siteActiveSections)
             ? {
                 id: 'detailed_cartable_requests',
                 kicker: `میز خدمات اداری · ${toPersianNumbers(myCartableActive)} پرونده جاری`,
@@ -718,7 +760,8 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               }
             : null,
         synergy_wall:
-          mobileConfig.detailedShowcaseEnabled?.synergy_wall !== false
+          mobileConfig.detailedShowcaseEnabled?.synergy_wall !== false &&
+          isSiteSectionEnabled('synergy', siteActiveSections)
             ? {
                 id: 'detailed_synergy_wall',
                 kicker: `شبکه نخبگان · ${toPersianNumbers((synergyPosts || []).length)} فراخوان فعال`,
@@ -890,8 +933,21 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
         },
       };
 
+      const simpleSectionMap: Record<MobileServiceShowcaseId, AppSectionId> = {
+        counseling: 'counseling',
+        counseling_specialized: 'specialized_counseling',
+        courses: 'courses',
+        rulings: 'rulings',
+        research: 'research',
+        welfare: 'welfare',
+        products: 'products',
+        cartable: 'cartable',
+        synergy: 'synergy',
+      };
+
       mobileConfig.showcaseOrder.forEach(scId => {
         if (mobileConfig.hiddenShowcases[scId]) return;
+        if (!isSiteSectionEnabled(simpleSectionMap[scId], siteActiveSections)) return;
         const slide = mapById[scId];
         if (slide) {
           orderedSlides.push(applySlideOverride(slide, mobileConfig.showcaseOverrides?.[scId]));
@@ -901,7 +957,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
 
     // Append admin-enabled custom showcase cards (Workshops, Announcements, direct welfare promos, etc.)
     (mobileConfig.customShowcaseCards || [])
-      .filter(c => c.enabled)
+      .filter(c => c.enabled && isSiteSectionEnabled(c.targetView, siteActiveSections))
       .forEach(customCard => {
         orderedSlides.push({
           id: `custom_${customCard.id}`,
@@ -933,6 +989,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     welfarePortalConfig,
     honorDeckSlides,
     crextioConfig,
+    siteActiveSections,
     hiddenMap,
     activeWorkshops,
     activeWorkshopCourses,
@@ -1024,6 +1081,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
       if (mobileConfig.hiddenServicesListItems[tabId]) return;
       const meta = metaMap[tabId];
       if (!meta || !meta.desktopVisible) return;
+      if (!isSiteSectionEnabled(meta.sectionId, siteActiveSections)) return;
       if (!canViewSection(currentUser, meta.sectionId, rolePolicies)) return;
       list.push({ id: tabId, label: meta.label, icon: meta.icon });
     });
@@ -1035,6 +1093,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     hiddenMap,
     currentUser,
     rolePolicies,
+    siteActiveSections,
   ]);
 
   const [activeFeedTab, setActiveFeedTab] = useState<MobileServiceListTabId>('courses');
@@ -1224,24 +1283,28 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                       </>
                     ) : (
                       <>
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => onNavigateTab?.('People')}
-                          className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-l from-[#D4AF37] via-[#E8C15A] to-[#F3D078] text-[#071E17] text-xs font-black flex items-center justify-center gap-1.5 shadow-lg shadow-black/25 cursor-pointer"
-                        >
-                          <span>کارتابل و پیگیری</span>
-                          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                        </motion.button>
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => onNavigateTab?.('Synergy')}
-                          className="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/16 border border-white/15 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                        >
-                          <Users2 className="w-3.5 h-3.5 text-[#F3D078]" />
-                          <span>هم‌افزایی</span>
-                        </motion.button>
+                        {isSiteSectionEnabled('cartable', siteActiveSections) && (
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => onNavigateTab?.('People')}
+                            className="flex-1 min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-l from-[#D4AF37] via-[#E8C15A] to-[#F3D078] text-[#071E17] text-xs font-black flex items-center justify-center gap-1.5 shadow-lg shadow-black/25 cursor-pointer"
+                          >
+                            <span>کارتابل و پیگیری</span>
+                            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                          </motion.button>
+                        )}
+                        {isSiteSectionEnabled('synergy', siteActiveSections) && (
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.96 }}
+                            onClick={() => onNavigateTab?.('Synergy')}
+                            className="min-h-[44px] px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/16 border border-white/15 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                          >
+                            <Users2 className="w-3.5 h-3.5 text-[#F3D078]" />
+                            <span>هم‌افزایی</span>
+                          </motion.button>
+                        )}
                       </>
                     )}
                   </div>
@@ -1797,7 +1860,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             )}
 
             {/* Standout Active Workshops Spotlight inside Services List */}
-            {combinedWorkshopsCount > 0 && (
+            {combinedWorkshopsCount > 0 && isSiteSectionEnabled('counseling', siteActiveSections) && (
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.985 }}
@@ -1845,7 +1908,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                 const Icon = tab.icon;
                 const isSelected = resolvedFeedTab === tab.id;
                 const hasLiveWorkshop =
-                  combinedWorkshopsCount > 0 && (tab.id === 'counseling' || tab.id === 'courses');
+                  combinedWorkshopsCount > 0 &&
+                  isSiteSectionEnabled('counseling', siteActiveSections) &&
+                  (tab.id === 'counseling' || tab.id === 'courses');
                 const mobileTabColor: Record<string, string> = {
                   courses: 'text-cyan-700',
                   counseling: 'text-rose-600',

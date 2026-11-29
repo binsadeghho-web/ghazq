@@ -16,10 +16,13 @@ import { ModuleFallback } from './components/common/ModuleFallback';
 import { ConcurrentConflictModal } from './components/common/ConcurrentConflictModal';
 import { ToastContainer } from './components/common/ToastContainer';
 import { getResolvedNavigationConfig } from './utils/navigationConfig';
-import { isOrganizationalRole, isReadOnlyObserverRole } from './utils/rbacPolicy';
+import { isOrganizationalRole, isReadOnlyObserverRole, canManageActiveSiteSections } from './utils/rbacPolicy';
+import { isSiteSectionEnabled } from './utils/siteActiveSections';
+import { SectionFrozenNotice } from './components/common/SectionFrozenNotice';
 
 // Lazy Loaded Components with Inline Named Export Resolution (Phase 2 - Code Splitting)
 const AdminControlCenter = lazy(() => import('./components/admin/AdminControlCenter').then(m => ({ default: m.AdminControlCenter })));
+const SiteActiveSectionsManager = lazy(() => import('./components/admin/SiteActiveSectionsManager').then(m => ({ default: m.SiteActiveSectionsManager })));
 const CrextioLayout = lazy(() => import('./components/crextio/CrextioLayout').then(m => ({ default: m.CrextioLayout })));
 const Theme3Layout = lazy(() => import('./components/theme3/Theme3Layout').then(m => ({ default: m.Theme3Layout })));
 
@@ -43,10 +46,11 @@ const tabTitles: Record<NavTabId, string> = {
   users: 'مدیریت کاربران (حساب‌های کاربری) و سطوح دسترسی',
   finance: 'امور مالی، حسابداری و مدیریت درآمدها',
   admin: 'مدیریت سایت و پایش امنیت',
+  site_sections: 'تنظیمات بخش‌های فعال سایت',
 };
 
 const MainLayout: React.FC = () => {
-  const { designTheme, setDesignTheme, currentUser, isAuthLoading, crextioConfig } = useApp();
+  const { designTheme, setDesignTheme, currentUser, isAuthLoading, crextioConfig, siteActiveSections, isAlumniPreview } = useApp();
   const [activeTab, setActiveTab] = useState<NavTabId>('dashboard');
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
@@ -173,34 +177,49 @@ const MainLayout: React.FC = () => {
                   </div>
 
                   {/* نمای غنی و زیباتر بخش‌های مختلف با فرمت تم ۲ */}
-                  {activeTab === 'cartable' && <CrextioSubViews activeNav="Cartable" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
-                  {activeTab === 'courses' && <CrextioSubViews activeNav="Courses" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
-                  {activeTab === 'products' && <CrextioSubViews activeNav="Products" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
-                  {activeTab === 'counseling' && <CounselingSection initialTab="request" />}
-                  {activeTab === 'specialized_counseling' && (
-                    <Suspense fallback={<ModuleFallback />}>
-                      <SpecializedCareerCounselingSection />
-                    </Suspense>
-                  )}
-                  {activeTab === 'research' && <CrextioSubViews activeNav="Research" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
-                  {activeTab === 'rulings' && <CrextioSubViews activeNav="Rulings" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
-                  {activeTab === 'welfare' && (
-                    <Suspense fallback={<ModuleFallback />}>
-                      <WelfareSection />
-                    </Suspense>
-                  )}
-                  {activeTab === 'synergy' && <CrextioSubViews activeNav="Synergy" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
-                  {activeTab === 'alumni' && !isRegularEndUser && (
-                    <Suspense fallback={<ModuleFallback />}>
-                      <AlumniDirectorySection onNavigate={setActiveTab} />
-                    </Suspense>
-                  )}
-                  {activeTab === 'users' && !isRegularEndUser && <UserManagementModule />}
-                  {activeTab === 'finance' && !isRegularEndUser && <FinanceSection />}
-                  {activeTab === 'admin' && !isRegularEndUser && (
-                    <Suspense fallback={<ModuleFallback />}>
-                      <AdminControlCenter />
-                    </Suspense>
+                  {!isSiteSectionEnabled(activeTab, siteActiveSections) ? (
+                    <SectionFrozenNotice
+                      sectionKey={activeTab}
+                      onBackToDashboard={() => setActiveTab('dashboard')}
+                      onOpenSiteSections={() => setActiveTab('site_sections')}
+                    />
+                  ) : (
+                    <>
+                      {activeTab === 'cartable' && <CrextioSubViews activeNav="Cartable" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
+                      {activeTab === 'courses' && <CrextioSubViews activeNav="Courses" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
+                      {activeTab === 'products' && <CrextioSubViews activeNav="Products" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
+                      {activeTab === 'counseling' && <CounselingSection initialTab="request" />}
+                      {activeTab === 'specialized_counseling' && (
+                        <Suspense fallback={<ModuleFallback />}>
+                          <SpecializedCareerCounselingSection />
+                        </Suspense>
+                      )}
+                      {activeTab === 'research' && <CrextioSubViews activeNav="Research" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
+                      {activeTab === 'rulings' && <CrextioSubViews activeNav="Rulings" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
+                      {activeTab === 'welfare' && (
+                        <Suspense fallback={<ModuleFallback />}>
+                          <WelfareSection />
+                        </Suspense>
+                      )}
+                      {activeTab === 'synergy' && <CrextioSubViews activeNav="Synergy" onNavigate={(tab) => setActiveTab(tab.toLowerCase() as NavTabId)} />}
+                      {activeTab === 'alumni' && !isRegularEndUser && (
+                        <Suspense fallback={<ModuleFallback />}>
+                          <AlumniDirectorySection onNavigate={setActiveTab} />
+                        </Suspense>
+                      )}
+                      {activeTab === 'users' && !isRegularEndUser && <UserManagementModule />}
+                      {activeTab === 'finance' && !isRegularEndUser && <FinanceSection />}
+                      {activeTab === 'admin' && !isRegularEndUser && (
+                        <Suspense fallback={<ModuleFallback />}>
+                          <AdminControlCenter />
+                        </Suspense>
+                      )}
+                      {activeTab === 'site_sections' && canManageActiveSiteSections(currentUser, isAlumniPreview) && (
+                        <Suspense fallback={<ModuleFallback />}>
+                          <SiteActiveSectionsManager />
+                        </Suspense>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -245,7 +264,13 @@ const MainLayout: React.FC = () => {
               </div>
               <div className="p-3.5 grid grid-cols-2 gap-2.5 overflow-y-auto">
                 {(Object.keys(tabTitles) as NavTabId[])
-                  .filter(t => !isRegularEndUser || (t !== 'alumni' && t !== 'users' && t !== 'finance' && t !== 'admin'))
+                  .filter(t => {
+                    if (t === 'site_sections') {
+                      return canManageActiveSiteSections(currentUser, isAlumniPreview);
+                    }
+                    if (!isSiteSectionEnabled(t, siteActiveSections)) return false;
+                    return !isRegularEndUser || (t !== 'alumni' && t !== 'users' && t !== 'finance' && t !== 'admin');
+                  })
                   .map(tabKey => (
                     <button
                       key={tabKey}

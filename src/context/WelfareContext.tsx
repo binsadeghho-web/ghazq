@@ -237,6 +237,11 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
   useEffect(() => {
     refreshWelfare();
     if (!currentUser) return;
+    const handleUnfrozen = (e: Event) => {
+      const ids: string[] = (e as CustomEvent)?.detail?.sectionIds || [];
+      if (ids.includes('welfare')) refreshWelfare();
+    };
+    window.addEventListener('app:sections_unfrozen', handleUnfrozen);
     const unsubscribe = api.subscribeToEvents((event) => {
       if (!event.type.startsWith('welfare.')) return;
       const delta = event.data?.data;
@@ -285,7 +290,10 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
         refreshWelfare();
       }
     });
-    return () => unsubscribe();
+    return () => {
+      window.removeEventListener('app:sections_unfrozen', handleUnfrozen);
+      unsubscribe();
+    };
   }, [refreshWelfare, currentUser, isOrgRole]);
 
   const submitWelfareRequest = useCallback(async (data: Omit<WelfareRequest, 'id' | 'status' | 'createdAt'>) => {

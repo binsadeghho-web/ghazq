@@ -5,6 +5,7 @@ import { toPersianNumbers } from '../../utils/persianNumbers';
 import { CrextioBentoCardConfig, WelfareModuleKey } from '../../types';
 import { DEFAULT_BENTO_CARDS } from '../../data/mockData';
 import { CrextioBentoCustomizerModal } from './CrextioBentoCustomizerModal';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 import {
   Inbox,
   GraduationCap,
@@ -411,7 +412,7 @@ export const CrextioServicesBento: React.FC<CrextioServicesBentoProps> = ({
   onNavigateTab,
   onNavigateDeep,
 }) => {
-  const { crextioConfig, currentUser, cartableRequests, welfarePortalConfig, isAlumniPreview } = useApp();
+  const { crextioConfig, currentUser, cartableRequests, welfarePortalConfig, isAlumniPreview, siteActiveSections } = useApp();
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
 
   const isAdmin =
@@ -427,6 +428,7 @@ export const CrextioServicesBento: React.FC<CrextioServicesBentoProps> = ({
   const sortedCards = [...rawCards]
     .filter(c => {
       if (c.isVisible === false) return false;
+      if (!isSiteSectionEnabled(c.id, siteActiveSections)) return false;
       if (!isAdmin && (c.id === 'Alumni' || c.id === 'Users' || c.id === 'Admin' || c.id === 'Setting' || c.id === 'Finance')) {
         return false;
       }

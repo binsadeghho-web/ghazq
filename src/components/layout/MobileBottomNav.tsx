@@ -4,6 +4,7 @@ import { NavTabId } from '../../types';
 import { LayoutDashboard, Inbox, GraduationCap, Scale, Gift, LayoutGrid } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getResolvedNavigationConfig } from '../../utils/navigationConfig';
+import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
 
 interface MobileBottomNavProps {
   activeTab: NavTabId;
@@ -16,12 +17,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   setActiveTab,
   onOpenMobileMenu,
 }) => {
-  const { cartableRequests, crextioConfig } = useApp();
+  const { cartableRequests, crextioConfig, siteActiveSections } = useApp();
   const pendingCount = cartableRequests.filter(r => r.status === 'pending' || r.status === 'need_info').length;
   const resolvedVertical = getResolvedNavigationConfig(crextioConfig.navigationConfig).verticalSidebar;
   const labelMap = new Map(resolvedVertical.map(item => [item.id, item.label]));
 
-  const tabs: Array<{
+  const baseTabs: Array<{
     id: NavTabId;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -33,6 +34,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     { id: 'rulings', label: labelMap.get('rulings') || 'تالار رأی', icon: Scale },
     { id: 'welfare', label: labelMap.get('welfare') || 'رفاهیات', icon: Gift },
   ];
+
+  const tabs = baseTabs.filter(tab => isSiteSectionEnabled(tab.id, siteActiveSections));
 
   return (
     <nav
