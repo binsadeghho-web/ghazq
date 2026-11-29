@@ -426,7 +426,7 @@ export const DEFAULT_CREXTIO_CONFIG: CrextioDashboardConfig = {
   honorsShowcaseTitle: 'تالار افتخارات، انتصابات و دستاوردهای نخبگان',
   honorsShowcaseSubtitle: 'تبریک انتصابات قضایی، رتبه‌های برتر علمی و مفاخر مرکز فقه و حقوق اسلامی',
   honorsAutoplaySeconds: 7,
-  honorsAutoMotion: false,
+  honorsAutoMotion: true,
   honorsItems: [
     {
       id: 'honor_1',
@@ -627,7 +627,7 @@ export const DEFAULT_CREXTIO_CONFIG: CrextioDashboardConfig = {
     separateHonorsShowcase: true,
     honorsShowcaseTitle: 'ویترین انتصاب و افتخارات',
     honorsCardsPerRow: 3,
-    honorsAutoMotion: false,
+    honorsAutoMotion: true,
     honorsMotionSpeedPxPerSec: 22,
     showServicesShowcase: true,
     servicesShowcaseTitle: 'ویترین خدمات',

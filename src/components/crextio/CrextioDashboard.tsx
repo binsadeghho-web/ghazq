@@ -427,104 +427,107 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
         if (heroScale === 'micro') {
           if (crextioConfig.showHeroBanner === false && !showPortrait) return null;
           return (
-            <CrextioCard
-              glowColor="rgba(243, 208, 120, 0.14)"
-              className="rounded-2xl px-5 py-3.5 border border-[#F3D078]/30 bg-gradient-to-l from-[#071E17] via-[#0B2D22] to-[#10382B] text-[#FCFCF9] shadow-[0_14px_34px_-18px_rgba(7,30,23,0.45)]"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/55 to-transparent"
-              />
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {showPortrait && heroPortraitSrc && (
-                    <img
-                      src={heroPortraitSrc}
-                      alt={currentUser?.fullName || 'پرتره'}
-                      referrerPolicy="no-referrer"
-                      onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
-                      className="w-11 h-11 rounded-xl object-cover object-top border border-[#F3D078]/40 shrink-0"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-[10px] text-emerald-100/80 font-bold">
-                      <span className="flex items-center gap-1 text-[#F3D078] font-black">
-                        <Scale className="w-3 h-3" /> {crextioConfig.heroSchemeLabel || 'طرح میزان'}
-                      </span>
-                      <span aria-hidden="true" className="text-white/30">·</span>
-                      <span className="truncate">
-                        {currentUser?.roleTitle || crextioConfig.heroPortraitBadgeText || 'عضو رسمی مجمع'}
-                      </span>
+            <div className="max-w-3xl">
+              <CrextioCard
+                glowColor="rgba(243, 208, 120, 0.14)"
+                className="rounded-2xl px-4 py-2.5 border border-[#F3D078]/30 bg-gradient-to-l from-[#071E17] via-[#0B2D22] to-[#10382B] text-[#FCFCF9] shadow-[0_12px_28px_-16px_rgba(7,30,23,0.45)]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/55 to-transparent"
+                />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {showPortrait && heroPortraitSrc && (
+                      <img
+                        src={heroPortraitSrc}
+                        alt={currentUser?.fullName || 'پرتره'}
+                        referrerPolicy="no-referrer"
+                        onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
+                        className="w-10 h-10 rounded-xl object-cover object-top border border-[#F3D078]/40 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[10px] text-emerald-100/80 font-bold">
+                        <span className="flex items-center gap-1 text-[#F3D078] font-black">
+                          <Scale className="w-3 h-3" /> {crextioConfig.heroSchemeLabel || 'طرح میزان'}
+                        </span>
+                        <span aria-hidden="true" className="text-white/30">·</span>
+                        <span className="truncate">
+                          {currentUser?.roleTitle || crextioConfig.heroPortraitBadgeText || 'عضو رسمی مجمع'}
+                        </span>
+                      </div>
+                      <h1 className="text-sm font-black text-white truncate">
+                        {welcomeTitle}
+                      </h1>
                     </div>
-                    <h1 className="text-sm sm:text-base font-black text-white truncate">
-                      {welcomeTitle}
-                    </h1>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                    {showQuickSlot &&
+                      configuredQuickBtns.slice(0, 3).map(btn => {
+                        const QIcon = getQuickBtnIcon(btn.targetNav);
+                        return (
+                          <button
+                            key={btn.id}
+                            onClick={() => onNavigateTab?.(btn.targetNav)}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/18 text-[#FCFCF9] border border-white/15 text-[10.5px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <QIcon className="w-3 h-3 text-[#F3D078]" />
+                            <span>{btn.label}</span>
+                          </button>
+                        );
+                      })}
+
+                    {showStatsSlot && (
+                      <div className="hidden sm:flex items-center divide-x divide-x-reverse divide-white/15 rounded-lg bg-black/20 border border-white/10 px-1 py-0.5">
+                        {heroStats.slice(0, 2).map(stat => (
+                          <div
+                            key={stat.id}
+                            className="px-2 text-[10px] flex items-center gap-1"
+                          >
+                            <span className="text-emerald-100/75 font-semibold">{stat.label}:</span>
+                            <span className="font-black text-[#F3D078] tabular-nums">
+                              {toPersianNumbers(stat.val.toLocaleString('fa-IR'))}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2 flex-wrap shrink-0">
-                  {showQuickSlot &&
-                    configuredQuickBtns.map(btn => {
-                      const QIcon = getQuickBtnIcon(btn.targetNav);
-                      return (
-                        <button
-                          key={btn.id}
-                          onClick={() => onNavigateTab?.(btn.targetNav)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 text-[#FCFCF9] border border-white/15 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <QIcon className="w-3 h-3 text-[#F3D078]" />
-                          <span>{btn.label}</span>
-                        </button>
-                      );
-                    })}
-
-                  {showStatsSlot && (
-                    <div className="hidden sm:flex items-center divide-x divide-x-reverse divide-white/15 rounded-xl bg-black/20 border border-white/10 px-1 py-1 mr-1">
-                      {heroStats.slice(0, 3).map(stat => (
-                        <div
-                          key={stat.id}
-                          className="px-2.5 text-[10px] flex items-center gap-1.5"
-                        >
-                          <span className="text-emerald-100/75 font-semibold">{stat.label}:</span>
-                          <span className="font-black text-[#F3D078] tabular-nums">
-                            {toPersianNumbers(stat.val.toLocaleString('fa-IR'))}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CrextioCard>
+              </CrextioCard>
+            </div>
           );
         }
 
-        const portraitHeightClass =
-          heroScale === 'compact'
-            ? 'min-h-[195px]'
-            : heroScale === 'expanded'
-            ? 'min-h-[310px]'
-            : 'min-h-[255px]';
-        const heroPaddingClass =
-          heroScale === 'compact'
-            ? 'p-4 sm:p-5'
-            : heroScale === 'expanded'
-            ? 'p-5 sm:p-7'
-            : 'p-4 sm:p-6';
-        const heroTitleSizeClass =
-          heroScale === 'compact'
-            ? 'text-lg sm:text-xl font-black'
-            : heroScale === 'expanded'
-            ? 'text-xl sm:text-3xl xl:text-[32px] font-black'
-            : 'text-lg sm:text-2xl xl:text-[26px] font-black';
+        const isCompactHero = heroScale === 'compact';
+        const isExpandedHero = heroScale === 'expanded';
+
+        const outerHeroWidthClass = isCompactHero ? 'max-w-5xl' : 'w-full';
+        const portraitHeightClass = isCompactHero
+          ? 'min-h-[168px]'
+          : isExpandedHero
+          ? 'min-h-[330px]'
+          : 'min-h-[255px]';
+        const heroPaddingClass = isCompactHero
+          ? 'p-3.5 sm:p-4'
+          : isExpandedHero
+          ? 'p-6 sm:p-8'
+          : 'p-4 sm:p-6';
+        const heroTitleSizeClass = isCompactHero
+          ? 'text-base sm:text-lg font-black'
+          : isExpandedHero
+          ? 'text-2xl sm:text-3xl xl:text-[34px] font-black'
+          : 'text-lg sm:text-2xl xl:text-[26px] font-black';
 
         return (
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+          <div className={`${outerHeroWidthClass} grid grid-cols-1 xl:grid-cols-12 ${isCompactHero ? 'gap-3' : 'gap-4'} items-stretch`}>
             {showPortrait && (
               <div className="hidden xl:block xl:col-span-3 h-full">
                 <CrextioCard
                   glowColor="rgba(243, 208, 120, 0.16)"
-                  className={`relative h-full ${portraitHeightClass} w-full rounded-[26px] overflow-hidden border border-[#DFD8C4] shadow-[0_14px_34px_-22px_rgba(7,30,23,0.45)] group`}
+                  className={`relative h-full ${portraitHeightClass} w-full ${isCompactHero ? 'rounded-[20px]' : 'rounded-[26px]'} overflow-hidden border border-[#DFD8C4] shadow-[0_14px_34px_-22px_rgba(7,30,23,0.45)] group`}
                 >
                   <img
                     src={heroPortraitSrc}
@@ -533,28 +536,28 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                     onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
                     className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#071E17] via-[#071E17]/55 to-transparent flex items-end p-5 text-white">
-                    <div className="w-full space-y-2">
+                  <div className={`absolute inset-0 bg-gradient-to-t from-[#071E17] via-[#071E17]/55 to-transparent flex items-end ${isCompactHero ? 'p-3.5' : 'p-5'} text-white`}>
+                    <div className="w-full space-y-1.5">
                       <div className="flex items-end justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 mb-1">
-                            <Star className="w-3.5 h-3.5 text-[#F3D078] fill-[#F3D078] shrink-0" />
-                            <span className="text-[10px] font-extrabold text-[#F3D078] truncate">
+                          <div className="flex items-center gap-1 mb-0.5">
+                            <Star className={`${isCompactHero ? 'w-3 h-3' : 'w-3.5 h-3.5'} text-[#F3D078] fill-[#F3D078] shrink-0`} />
+                            <span className={`${isCompactHero ? 'text-[9.5px]' : 'text-[10px]'} font-extrabold text-[#F3D078] truncate`}>
                               {crextioConfig.heroPortraitBadgeText || 'عضو رسمی مجمع'}
                             </span>
                           </div>
-                          <h3 className="text-base font-black text-white truncate">{currentUser?.fullName}</h3>
-                          <p className="text-emerald-200/90 text-xs font-semibold truncate">{currentUser?.roleTitle}</p>
+                          <h3 className={`${isCompactHero ? 'text-sm' : 'text-base'} font-black text-white truncate`}>{currentUser?.fullName}</h3>
+                          <p className={`text-emerald-200/90 ${isCompactHero ? 'text-[10.5px]' : 'text-xs'} font-semibold truncate`}>{currentUser?.roleTitle}</p>
                         </div>
 
-                        <span className="text-[11px] font-extrabold text-[#F3D078] shrink-0">
+                        <span className={`${isCompactHero ? 'text-[10px]' : 'text-[11px]'} font-extrabold text-[#F3D078] shrink-0`}>
                           {isAlumni
                             ? crextioConfig.heroPortraitRoleLabelAlumni || 'دانش‌آموخته'
                             : crextioConfig.heroPortraitRoleLabelStaff || 'مسئول خدمات'}
                         </span>
                       </div>
 
-                      {heroScale !== 'compact' && (
+                      {!isCompactHero && (
                         <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-emerald-100/85 font-medium">
                           <span className="truncate">{currentUser?.organization}</span>
                           <span className="text-emerald-300 font-bold flex items-center gap-1 shrink-0">
@@ -573,7 +576,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
               <div className={`${showPortrait ? 'xl:col-span-9' : 'xl:col-span-12'} h-full`}>
                 <CrextioCard
                   glowColor="rgba(243, 208, 120, 0.14)"
-                  className={`relative h-full rounded-[26px] ${heroPaddingClass} border border-[#F3D078]/30 bg-gradient-to-bl from-[#071E17] via-[#0B2D22] to-[#113C2E] text-[#FCFCF9] shadow-[0_18px_46px_-22px_rgba(7,30,23,0.48)] flex flex-col justify-between overflow-hidden`}
+                  className={`relative h-full ${isCompactHero ? 'rounded-[20px]' : 'rounded-[26px]'} ${heroPaddingClass} border border-[#F3D078]/30 bg-gradient-to-bl from-[#071E17] via-[#0B2D22] to-[#113C2E] text-[#FCFCF9] shadow-[0_18px_46px_-22px_rgba(7,30,23,0.48)] flex flex-col justify-between overflow-hidden`}
                 >
                   {/* Subtle Champagne Gold Rim Highlight */}
                   <span
@@ -585,10 +588,10 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                     className="pointer-events-none absolute -top-20 -left-16 w-72 h-72 rounded-full bg-[#F3D078]/10 blur-3xl"
                   />
 
-                  <div className="relative z-10 flex flex-col justify-between h-full gap-5">
+                  <div className={`relative z-10 flex flex-col justify-between h-full ${isCompactHero ? 'gap-2.5' : isExpandedHero ? 'gap-6' : 'gap-5'}`}>
                     {/* Top Row: Identity Metadata + Admin Triggers */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-100/80 font-semibold">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className={`flex flex-wrap items-center gap-2 ${isCompactHero ? 'text-[10.5px]' : 'text-xs'} text-emerald-100/80 font-semibold`}>
                         <span className="text-[#F3D078] font-black flex items-center gap-1.5">
                           <Scale className="w-3.5 h-3.5" />
                           <span>{crextioConfig.heroSchemeLabel || 'طرح میزان'}</span>
@@ -610,7 +613,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => setIsHeroStatsModalOpen(true)}
-                              className="px-2.5 py-1.5 min-h-[32px] rounded-xl bg-[#F3D078]/15 hover:bg-[#F3D078]/25 text-[#F3D078] border border-[#F3D078]/35 text-[11px] font-black flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                              className="px-2.5 py-1.5 min-h-[30px] rounded-xl bg-[#F3D078]/15 hover:bg-[#F3D078]/25 text-[#F3D078] border border-[#F3D078]/35 text-[10.5px] font-black flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <Sliders className="w-3 h-3" />
                               <span>مدیریت آمار بنر</span>
@@ -622,7 +625,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                               setStudioInitialTab('hero_quick');
                               setIsStudioOpen(true);
                             }}
-                            className="px-2.5 py-1.5 min-h-[32px] rounded-xl bg-white/10 hover:bg-white/18 text-white border border-white/15 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="px-2.5 py-1.5 min-h-[30px] rounded-xl bg-white/10 hover:bg-white/18 text-white border border-white/15 text-[10.5px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <Palette className="w-3 h-3 text-[#F3D078]" />
                             <span>آمار / دسترسی سریع</span>
@@ -632,8 +635,8 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                     </div>
 
                     {/* Middle Split: Headline + Quick Actions + Tabular Unboxed Stats */}
-                    <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
-                      <div className="space-y-3 max-w-2xl">
+                    <div className={`flex flex-col xl:flex-row xl:items-end justify-between ${isCompactHero ? 'gap-3' : 'gap-5'}`}>
+                      <div className={`${isCompactHero ? 'space-y-2' : 'space-y-3'} max-w-2xl`}>
                         {/* Compact Portrait Strip (only if < xl) */}
                         {showPortrait && (
                           <div className="flex xl:hidden items-center justify-between gap-3 p-2.5 rounded-2xl bg-black/25 border border-white/10 text-white">
@@ -643,7 +646,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                                 alt="پرتره دانش‌آموخته"
                                 referrerPolicy="no-referrer"
                                 onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
-                                className="w-12 h-12 rounded-xl object-cover object-top border border-[#F3D078]/40 shrink-0"
+                                className={`${isCompactHero ? 'w-10 h-10' : 'w-12 h-12'} rounded-xl object-cover object-top border border-[#F3D078]/40 shrink-0`}
                               />
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1 text-[10px] font-bold text-[#F3D078]">
@@ -664,20 +667,26 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                           >
                             {welcomeTitle}
                           </h1>
-                          <p className="text-xs sm:text-[13px] text-emerald-100/80 mt-1.5 leading-relaxed font-medium">
+                          <p className={`${isCompactHero ? 'text-[11px] mt-1' : isExpandedHero ? 'text-sm mt-2' : 'text-xs sm:text-[13px] mt-1.5'} text-emerald-100/80 leading-relaxed font-medium`}>
                             {welcomeSubtitle}
                           </p>
                         </div>
 
                         {rightSlotMode === 'both' && showQuickSlot && (
-                          <div className="pt-1 flex items-center gap-2 flex-wrap">
+                          <div className="pt-0.5 flex items-center gap-1.5 flex-wrap">
                             {configuredQuickBtns.map(btn => {
                               const QIcon = getQuickBtnIcon(btn.targetNav);
                               return (
                                 <button
                                   key={btn.id}
                                   onClick={() => onNavigateTab?.(btn.targetNav)}
-                                  className="flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-white/10 hover:bg-[#F3D078] text-[#FCFCF9] hover:text-[#071E17] border border-white/15 hover:border-[#F3D078] text-xs font-extrabold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 group"
+                                  className={`flex items-center gap-1.5 ${
+                                    isCompactHero
+                                      ? 'px-2.5 py-1.5 min-h-[32px] text-[11px] rounded-lg'
+                                      : isExpandedHero
+                                      ? 'px-4 py-2.5 min-h-[44px] text-[13px] rounded-xl'
+                                      : 'px-3.5 py-2 min-h-[38px] text-xs rounded-xl'
+                                  } bg-white/10 hover:bg-[#F3D078] text-[#FCFCF9] hover:text-[#071E17] border border-white/15 hover:border-[#F3D078] font-extrabold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 group`}
                                 >
                                   <QIcon className="w-3.5 h-3.5 text-[#F3D078] group-hover:text-[#071E17] transition-colors shrink-0" />
                                   <span>{btn.label}</span>
@@ -690,7 +699,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
 
                       {/* Right Slot: Unboxed Tabular Stats Strip OR Quick Actions Grid */}
                       {(showStatsSlot || (rightSlotMode === 'quick_actions' && showQuickSlot)) && (
-                        <div className="shrink-0 xl:min-w-[420px]">
+                        <div className={`shrink-0 ${isCompactHero ? 'xl:min-w-[330px]' : isExpandedHero ? 'xl:min-w-[460px]' : 'xl:min-w-[420px]'}`}>
                           {rightSlotMode === 'quick_actions' && showQuickSlot ? (
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                               {configuredQuickBtns.map(btn => {
@@ -700,7 +709,9 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                                     key={btn.id}
                                     type="button"
                                     onClick={() => onNavigateTab?.(btn.targetNav)}
-                                    className="px-3 py-2.5 min-h-[42px] rounded-xl bg-white/10 hover:bg-[#F3D078] text-[#FCFCF9] hover:text-[#071E17] border border-white/15 flex items-center gap-2 text-xs font-extrabold transition-colors active:scale-95 cursor-pointer group"
+                                    className={`${
+                                      isCompactHero ? 'px-2.5 py-1.5 min-h-[34px] text-[11px]' : 'px-3 py-2.5 min-h-[42px] text-xs'
+                                    } rounded-xl bg-white/10 hover:bg-[#F3D078] text-[#FCFCF9] hover:text-[#071E17] border border-white/15 flex items-center gap-2 font-extrabold transition-colors active:scale-95 cursor-pointer group`}
                                   >
                                     <QIcon className="w-3.5 h-3.5 text-[#F3D078] group-hover:text-[#071E17] shrink-0" />
                                     <span className="truncate">{btn.label}</span>
@@ -710,20 +721,20 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                             </div>
                           ) : (
                             showStatsSlot && (
-                              <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-white/12 rounded-2xl bg-black/22 border border-white/12 backdrop-blur-xs">
+                              <div className={`grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-white/12 ${isCompactHero ? 'rounded-xl' : 'rounded-2xl'} bg-black/22 border border-white/12 backdrop-blur-xs`}>
                                 {heroStats.map(stat => {
                                   const Icon = getStatIconComponent(stat.icon);
                                   return (
                                     <div
                                       key={stat.id}
                                       className={`${
-                                        heroScale === 'compact' ? 'px-3 py-2.5' : 'px-3.5 py-3.5'
-                                      } flex flex-col items-center justify-center text-center gap-1`}
+                                        isCompactHero ? 'px-2.5 py-2 gap-0.5' : isExpandedHero ? 'px-4 py-4 gap-1.5' : 'px-3.5 py-3.5 gap-1'
+                                      } flex flex-col items-center justify-center text-center`}
                                     >
-                                      <Icon className="w-4 h-4 text-[#F3D078] opacity-90" />
+                                      <Icon className={`${isCompactHero ? 'w-3.5 h-3.5' : 'w-4 h-4'} text-[#F3D078] opacity-90`} />
                                       <span
                                         className={`${
-                                          heroScale === 'compact' ? 'text-base' : 'text-lg sm:text-xl'
+                                          isCompactHero ? 'text-sm' : isExpandedHero ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'
                                         } font-black text-white tracking-tight block tabular-nums`}
                                       >
                                         <AnimatedCounter
@@ -731,7 +742,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                                           duration={1500}
                                         />
                                       </span>
-                                      <span className="text-[10px] font-bold text-emerald-100/75 line-clamp-1 block">
+                                      <span className={`${isCompactHero ? 'text-[9.5px]' : 'text-[10px]'} font-bold text-emerald-100/75 line-clamp-1 block`}>
                                         {stat.label}
                                       </span>
                                     </div>

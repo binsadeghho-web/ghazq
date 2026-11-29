@@ -126,33 +126,54 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
   const ringCircumference = 2 * Math.PI * 14;
   const ringOffset = ringCircumference * (1 - completionClamped / 100);
 
-  // Scale-sensitive sizing classes (Item 10)
+  // Unified Proportional Scaling: outer box dimensions (width, height, padding) AND inner contents scale together
   const isHeroCompact = heroBoxScale === 'compact';
   const isHeroExpanded = heroBoxScale === 'expanded';
   const isLedgerCompact = ledgerBoxScale === 'compact';
   const isLedgerExpanded = ledgerBoxScale === 'expanded';
 
-  const heroPadClass = isHeroCompact
-    ? 'p-4 xl:p-5 gap-3'
+  // Width allocation in 12-col grid (shrinks/expands the actual Hero box alongside its content)
+  const heroColClass = hasLedgerContent
+    ? isHeroCompact
+      ? 'lg:col-span-5'
+      : isHeroExpanded
+      ? 'lg:col-span-8'
+      : 'lg:col-span-7'
+    : isHeroCompact
+    ? 'lg:col-span-7'
     : isHeroExpanded
-    ? 'p-7 xl:p-8 gap-6'
+    ? 'lg:col-span-12'
+    : 'lg:col-span-10';
+
+  const ledgerColClass = showHero
+    ? isHeroCompact
+      ? 'lg:col-span-7'
+      : isHeroExpanded
+      ? 'lg:col-span-4'
+      : 'lg:col-span-5'
+    : 'lg:col-span-12';
+
+  const heroPadClass = isHeroCompact
+    ? 'p-3.5 xl:p-4 gap-2.5'
+    : isHeroExpanded
+    ? 'p-6 xl:p-8 gap-6 min-h-[330px]'
     : 'p-5 xl:p-6.5 gap-4.5';
 
   const portraitSizeClass = isHeroCompact
-    ? 'w-11 h-11 xl:w-12 xl:h-12 rounded-[14px]'
+    ? 'w-10 h-10 xl:w-11 xl:h-11 rounded-[12px]'
     : isHeroExpanded
     ? 'w-16 h-16 xl:w-20 xl:h-20 rounded-[20px]'
     : 'w-14 h-14 xl:w-16 xl:h-16 rounded-[18px]';
 
   const headlineClass = isHeroCompact
-    ? 'text-lg xl:text-[20px] leading-[1.35]'
+    ? 'text-base xl:text-[18px] leading-[1.35]'
     : isHeroExpanded
-    ? 'text-2xl xl:text-[27px] leading-[1.4]'
+    ? 'text-2xl xl:text-[29px] leading-[1.38]'
     : 'text-xl xl:text-[24px] leading-[1.4]';
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className={`grid grid-cols-1 lg:grid-cols-12 gap-5 ${isHeroCompact ? 'items-start' : 'items-stretch'}`}>
         {/* HERO / MEMBER PASS */}
         {showHero && (
           <motion.section
@@ -164,9 +185,9 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
               borderColor: palette.heroBorder,
               boxShadow: palette.heroShadow,
             }}
-            className={`${
-              hasLedgerContent ? 'lg:col-span-7' : 'lg:col-span-12'
-            } relative overflow-hidden rounded-[28px] text-white ${heroPadClass} border flex flex-col justify-between`}
+            className={`${heroColClass} relative overflow-hidden ${
+              isHeroCompact ? 'rounded-[22px] self-start' : 'rounded-[28px]'
+            } text-white ${heroPadClass} border flex flex-col justify-between`}
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 luxury-lattice-bg opacity-65" />
             <span
@@ -175,13 +196,13 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
               style={{ background: palette.heroAccentLine }}
             />
 
-            <div className={`relative z-10 ${isHeroCompact ? 'space-y-3' : 'space-y-4.5'}`}>
+            <div className={`relative z-10 ${isHeroCompact ? 'space-y-2.5' : isHeroExpanded ? 'space-y-5' : 'space-y-4.5'}`}>
               {/* Top Member Pass Identity Bar */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-2.5">
+                <div className={`flex items-center ${isHeroCompact ? 'gap-2' : 'gap-3'} min-w-0`}>
                   {showHeroPortrait && (
                     <div
-                      className="relative p-[2.5px] rounded-[20px] shrink-0 shadow-md"
+                      className={`relative p-[2px] ${isHeroCompact ? 'rounded-[14px]' : 'rounded-[20px]'} shrink-0 shadow-md`}
                       style={{ background: palette.heroCtaBg }}
                     >
                       {heroPortraitSrc && !heroImgFailed ? (
@@ -201,7 +222,9 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                         />
                       ) : (
                         <div
-                          className={`${portraitSizeClass} bg-black/35 flex items-center justify-center font-black text-base`}
+                          className={`${portraitSizeClass} bg-black/35 flex items-center justify-center font-black ${
+                            isHeroCompact ? 'text-xs' : 'text-base'
+                          }`}
                           style={{ color: palette.heroAccentText }}
                         >
                           {currentUser?.avatarText || 'ف'}
@@ -212,17 +235,17 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
 
                   <div className="min-w-0">
                     <div
-                      className="flex items-center gap-2 text-xs font-bold"
+                      className={`flex items-center gap-1.5 ${isHeroCompact ? 'text-[10px]' : 'text-xs'} font-bold`}
                       style={{ color: palette.heroAccentText }}
                     >
-                      <Scale className="w-3.5 h-3.5 shrink-0" />
+                      <Scale className={`${isHeroCompact ? 'w-3 h-3' : 'w-3.5 h-3.5'} shrink-0`} />
                       <span className="truncate">{heroSchemeLabel || 'طرح میزان'}</span>
                       <span aria-hidden="true" className="opacity-45">·</span>
                       <span className="opacity-90 truncate tabular-nums" style={{ color: palette.heroSubText }}>
                         دوره {toPersianNumbers(currentUser?.graduationYear || '۱۳۹۵')}
                       </span>
                     </div>
-                    <p className="text-sm text-white/90 font-semibold truncate mt-0.5">
+                    <p className={`${isHeroCompact ? 'text-xs' : 'text-sm'} text-white/90 font-semibold truncate mt-0.5`}>
                       {currentUser?.roleTitle || (isAlumni ? 'دانش‌آموخته مجمع' : 'مدیر سامانه')}
                     </p>
                   </div>
@@ -235,12 +258,10 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                     whileTap={{ scale: 0.95 }}
                     onClick={onOpenIdentityCard}
                     style={{ borderColor: palette.heroBorder }}
-                    className={`flex items-center gap-2 px-3 py-1.5 ${
-                      isHeroCompact ? 'min-h-[40px]' : 'min-h-[46px]'
-                    } rounded-2xl bg-white/10 hover:bg-white/16 border text-xs font-black text-white transition-colors cursor-pointer shrink-0`}
+                    className={`flex items-center ${isHeroCompact ? 'gap-1.5 px-2.5 py-1 min-h-[34px] rounded-xl text-[10.5px]' : 'gap-2 px-3 py-1.5 min-h-[46px] rounded-2xl text-xs'} bg-white/10 hover:bg-white/16 border font-black text-white transition-colors cursor-pointer shrink-0`}
                     aria-label="کارت اطلاعات هویتی من"
                   >
-                    <svg className="w-7 h-7 -rotate-90 shrink-0" viewBox="0 0 34 34" aria-hidden="true">
+                    <svg className={`${isHeroCompact ? 'w-5 h-5' : 'w-7 h-7'} -rotate-90 shrink-0`} viewBox="0 0 34 34" aria-hidden="true">
                       <circle
                         cx="17"
                         cy="17"
@@ -264,10 +285,12 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                       />
                     </svg>
                     <div className="text-right leading-tight">
-                      <span className="block text-[10px] font-bold" style={{ color: palette.heroAccentText }}>
+                      <span className="block text-[9.5px] font-bold" style={{ color: palette.heroAccentText }}>
                         کارت هویت
                       </span>
-                      <span className="tabular-nums text-xs font-black">{toPersianNumbers(completionPct)}٪ تکمیل</span>
+                      <span className={`tabular-nums ${isHeroCompact ? 'text-[10.5px]' : 'text-xs'} font-black`}>
+                        {toPersianNumbers(completionPct)}٪ تکمیل
+                      </span>
                     </div>
                   </motion.button>
                 )}
@@ -279,7 +302,7 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                   {welcomeTitle}
                 </h1>
                 {currentUser?.organization && !isHeroCompact && (
-                  <p className="text-xs font-medium truncate opacity-85" style={{ color: palette.heroSubText }}>
+                  <p className={`${isHeroExpanded ? 'text-[13px]' : 'text-xs'} font-medium truncate opacity-85`} style={{ color: palette.heroSubText }}>
                     {currentUser.organization}
                   </p>
                 )}
@@ -287,7 +310,7 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
 
               {/* Quick Action Buttons */}
               {showWelcomeQuickButtons && (
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <div className={`flex flex-wrap items-center ${isHeroCompact ? 'gap-1.5' : 'gap-2'} pt-0.5`}>
                   {quickHeroBtns.length > 0 ? (
                     <>
                       <motion.button
@@ -296,11 +319,15 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                         onClick={() => onNavigateTab?.(quickHeroBtns[0].targetNav)}
                         style={{ background: palette.heroCtaBg, color: palette.heroCtaText }}
                         className={`${
-                          isHeroCompact ? 'min-h-[38px] px-4 py-2' : 'min-h-[44px] px-5 py-2.5'
-                        } rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap`}
+                          isHeroCompact
+                            ? 'min-h-[34px] px-3.5 py-1.5 text-[11px] rounded-xl'
+                            : isHeroExpanded
+                            ? 'min-h-[48px] px-6 py-3 text-[13px] rounded-2xl'
+                            : 'min-h-[44px] px-5 py-2.5 text-xs rounded-2xl'
+                        } font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap`}
                       >
                         <span>{quickHeroBtns[0].label}</span>
-                        <ArrowLeft className="w-4 h-4 shrink-0" />
+                        <ArrowLeft className={`${isHeroCompact ? 'w-3.5 h-3.5' : 'w-4 h-4'} shrink-0`} />
                       </motion.button>
                       {quickHeroBtns[1] ? (
                         <motion.button
@@ -312,8 +339,12 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                             borderColor: palette.heroSecondaryBtnBorder,
                           }}
                           className={`${
-                            isHeroCompact ? 'min-h-[38px] px-3.5 py-2' : 'min-h-[44px] px-4 py-2.5'
-                          } rounded-2xl hover:bg-white/18 border text-white text-xs font-bold flex items-center justify-center cursor-pointer whitespace-nowrap`}
+                            isHeroCompact
+                              ? 'min-h-[34px] px-3 py-1.5 text-[11px] rounded-xl'
+                              : isHeroExpanded
+                              ? 'min-h-[48px] px-5 py-3 text-[13px] rounded-2xl'
+                              : 'min-h-[44px] px-4 py-2.5 text-xs rounded-2xl'
+                          } hover:bg-white/18 border text-white font-bold flex items-center justify-center cursor-pointer whitespace-nowrap`}
                         >
                           <span>{quickHeroBtns[1].label}</span>
                         </motion.button>
@@ -328,10 +359,14 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                               borderColor: palette.heroSecondaryBtnBorder,
                             }}
                             className={`${
-                              isHeroCompact ? 'min-h-[38px] px-3.5 py-2' : 'min-h-[44px] px-4 py-2.5'
-                            } rounded-2xl hover:bg-white/18 border text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
+                              isHeroCompact
+                                ? 'min-h-[34px] px-3 py-1.5 text-[11px] rounded-xl'
+                                : isHeroExpanded
+                                ? 'min-h-[48px] px-5 py-3 text-[13px] rounded-2xl'
+                                : 'min-h-[44px] px-4 py-2.5 text-xs rounded-2xl'
+                            } hover:bg-white/18 border text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
                           >
-                            <LayoutGrid className="w-4 h-4" style={{ color: palette.heroAccentText }} />
+                            <LayoutGrid className={`${isHeroCompact ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} style={{ color: palette.heroAccentText }} />
                             <span>همه خدمات</span>
                           </motion.button>
                         )
@@ -345,11 +380,15 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                         onClick={() => onNavigateTab?.('People')}
                         style={{ background: palette.heroCtaBg, color: palette.heroCtaText }}
                         className={`${
-                          isHeroCompact ? 'min-h-[38px] px-4 py-2' : 'min-h-[44px] px-5 py-2.5'
-                        } rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap`}
+                          isHeroCompact
+                            ? 'min-h-[34px] px-3.5 py-1.5 text-[11px] rounded-xl'
+                            : isHeroExpanded
+                            ? 'min-h-[48px] px-6 py-3 text-[13px] rounded-2xl'
+                            : 'min-h-[44px] px-5 py-2.5 text-xs rounded-2xl'
+                        } font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap`}
                       >
                         <span>کارتابل و پیگیری</span>
-                        <ArrowLeft className="w-4 h-4 shrink-0" />
+                        <ArrowLeft className={`${isHeroCompact ? 'w-3.5 h-3.5' : 'w-4 h-4'} shrink-0`} />
                       </motion.button>
                       <motion.button
                         type="button"
@@ -360,10 +399,14 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                           borderColor: palette.heroSecondaryBtnBorder,
                         }}
                         className={`${
-                          isHeroCompact ? 'min-h-[38px] px-3.5 py-2' : 'min-h-[44px] px-4 py-2.5'
-                        } rounded-2xl hover:bg-white/18 border text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
+                          isHeroCompact
+                            ? 'min-h-[34px] px-3 py-1.5 text-[11px] rounded-xl'
+                            : isHeroExpanded
+                            ? 'min-h-[48px] px-5 py-3 text-[13px] rounded-2xl'
+                            : 'min-h-[44px] px-4 py-2.5 text-xs rounded-2xl'
+                        } hover:bg-white/18 border text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
                       >
-                        <Users2 className="w-4 h-4" style={{ color: palette.heroAccentText }} />
+                        <Users2 className={`${isHeroCompact ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} style={{ color: palette.heroAccentText }} />
                         <span>هم‌افزایی</span>
                       </motion.button>
                     </>
@@ -376,7 +419,7 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
             {showHeroStats && heroStats.length > 0 && (
               <div
                 style={{ borderColor: palette.heroStatBorder }}
-                className={`relative z-10 ${isHeroCompact ? 'pt-3' : 'pt-4'} border-t grid grid-cols-3 gap-3 text-center`}
+                className={`relative z-10 ${isHeroCompact ? 'pt-2.5' : isHeroExpanded ? 'pt-5' : 'pt-4'} border-t grid grid-cols-3 gap-3 text-center`}
               >
                 {heroStats.map((stat, statIdx) => (
                   <div
@@ -384,12 +427,21 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                     className={`min-w-0 ${statIdx > 0 ? 'border-r border-white/10 pr-3' : ''}`}
                   >
                     <p
-                      className={`${isHeroCompact ? 'text-base xl:text-lg' : 'text-lg xl:text-xl'} font-black tabular-nums tracking-tight`}
+                      className={`${
+                        isHeroCompact
+                          ? 'text-sm xl:text-base'
+                          : isHeroExpanded
+                          ? 'text-xl xl:text-2xl'
+                          : 'text-lg xl:text-xl'
+                      } font-black tabular-nums tracking-tight`}
                       style={{ color: palette.heroAccentText }}
                     >
                       {toPersianNumbers(stat.val.toLocaleString('fa-IR'))}
                     </p>
-                    <p className="text-[11px] font-medium truncate mt-0.5 opacity-85" style={{ color: palette.heroSubText }}>
+                    <p
+                      className={`${isHeroCompact ? 'text-[10px]' : 'text-[11px]'} font-medium truncate mt-0.5 opacity-85`}
+                      style={{ color: palette.heroSubText }}
+                    >
                       {stat.label}
                     </p>
                   </div>
@@ -408,9 +460,7 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
               borderColor: palette.cardBorder,
               boxShadow: palette.cardShadow,
             }}
-            className={`${
-              showHero ? 'lg:col-span-5' : 'lg:col-span-12'
-            } rounded-[28px] border overflow-hidden flex flex-col justify-between`}
+            className={`${ledgerColClass} rounded-[28px] border overflow-hidden flex flex-col justify-between`}
           >
             {/* Subtle Top Accent Ribbon */}
             <div

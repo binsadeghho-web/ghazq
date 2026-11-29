@@ -269,7 +269,7 @@ export function resolveTheme3Config(
     separateHonorsShowcase: merged.separateHonorsShowcase !== false,
     honorsShowcaseTitle: merged.honorsShowcaseTitle || 'ویترین انتصاب و افتخارات',
     honorsCardsPerRow: merged.honorsCardsPerRow === 2 || merged.honorsCardsPerRow === 4 ? merged.honorsCardsPerRow : 3,
-    honorsAutoMotion: merged.honorsAutoMotion === true,
+    honorsAutoMotion: merged.honorsAutoMotion !== false,
     honorsMotionSpeedPxPerSec:
       typeof merged.honorsMotionSpeedPxPerSec === 'number' && merged.honorsMotionSpeedPxPerSec >= 8
         ? Math.min(90, merged.honorsMotionSpeedPxPerSec)

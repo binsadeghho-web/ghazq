@@ -52,6 +52,12 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
   const trackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
   const isPausedRef = useRef(false);
+  const isHoveredRef = useRef(false);
+  const autoMotionRef = useRef(autoMotion);
+  const speedRef = useRef(motionSpeedPxPerSec);
+  const cycleWidthRef = useRef(0);
+  const baseXRef = useRef(0);
+
   const stepAnimRef = useRef<{
     startOffset: number;
     delta: number;
@@ -60,6 +66,8 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
   } | null>(null);
 
   isPausedRef.current = isPaused;
+  autoMotionRef.current = autoMotion;
+  speedRef.current = Math.max(8, Number(motionSpeedPxPerSec) || 24);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -69,18 +77,26 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
       if (w > 0) setContainerWidth(w);
     };
     updateWidth();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => updateWidth());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    const rafCheck = requestAnimationFrame(updateWidth);
+    window.addEventListener('resize', updateWidth);
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => updateWidth());
+      ro.observe(el);
+    }
+    return () => {
+      cancelAnimationFrame(rafCheck);
+      window.removeEventListener('resize', updateWidth);
+      ro?.disconnect();
+    };
+  }, [slides.length, autoMotion]);
 
   const isHonors = variant === 'honors';
 
-  // Sparse Honors & Card Layout Policy (Item 6):
+  // Sparse Honors & Card Layout Policy:
   // - 1 card -> full 100% single featured showcase
-  // - 2 cards -> full 100% symmetric 2-column showcase (never duplicate a 3rd card)
-  // - 3+ cards -> configured cardsPerPageDesktop (e.g. 3 for Honors, 2/3/4 for Services)
+  // - 2 cards -> full 100% symmetric 2-column showcase
+  // - 3+ cards -> configured cardsPerPageDesktop
   const effectiveDesktopCount =
     slides.length <= 1
       ? 1
@@ -96,50 +112,53 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
       : effectiveDesktopCount;
 
   const gap = 16;
-  const cardWidth =
-    containerWidth > 0
-      ? Math.max(220, (containerWidth - gap * (visibleCount - 1)) / visibleCount)
-      : 320;
+  const effectiveViewportW = containerWidth > 0 ? containerWidth : 960;
+  const cardWidth = Math.max(220, (effectiveViewportW - gap * (visibleCount - 1)) / visibleCount);
   const slotWidth = cardWidth + gap;
 
-  // Use continuous RTL track ONLY when we have enough items to scroll OR (autoMotion && slides.length >= 2)
-  // Exception: If Honors has 1 card, never track mode (100% single featured).
-  // If Honors has 2 cards and autoMotion is OFF, use clean 2-col 100% grid.
   const isTrackMode =
     slides.length >= 2 &&
     (autoMotion || slides.length > visibleCount);
 
-  const copies = isTrackMode ? Math.max(3, Math.ceil((visibleCount + 2) / slides.length) + 1) : 1;
   const cycleWidth = isTrackMode ? slides.length * slotWidth : 0;
+  const leftBufferCopies = isTrackMode && cycleWidth > 0
+    ? Math.max(1, Math.ceil(effectiveViewportW / cycleWidth) + 1)
+    : 1;
+  const anchorCopyIndex = leftBufferCopies;
+  const copies = isTrackMode ? leftBufferCopies + 2 : 1;
+  const anchorRightTrackX = (anchorCopyIndex + 1) * cycleWidth - gap;
+  const baseX = isTrackMode ? effectiveViewportW - anchorRightTrackX : 0;
 
-  // True RTL Transform:
-  // Inside a `dir="rtl"` flex container, item #0 sits at the RIGHTMOST edge (`x = 0`),
-  // item #1 sits to its left (`-slotWidth`), item #2 to its left (`-2 * slotWidth`), etc.
-  // Applying `translate3d(+normalized, 0, 0)` smoothly glides the RTL row rightward
-  // so item #0 is ALWAYS first on the right at rest, and items #1, #2, #3 glide cleanly in sequence!
+  cycleWidthRef.current = cycleWidth;
+  baseXRef.current = baseX;
+
+  // Deterministic LTR track geometry:
+  // Each copy renders [...slides].reverse() inside a dir="ltr" track with marginRight=gap.
+  // At offset=0, copy[anchorCopyIndex]'s rightmost card (slides[0]) is flush with the viewport's right edge.
+  // As offset increases 0 -> +cycleWidth, the track smoothly translates rightward so slides[0], slides[1], ...
+  // glide gracefully across the viewport while copies[0..anchorCopyIndex-1] enter seamlessly from the left.
   const applyTransform = useCallback(() => {
-    if (!trackRef.current || cycleWidth <= 0) return;
-    const normalized = ((offsetRef.current % cycleWidth) + cycleWidth) % cycleWidth;
+    const cw = cycleWidthRef.current;
+    if (!trackRef.current || cw <= 0) return;
+    const normalized = ((offsetRef.current % cw) + cw) % cw;
     offsetRef.current = normalized;
-    trackRef.current.style.transform = `translate3d(${normalized}px, 0, 0)`;
-  }, [cycleWidth]);
+    const translateX = baseXRef.current + normalized;
+    trackRef.current.style.transform = `translate3d(${translateX}px, 0, 0)`;
+  }, []);
 
-  // Reset offset to 0 whenever slide ordering or length changes so item #0 starts at rightmost #1 position
   const slideSignature = slides.map(s => s.id).join('|');
   useEffect(() => {
     offsetRef.current = 0;
     stepAnimRef.current = null;
-    if (trackRef.current) {
-      trackRef.current.style.transform = 'translate3d(0px, 0, 0)';
-    }
-  }, [slideSignature, isTrackMode]);
+    applyTransform();
+  }, [slideSignature, isTrackMode, applyTransform]);
+
+  useEffect(() => {
+    applyTransform();
+  }, [containerWidth, cycleWidth, baseX, applyTransform]);
 
   useEffect(() => {
     if (!isTrackMode || cycleWidth <= 0) return;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -157,8 +176,8 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
         if (t >= 1) {
           stepAnimRef.current = null;
         }
-      } else if (autoMotion && !prefersReducedMotion && !isPausedRef.current) {
-        offsetRef.current += (motionSpeedPxPerSec * dt) / 1000;
+      } else if (autoMotionRef.current && !isPausedRef.current && !isHoveredRef.current) {
+        offsetRef.current += (speedRef.current * dt) / 1000;
         applyTransform();
       }
 
@@ -167,7 +186,7 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [isTrackMode, cycleWidth, autoMotion, motionSpeedPxPerSec, applyTransform]);
+  }, [isTrackMode, cycleWidth, applyTransform]);
 
   if (slides.length === 0) return null;
 
@@ -287,7 +306,7 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
         whileTap={{ scale: 0.985 }}
         onClick={slide.onPress}
         style={{
-          ...(isTrackMode ? { width: `${cardWidth}px`, marginLeft: `${gap}px` } : undefined),
+          ...(isTrackMode ? { width: `${cardWidth}px`, marginRight: `${gap}px` } : undefined),
           borderColor: goldBorderAccent ? palette.deckCardBorder : palette.cardBorder,
           boxShadow: palette.cardShadow,
         }}
@@ -385,10 +404,12 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
     <section
       aria-label={title}
       className="space-y-3.5"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
+      onMouseEnter={() => {
+        isHoveredRef.current = true;
+      }}
+      onMouseLeave={() => {
+        isHoveredRef.current = false;
+      }}
     >
       <div className="flex items-center justify-between gap-3 px-0.5">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -462,10 +483,10 @@ export const Theme3ShowcaseDeck: React.FC<Theme3ShowcaseDeckProps> = ({
       </div>
 
       {isTrackMode ? (
-        <div ref={viewportRef} dir="rtl" className="overflow-hidden py-1 -my-1">
-          <div ref={trackRef} dir="rtl" className="flex w-max will-change-transform">
+        <div ref={viewportRef} dir="ltr" className="overflow-hidden py-1 -my-1">
+          <div ref={trackRef} dir="ltr" className="flex w-max will-change-transform">
             {Array.from({ length: copies }).map((_, copyIdx) =>
-              slides.map((slide, sIdx) => renderCard(slide, sIdx, copyIdx))
+              [...slides].reverse().map((slide, sIdx) => renderCard(slide, sIdx, copyIdx))
             )}
           </div>
         </div>

@@ -136,9 +136,7 @@ export const CartableSection: React.FC = () => {
     setSelectedApplicantId(null);
   }, [isOfficial]);
 
-  // Filters
-  const [categoryFilter, setCategoryFilter] = useState<'all' | string>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | RequestStatus>('all');
+  // Search Filter
   const [searchQuery, setSearchQuery] = useState('');
 
   // Chat Reply & Reply Attachment State
@@ -339,8 +337,6 @@ export const CartableSection: React.FC = () => {
 
   const filteredRequestsList = myRequests.filter(req => {
     if (selectedApplicantId && req.applicantId !== selectedApplicantId) return false;
-    if (categoryFilter !== 'all' && req.category !== categoryFilter) return false;
-    if (statusFilter !== 'all' && req.status !== statusFilter) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
@@ -351,8 +347,6 @@ export const CartableSection: React.FC = () => {
     }
     return true;
   });
-
-  const activeCategories = categories.filter(c => c.isActive !== false);
 
   return (
     <div className="space-y-3" dir="rtl">
@@ -375,15 +369,15 @@ export const CartableSection: React.FC = () => {
             </div>
           </div>
           <motion.button
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.97 }}
             type="button"
             onClick={() => {
               setPrefillTopic({});
               setNewRequestModalOpen(true);
             }}
-            className="px-4 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-l from-amber-400 via-amber-300 to-emerald-300 text-stone-950 text-[13px] font-black flex items-center gap-1.5 shrink-0 shadow-[0_8px_20px_-6px_rgba(251,191,36,0.65)] ring-1 ring-white/40 cursor-pointer"
+            className="px-4 py-2.5 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 shadow-sm border border-emerald-300/30 cursor-pointer transition-colors"
           >
-            <span className="w-5 h-5 rounded-lg bg-stone-950/15 flex items-center justify-center">
+            <span className="w-5 h-5 rounded-lg bg-white/18 flex items-center justify-center">
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             </span>
             <span>ثبت درخواست جدید</span>
@@ -564,26 +558,26 @@ export const CartableSection: React.FC = () => {
             </AnimatePresence>
           </div>
 
-          {/* Prominent Primary CTA: New Request Button (~10% larger & visually distinct) */}
+          {/* Primary CTA: Clean Cohesive New Request Button */}
           <motion.button
-            whileHover={{ scale: 1.03, y: -1 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.015 }}
+            whileTap={{ scale: 0.985 }}
             type="button"
             onClick={() => {
               setPrefillTopic({});
               setNewRequestModalOpen(true);
             }}
-            className="flex items-center gap-2.5 px-5 py-3 bg-gradient-to-l from-[#07261C] via-emerald-700 to-emerald-600 hover:from-[#0A3426] hover:to-emerald-500 text-white border border-amber-300/60 rounded-2xl text-[13px] font-black shadow-[0_10px_24px_-8px_rgba(16,185,129,0.55)] ring-2 ring-amber-400/25 transition-all shrink-0 cursor-pointer"
+            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-xl text-[13px] font-bold shadow-sm hover:shadow-md shadow-emerald-700/15 border border-emerald-500/40 transition-all shrink-0 cursor-pointer"
           >
-            <span className="w-6 h-6 rounded-xl bg-amber-300 text-stone-950 flex items-center justify-center shadow-xs">
-              <Plus className="w-4 h-4 stroke-[2.75]" />
+            <span className="w-5 h-5 rounded-lg bg-white/15 flex items-center justify-center">
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             </span>
             <span>ثبت درخواست جدید</span>
           </motion.button>
         </div>
       </div>
 
-      {/* Main Workspace: Collapsible Hover Right Rail + Spacious Conversation Canvas */}
+      {/* Main Workspace: Partially-Open Right List + Spacious Conversation Canvas */}
       <div className="relative flex flex-col lg:flex-row gap-3 items-stretch">
         <CartableRequestsDrawer
           isOfficial={isOfficial}
@@ -592,13 +586,8 @@ export const CartableSection: React.FC = () => {
           selectedReqId={selectedReqId}
           selectedApplicantId={selectedApplicantId}
           searchQuery={searchQuery}
-          categoryFilter={categoryFilter}
-          statusFilter={statusFilter}
-          categoriesDisabled={categoriesDisabled}
-          activeCategories={activeCategories}
           applicantGroups={applicantGroups}
           filteredRequestsList={filteredRequestsList}
-          totalRequestsCount={myRequests.length}
           unreadCount={unreadCount}
           getStatusText={getStatusText}
           onSelectApplicant={setSelectedApplicantId}
@@ -607,8 +596,6 @@ export const CartableSection: React.FC = () => {
             setMobilePane('detail');
           }}
           onSearchChange={setSearchQuery}
-          onCategoryFilterChange={setCategoryFilter}
-          onStatusFilterChange={setStatusFilter}
         />
 
         {/* MAIN COLUMN: Case Inspector & Spacious Interactive Chat Canvas */}

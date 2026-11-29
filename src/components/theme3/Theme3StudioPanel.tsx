@@ -1306,6 +1306,7 @@ export const Theme3StudioPanel: React.FC<Theme3StudioPanelProps> = ({
           <HonorsManagerEditor
             crextioConfig={crextioConfig}
             updateCrextioConfig={commit}
+            mode="theme3"
           />
         </div>
       )}

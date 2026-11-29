@@ -68,12 +68,19 @@ export const HonorsShowcase: React.FC<HonorsShowcaseProps> = ({
   const { crextioConfig } = useApp();
 
   const items = (
-    crextioConfig.honorsItems && crextioConfig.honorsItems.length > 0
-      ? crextioConfig.honorsItems
+    Array.isArray(crextioConfig.honorsItems) && crextioConfig.honorsItems.length > 0
+      ? crextioConfig.honorsItems.filter(h =>
+          Boolean(
+            h.title?.trim() ||
+              h.honoreeName?.trim() ||
+              h.positionOrAchievement?.trim() ||
+              h.description?.trim()
+          )
+        )
       : FALLBACK_HONORS
   ).slice(0, 5);
 
-  const autoMotionEnabled = crextioConfig.honorsAutoMotion === true;
+  const autoMotionEnabled = crextioConfig.honorsAutoMotion !== false;
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(() => !autoMotionEnabled);
   const [imgErrorMap, setImgErrorMap] = useState<Record<string, boolean>>({});
@@ -81,6 +88,8 @@ export const HonorsShowcase: React.FC<HonorsShowcaseProps> = ({
   useEffect(() => {
     setIsPaused(!autoMotionEnabled);
   }, [autoMotionEnabled]);
+
+  if (items.length === 0) return null;
 
   const safeIdx = currentIdx >= items.length ? 0 : currentIdx;
   const activeItem = items[safeIdx] || items[0];

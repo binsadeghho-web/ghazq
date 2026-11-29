@@ -318,10 +318,19 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
   const totalActiveRequests = myCartableActive + myCounselingActive + myWelfareActive;
   const myEnrolledCourses = courses.filter(c => c.isEnrolled).length;
 
-  const honorsList =
-    crextioConfig.honorsItems && crextioConfig.honorsItems.length > 0
-      ? crextioConfig.honorsItems
-      : FALLBACK_HONORS;
+  const honorsList = useMemo(() => {
+    if (!Array.isArray(crextioConfig.honorsItems) || crextioConfig.honorsItems.length === 0) {
+      return FALLBACK_HONORS;
+    }
+    return crextioConfig.honorsItems.filter(h =>
+      Boolean(
+        h.title?.trim() ||
+          h.honoreeName?.trim() ||
+          h.positionOrAchievement?.trim() ||
+          h.description?.trim()
+      )
+    );
+  }, [crextioConfig.honorsItems]);
 
   const activeCourses = courses.filter(c => !c.isDeleted).slice(0, 4);
   const activeWorkshopCourses = courses.filter(

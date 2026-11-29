@@ -338,8 +338,15 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
   const hiddenMap = crextioConfig.hiddenDashboardSections || {};
 
   const honorsList =
-    crextioConfig.honorsItems && crextioConfig.honorsItems.length > 0
-      ? crextioConfig.honorsItems
+    Array.isArray(crextioConfig.honorsItems) && crextioConfig.honorsItems.length > 0
+      ? crextioConfig.honorsItems.filter(h =>
+          Boolean(
+            h.title?.trim() ||
+              h.honoreeName?.trim() ||
+              h.positionOrAchievement?.trim() ||
+              h.description?.trim()
+          )
+        )
       : FALLBACK_HONORS;
 
   const activeCourses = courses.filter(c => !c.isDeleted).slice(0, 4);
