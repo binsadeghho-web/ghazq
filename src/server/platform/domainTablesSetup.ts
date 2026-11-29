@@ -1,6 +1,7 @@
 import { getPool, isDatabaseConnected } from './mysqlDatabase';
 import { logger } from './logger';
 import { generateUUIDv7, toIdBuffer } from './uuidv7';
+import { ensureRichComprehensiveTestContent } from './richContentSeeder';
 import bcrypt from 'bcryptjs';
 
 let domainTablesInitialized = false;
@@ -54,6 +55,7 @@ async function runDomainTablesSetup(): Promise<void> {
       ) {
         const [pCnt]: any = await p.query(`SELECT COUNT(*) AS cnt FROM welfare_installment_partners`);
         if (pCnt && Number(pCnt[0]?.cnt || 0) > 0) {
+          await ensureRichComprehensiveTestContent();
           domainTablesInitialized = true;
           return;
         }
@@ -1463,6 +1465,7 @@ async function runDomainTablesSetup(): Promise<void> {
       );
     }
 
+    await ensureRichComprehensiveTestContent();
     domainTablesInitialized = true;
     logger.info('All domain-specific tables and composite indexes verified and initialized in MySQL.');
   } catch (err: any) {

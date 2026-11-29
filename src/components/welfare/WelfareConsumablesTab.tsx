@@ -17,6 +17,7 @@ import { useApp } from '../../context/AppContext';
 import { ConsumableItem, DeliveryMethodType } from '../../types';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { formatIsoToJalali } from '../../utils/jalaliDate';
+import { resolveConsumableImageUrl } from '../../data/showcaseImages';
 
 const DELIVERY_LABELS: Record<DeliveryMethodType, string> = {
   in_person: 'تحویل حضوری در دفتر مجتمع',
@@ -25,18 +26,7 @@ const DELIVERY_LABELS: Record<DeliveryMethodType, string> = {
 };
 
 function resolveConsumableImg(url?: string, title?: string): string {
-  if (url && url.trim() && !url.includes('unsplash.com')) return url;
-  const t = `${title || ''}`.trim();
-  if (t.includes('برنج')) return '/assets/cooperative/rice.jpg';
-  if (t.includes('روغن') || t.includes('زیتون')) return '/assets/cooperative/olive_oil.jpg';
-  if (t.includes('گردو')) return '/assets/cooperative/walnuts.jpg';
-  if (t.includes('عسل')) return '/assets/cooperative/honey.jpg';
-  if (t.includes('چای')) return '/assets/cooperative/tea.jpg';
-  if (t.includes('خرما')) return '/assets/cooperative/dates.jpg';
-  if (t.includes('زعفران')) return '/assets/cooperative/saffron.jpg';
-  if (t.includes('پسته')) return '/assets/cooperative/pistachio.jpg';
-  if (t.includes('گوشت') || t.includes('پروتئین')) return '/assets/cooperative/protein.jpg';
-  return '/assets/cooperative/groceries.jpg';
+  return resolveConsumableImageUrl(url, title);
 }
 
 export const WelfareConsumablesTab: React.FC = () => {

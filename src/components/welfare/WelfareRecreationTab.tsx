@@ -24,12 +24,10 @@ import { WelfareRecreationProgram } from '../../types';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { formatIsoToJalali } from '../../utils/jalaliDate';
+import { resolveRecreationImageUrl } from '../../data/showcaseImages';
 
-function resolveRecreationCover(url?: string): string {
-  if (!url || !url.trim() || url.includes('unsplash.com')) {
-    return '/assets/recreation/default.jpg';
-  }
-  return url;
+function resolveRecreationCover(url?: string, index = 0): string {
+  return resolveRecreationImageUrl(url, index);
 }
 
 function getRegistrationMethodLabel(prog: WelfareRecreationProgram): string {
