@@ -13,7 +13,9 @@ import {
   applyNavigationCustomization,
   getResolvedNavigationConfig,
 } from '../../utils/navigationConfig';
-import { resolveTheme3Config } from '../../context/ThemeContext';
+import { resolveTheme3Config, useTheme } from '../../context/ThemeContext';
+import { getTheme3Palette, THEME3_PALETTES } from './theme3Palettes';
+import type { Theme3PaletteId } from '../../types';
 import type { Theme3StudioTab } from './Theme3StudioPanel';
 import {
   Bell,
@@ -96,7 +98,12 @@ export const Theme3Layout: React.FC = () => {
   } | null>(null);
   const counselingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const { userTheme3Palette, setUserTheme3Palette } = useTheme();
   const t3 = resolveTheme3Config(crextioConfig.theme3Config);
+  const canUserChoosePalette = t3.theme3PalettePolicy === 'alumni_choice';
+  const activePaletteId: Theme3PaletteId =
+    canUserChoosePalette && userTheme3Palette ? userTheme3Palette : t3.theme3Palette;
+  const palette = getTheme3Palette(activePaletteId);
 
   const handleOpenTheme3Studio = (tab: Theme3StudioTab = 'layout') => {
     setActiveNav('Dashboard');
@@ -190,15 +197,24 @@ export const Theme3Layout: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen bg-[#F5F3EC] text-stone-900 font-sans antialiased selection:bg-emerald-500 relative overflow-x-clip"
+      className="min-h-screen text-stone-900 font-sans antialiased selection:bg-emerald-500 relative overflow-x-clip transition-colors duration-300"
+      style={{ backgroundColor: palette.pageBg }}
       dir="rtl"
     >
       <GlobalMouseHalo theme="crextio" />
 
-      {/* Subtle Warm Emerald & Gold Atmospheric Glows */}
+      {/* Subtle Atmospheric Glows */}
       <div className="hidden lg:block fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute -top-20 right-1/4 w-[520px] h-[520px] rounded-full bg-emerald-600/[0.045] blur-[140px]" />
-        <div className="absolute bottom-0 left-1/3 w-[520px] h-[520px] rounded-full bg-amber-500/[0.05] blur-[140px]" />
+        <div
+          className={`absolute -top-20 right-1/4 w-[520px] h-[520px] rounded-full blur-[140px] ${
+            activePaletteId === 'sapphire_pearl' ? 'bg-sky-600/[0.06]' : 'bg-emerald-600/[0.045]'
+          }`}
+        />
+        <div
+          className={`absolute bottom-0 left-1/3 w-[520px] h-[520px] rounded-full blur-[140px] ${
+            activePaletteId === 'sapphire_pearl' ? 'bg-indigo-500/[0.055]' : 'bg-amber-500/[0.05]'
+          }`}
+        />
       </div>
 
       <div className="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 pb-28 lg:pb-8 space-y-4 sm:space-y-5">
@@ -357,10 +373,14 @@ export const Theme3Layout: React.FC = () => {
 
         {/* MAIN HEADER BAR */}
         <header
+          style={{
+            backgroundColor: isDashboardView ? undefined : palette.cardBg,
+            borderColor: palette.headerBorder,
+          }}
           className={`${
             isDashboardView
-              ? 'bg-transparent lg:bg-[#FCFCF9]/96 lg:backdrop-blur-2xl h-12 lg:h-auto px-0.5 lg:py-3.5 lg:px-6 lg:border lg:border-[#DFD8C4] lg:shadow-[0_10px_28px_-20px_rgba(7,30,23,0.14)]'
-              : 'bg-white/96 lg:bg-[#FCFCF9]/96 backdrop-blur-md lg:backdrop-blur-2xl rounded-[22px] lg:rounded-[26px] h-14 lg:h-auto px-3 lg:py-3.5 lg:px-6 border border-stone-200/85 lg:border-[#DFD8C4] shadow-[0_8px_24px_-12px_rgba(7,30,23,0.12)]'
+              ? 'bg-transparent lg:bg-white/95 lg:backdrop-blur-2xl h-12 lg:h-auto px-0.5 lg:py-3.5 lg:px-6 lg:border lg:shadow-[0_10px_28px_-20px_rgba(7,30,23,0.14)]'
+              : 'backdrop-blur-md lg:backdrop-blur-2xl rounded-[22px] lg:rounded-[26px] h-14 lg:h-auto px-3 lg:py-3.5 lg:px-6 border shadow-[0_8px_24px_-12px_rgba(7,30,23,0.12)]'
           } lg:rounded-[26px] flex items-center justify-between gap-2 sm:gap-4 relative z-30`}
         >
           {/* Right: Brand or Mobile Sub-View Back Button */}
@@ -370,7 +390,8 @@ export const Theme3Layout: React.FC = () => {
                 type="button"
                 whileTap={{ scale: 0.92 }}
                 onClick={() => setActiveNav('Dashboard')}
-                className="lg:hidden w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-950 to-emerald-800 text-amber-300 border border-emerald-700/60 shadow-xs flex items-center justify-center shrink-0 cursor-pointer"
+                style={{ background: palette.brandBoxBg, color: palette.brandBoxText }}
+                className="lg:hidden w-10 h-10 rounded-xl border border-white/20 shadow-xs flex items-center justify-center shrink-0 cursor-pointer"
                 aria-label="بازگشت به داشبورد"
               >
                 <ArrowRight className="w-5 h-5" />
@@ -383,15 +404,19 @@ export const Theme3Layout: React.FC = () => {
               className="flex items-center gap-2.5 lg:gap-3 group text-right cursor-pointer min-w-0 shrink"
             >
               <div
+                style={{ background: palette.brandBoxBg, color: palette.brandBoxText }}
                 className={`${
                   !isDashboardView ? 'hidden lg:flex' : 'flex'
-                } relative overflow-hidden w-9 h-9 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl bg-gradient-to-br from-[#071E17] via-[#0D3327] to-[#134636] items-center justify-center text-[#F3D078] shadow-sm border border-[#F3D078]/45 shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3`}
+                } relative overflow-hidden w-9 h-9 lg:w-11 lg:h-11 rounded-xl lg:rounded-2xl items-center justify-center shadow-sm border border-white/20 shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3`}
               >
                 <Scale className="w-4.5 h-4.5 lg:w-6 lg:h-6 stroke-[2.2]" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-sm lg:text-lg font-black text-[#071E17] tracking-tight truncate">
+                  <h1
+                    style={{ color: palette.brandTitleText }}
+                    className="text-sm lg:text-lg font-black tracking-tight truncate"
+                  >
                     {!isDashboardView
                       ? navItems.find(n => n.id === activeNav)?.label ||
                         crextioConfig.brandMainTitle ||
@@ -399,12 +424,21 @@ export const Theme3Layout: React.FC = () => {
                       : crextioConfig.brandMainTitle || 'مرکز فقه و حقوق اسلامی'}
                   </h1>
                   {isDashboardView && (
-                    <span className="hidden sm:inline-block text-[10px] font-black px-2 py-0.5 rounded-md bg-[#071E17] text-[#F3D078] border border-[#F3D078]/35 shrink-0">
+                    <span
+                      style={{
+                        backgroundColor: palette.primaryButtonBg,
+                        color: palette.primaryButtonText,
+                      }}
+                      className="hidden sm:inline-block text-[10px] font-black px-2 py-0.5 rounded-md shrink-0"
+                    >
                       نمای ۳
                     </span>
                   )}
                 </div>
-                <p className="hidden lg:block text-[11px] text-[#4C6358] font-semibold truncate">
+                <p
+                  style={{ color: palette.brandSubText }}
+                  className="hidden lg:block text-[11px] font-semibold truncate"
+                >
                   {crextioConfig.brandSubtitleText || 'پرتال و ویترین خدمات نخبگان'}
                 </p>
               </div>
@@ -422,13 +456,57 @@ export const Theme3Layout: React.FC = () => {
             />
           </div>
 
-          {/* Left: Back to Dashboard, Identity Card, Notifications, Profile */}
+          {/* Left: Palette Switcher (only if alumni_choice), Back to Dashboard, Identity Card, Notifications, Profile */}
           <div className="flex items-center justify-end gap-1.5 lg:gap-2 shrink-0">
+            {canUserChoosePalette && (
+              <div
+                className="hidden sm:flex items-center gap-1 p-1 rounded-xl border"
+                style={{
+                  backgroundColor: palette.cardMutedBg,
+                  borderColor: palette.headerBorder,
+                }}
+                title="انتخاب رنگ تم ۳"
+              >
+                {(['emerald_gold', 'sapphire_pearl'] as Theme3PaletteId[]).map(pid => {
+                  const pInfo = THEME3_PALETTES[pid];
+                  const selected = activePaletteId === pid;
+                  return (
+                    <button
+                      key={pid}
+                      type="button"
+                      onClick={() => setUserTheme3Palette(pid)}
+                      style={
+                        selected
+                          ? {
+                              backgroundColor: palette.primaryButtonBg,
+                              color: palette.primaryButtonText,
+                            }
+                          : undefined
+                      }
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-black transition-all cursor-pointer whitespace-nowrap ${
+                        selected ? 'shadow-2xs' : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/50 shrink-0"
+                        style={{ backgroundColor: pInfo.swatchPrimary }}
+                      />
+                      <span>{pid === 'emerald_gold' ? 'زمرد' : 'لاجورد'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {!isDashboardView && (
               <button
                 type="button"
                 onClick={() => setActiveNav('Dashboard')}
-                className="hidden lg:flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] border border-[#F3D078]/35 text-xs font-extrabold transition-all shadow-xs cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: palette.primaryButtonBg,
+                  color: palette.primaryButtonText,
+                }}
+                className="hidden lg:flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-all shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <ArrowRight className="w-3.5 h-3.5" />
                 <span>بازگشت به داشبورد</span>
@@ -439,12 +517,17 @@ export const Theme3Layout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsIdentityCardOpen(true)}
-                className="hidden lg:flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-xl bg-[#F5F2E8] hover:bg-[#EFEADB] text-[#071E17] border border-[#DFD8C4] text-xs font-black transition-colors cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: palette.cardMutedBg,
+                  borderColor: palette.headerBorder,
+                  color: palette.brandTitleText,
+                }}
+                className="hidden lg:flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-xl border text-xs font-black transition-colors cursor-pointer whitespace-nowrap"
                 title="مشاهده و تکمیل کارت اطلاعات هویتی من"
               >
-                <IdCard className="w-4 h-4 text-[#0C4A38] shrink-0" />
+                <IdCard className="w-4 h-4 shrink-0" style={{ color: palette.accentBadgeText }} />
                 <span className="hidden xl:inline">کارت هویتی من</span>
-                <span className="text-[11px] font-black text-[#0C4A38] tabular-nums">
+                <span className="text-[11px] font-black tabular-nums" style={{ color: palette.accentBadgeText }}>
                   {toPersianNumbers(completionPct)}٪
                 </span>
               </button>
@@ -605,6 +688,41 @@ export const Theme3Layout: React.FC = () => {
                       </span>
                     </button>
 
+                    {canUserChoosePalette && (
+                      <div className="sm:hidden pt-2 border-t border-stone-100 space-y-1.5">
+                        <span className="text-[11px] font-black text-stone-600 block">
+                          رنگ نمایشی تم ۳:
+                        </span>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(['emerald_gold', 'sapphire_pearl'] as Theme3PaletteId[]).map(pid => {
+                            const selected = activePaletteId === pid;
+                            return (
+                              <button
+                                key={pid}
+                                type="button"
+                                onClick={() => setUserTheme3Palette(pid)}
+                                style={
+                                  selected
+                                    ? {
+                                        backgroundColor: palette.primaryButtonBg,
+                                        color: palette.primaryButtonText,
+                                      }
+                                    : undefined
+                                }
+                                className={`py-2 px-2.5 rounded-xl text-[11px] font-black border cursor-pointer ${
+                                  selected
+                                    ? 'border-transparent shadow-xs'
+                                    : 'bg-stone-50 text-stone-700 border-stone-200'
+                                }`}
+                              >
+                                {pid === 'emerald_gold' ? 'زمرد و عاج' : 'لاجورد و مرمر'}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {isStaffMember && !isAlumniPreview && (
                       <div className="lg:hidden space-y-1.5 pt-1 border-t border-stone-100">
                         <button
@@ -650,15 +768,20 @@ export const Theme3Layout: React.FC = () => {
           </div>
         </header>
 
-        {/* COMPACT DESKTOP HORIZONTAL NAV BAR (Matches Theme 3 Obsidian Emerald & Gold Language) */}
+        {/* COMPACT DESKTOP HORIZONTAL NAV BAR */}
         {t3.showTopNavBar && (
           <nav
             aria-label="منوی اصلی سامانه در تم ۳"
-            className="hidden lg:block relative bg-gradient-to-l from-[#FCFCF9]/96 via-[#FAF7EE]/96 to-[#F2F7F4]/96 backdrop-blur-2xl rounded-[22px] py-2 px-3.5 border border-[#DDD4BC] shadow-[0_12px_30px_-20px_rgba(7,30,23,0.22)] z-20"
+            style={{
+              backgroundColor: palette.cardBg,
+              borderColor: palette.headerBorder,
+            }}
+            className="hidden lg:block relative backdrop-blur-2xl rounded-[22px] py-2 px-3.5 border shadow-[0_12px_30px_-20px_rgba(7,30,23,0.22)] z-20"
           >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-14 top-0 h-px bg-gradient-to-l from-transparent via-[#D4AF37]/65 to-transparent"
+            style={{ background: palette.heroAccentLine }}
+            className="pointer-events-none absolute inset-x-14 top-0 h-px"
           />
           <div
             onMouseLeave={() => setHoveredNavId(null)}
@@ -695,33 +818,36 @@ export const Theme3Layout: React.FC = () => {
                       whileHover={{ y: -1.5 }}
                       whileTap={{ scale: 0.96 }}
                       onClick={() => setActiveNav('Counseling')}
-                      className={`group relative flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                        isActive ? 'text-[#F3D078]' : 'text-[#3F4D46] hover:text-[#071E17]'
-                      }`}
+                      style={{
+                        color: isActive ? palette.primaryButtonText : palette.brandTitleText,
+                      }}
+                      className="group relative flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {isHovered && !isActive && (
                         <motion.span
                           layoutId="theme3DesktopNavHover"
                           transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#EFE8D5] to-[#E6F0EA] border border-[#D7CEB5]/70"
+                          style={{ backgroundColor: palette.navHoverBg, borderColor: palette.headerBorder }}
+                          className="absolute inset-0 rounded-xl border"
                         />
                       )}
                       {isActive && (
                         <motion.span
                           layoutId="theme3DesktopNavActivePill"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#071E17] via-[#0C3126] to-[#134434] shadow-[0_8px_18px_-8px_rgba(7,30,23,0.5)] border border-[#F3D078]/35 overflow-hidden"
+                          style={{ background: palette.heroGradient, borderColor: palette.heroBorder }}
+                          className="absolute inset-0 rounded-xl shadow-[0_8px_18px_-8px_rgba(7,30,23,0.45)] border overflow-hidden"
                         >
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/85 to-transparent"
+                            style={{ background: palette.heroAccentLine }}
+                            className="pointer-events-none absolute inset-x-3 top-0 h-px"
                           />
                         </motion.span>
                       )}
                       <Icon
-                        className={`relative z-10 w-4 h-4 shrink-0 ${
-                          isActive ? 'text-[#F3D078]' : iconAccent
-                        }`}
+                        style={isActive ? { color: palette.primaryButtonText } : undefined}
+                        className={`relative z-10 w-4 h-4 shrink-0 ${isActive ? '' : iconAccent}`}
                       />
                       <span className="relative z-10">{item.label}</span>
                       <ChevronDown
@@ -792,33 +918,36 @@ export const Theme3Layout: React.FC = () => {
                   whileTap={{ scale: 0.96 }}
                   onMouseEnter={() => setHoveredNavId(item.id)}
                   onClick={() => setActiveNav(item.id)}
-                  className={`group relative flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    isActive ? 'text-[#F3D078]' : 'text-[#3F4D46] hover:text-[#071E17]'
-                  }`}
+                  style={{
+                    color: isActive ? palette.primaryButtonText : palette.brandTitleText,
+                  }}
+                  className="group relative flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {isHovered && !isActive && (
                     <motion.span
                       layoutId="theme3DesktopNavHover"
                       transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                      className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#EFE8D5] to-[#E6F0EA] border border-[#D7CEB5]/70"
+                      style={{ backgroundColor: palette.navHoverBg, borderColor: palette.headerBorder }}
+                      className="absolute inset-0 rounded-xl border"
                     />
                   )}
                   {isActive && (
                     <motion.span
                       layoutId="theme3DesktopNavActivePill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#071E17] via-[#0C3126] to-[#134434] shadow-[0_8px_18px_-8px_rgba(7,30,23,0.5)] border border-[#F3D078]/35 overflow-hidden"
+                      style={{ background: palette.heroGradient, borderColor: palette.heroBorder }}
+                      className="absolute inset-0 rounded-xl shadow-[0_8px_18px_-8px_rgba(7,30,23,0.45)] border overflow-hidden"
                     >
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/85 to-transparent"
+                        style={{ background: palette.heroAccentLine }}
+                        className="pointer-events-none absolute inset-x-3 top-0 h-px"
                       />
                     </motion.span>
                   )}
                   <Icon
-                    className={`relative z-10 w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#F3D078]' : iconAccent
-                    }`}
+                    style={isActive ? { color: palette.primaryButtonText } : undefined}
+                    className={`relative z-10 w-4 h-4 shrink-0 ${isActive ? '' : iconAccent}`}
                   />
                   <span className="relative z-10">{item.label}</span>
                 </motion.button>
@@ -830,10 +959,15 @@ export const Theme3Layout: React.FC = () => {
 
         {/* MAIN CONTENT AREA */}
         <main
+          style={
+            isDashboardView
+              ? undefined
+              : { backgroundColor: palette.cardMutedBg, borderColor: palette.headerBorder }
+          }
           className={
             isDashboardView
               ? 'min-h-[60vh]'
-              : 'bg-[#FAF8F2] border border-[#DFD8C4] rounded-2xl lg:rounded-[30px] p-3.5 lg:p-7 xl:p-8 shadow-[0_14px_40px_-24px_rgba(7,30,23,0.12)] text-stone-900 min-h-[60vh] sm:min-h-[700px]'
+              : 'border rounded-2xl lg:rounded-[30px] p-3.5 lg:p-7 xl:p-8 shadow-[0_14px_40px_-24px_rgba(7,30,23,0.12)] text-stone-900 min-h-[60vh] sm:min-h-[700px]'
           }
         >
           {isDashboardView ? (
@@ -841,6 +975,7 @@ export const Theme3Layout: React.FC = () => {
               {/* Desktop/Laptop (>= lg): Mobile-Inspired Laptop Experience */}
               <div className="hidden lg:block">
                 <Theme3DesktopDashboard
+                  palette={palette}
                   onNavigateTab={nav => {
                     setSubTabNav({ nav, subTab: undefined, nonce: 0 });
                     setActiveNav(nav);

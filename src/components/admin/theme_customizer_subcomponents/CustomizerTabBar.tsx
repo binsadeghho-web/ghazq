@@ -1,22 +1,108 @@
 import React from 'react';
 import {
   Layers,
-  Scale,
-  Sparkles,
-  GraduationCap,
-  HeartHandshake,
-  Gift,
-  BookOpen,
-  Video,
   Home,
-  Edit3,
-  Sliders,
-  Layout,
-  Palette,
   Award,
-  Menu
+  Sparkles,
+  Palette,
 } from 'lucide-react';
 import { CustomizerTab } from '../ThemeCustomizerModal';
+
+export type PrimaryCustomizerGroup =
+  | 'layout_nav'
+  | 'hero_stats'
+  | 'honors_unified'
+  | 'showcases'
+  | 'appearance';
+
+export interface SubTabOption {
+  id: CustomizerTab;
+  label: string;
+}
+
+export const CUSTOMIZER_GROUPS: Array<{
+  id: PrimaryCustomizerGroup;
+  label: string;
+  icon: any;
+  defaultSubTab: CustomizerTab;
+  subTabs: SubTabOption[];
+}> = [
+  {
+    id: 'layout_nav',
+    label: 'چیدمان و منوها',
+    icon: Layers,
+    defaultSubTab: 'modules',
+    subTabs: [
+      { id: 'modules', label: 'ترتیب و نمایش بخش‌ها' },
+      { id: 'navigation', label: 'منو و ناوبری' },
+      { id: 'cards', label: 'کارت‌های شبکه خدمات (Bento)' },
+      { id: 'modes', label: 'حالت نمایش گالری‌ها' },
+    ],
+  },
+  {
+    id: 'hero_stats',
+    label: 'هدر، خوش‌آمد و آمار',
+    icon: Home,
+    defaultSubTab: 'hero',
+    subTabs: [
+      { id: 'hero', label: 'بنر خوش‌آمد و دسترسی سریع' },
+      { id: 'stats', label: 'شاخص‌های آماری هدر' },
+      { id: 'showcase', label: 'آمار گزارش خدمات' },
+    ],
+  },
+  {
+    id: 'honors_unified',
+    label: 'افتخارات و ویترین جامع',
+    icon: Award,
+    defaultSubTab: 'honors',
+    subTabs: [
+      { id: 'honors', label: 'انتصابات و افتخارات (تا ۵ مورد)' },
+      { id: 'unified', label: 'ویترین جامع یکپارچه' },
+    ],
+  },
+  {
+    id: 'showcases',
+    label: 'ویترین بخش‌های تخصصی',
+    icon: Sparkles,
+    defaultSubTab: 'rulings',
+    subTabs: [
+      { id: 'rulings', label: 'تالار آراء' },
+      { id: 'research', label: 'پژوهش' },
+      { id: 'courses', label: 'دوره‌ها' },
+      { id: 'counseling', label: 'مشاوره' },
+      { id: 'welfare', label: 'رفاهیات' },
+      { id: 'books', label: 'کتاب و نشر' },
+      { id: 'multimedia', label: 'چندرسانه‌ای' },
+    ],
+  },
+  {
+    id: 'appearance',
+    label: 'رنگ، فونت و موبایل',
+    icon: Palette,
+    defaultSubTab: 'styling',
+    subTabs: [
+      { id: 'styling', label: 'پالت رنگی بوم' },
+      { id: 'fonts', label: 'سایز فونت‌ها' },
+      { id: 'mobile', label: 'تنظیمات موبایل' },
+    ],
+  },
+];
+
+export function resolveCustomizerGroupAndSubTab(tab: CustomizerTab): {
+  group: PrimaryCustomizerGroup;
+  subTab: CustomizerTab;
+} {
+  const directGroup = CUSTOMIZER_GROUPS.find(g => g.id === tab);
+  if (directGroup) {
+    return { group: directGroup.id, subTab: directGroup.defaultSubTab };
+  }
+  for (const grp of CUSTOMIZER_GROUPS) {
+    if (grp.subTabs.some(st => st.id === tab)) {
+      return { group: grp.id, subTab: tab };
+    }
+  }
+  return { group: 'layout_nav', subTab: 'modules' };
+}
 
 interface CustomizerTabBarProps {
   activeTab: CustomizerTab;
@@ -27,223 +113,55 @@ export const CustomizerTabBar: React.FC<CustomizerTabBarProps> = ({
   activeTab,
   onSelectTab,
 }) => {
+  const { group: activeGroup, subTab: activeSubTab } = resolveCustomizerGroupAndSubTab(activeTab);
+  const currentGroupMeta =
+    CUSTOMIZER_GROUPS.find(g => g.id === activeGroup) || CUSTOMIZER_GROUPS[0];
+
   return (
-    <div className="flex items-center gap-1.5 px-6 pt-3 border-b border-stone-200 overflow-x-auto scrollbar-none bg-stone-50/50">
-      <button
-        onClick={() => onSelectTab('modules')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'modules'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Layers className="w-4 h-4" />
-        <span>ماژول‌ها، سایز و تصاویر باکس‌ها</span>
-      </button>
+    <div className="bg-[#F7F6F0] border-b border-stone-200" dir="rtl">
+      {/* Level 1: 5 Crisp Primary Categories */}
+      <div className="flex items-center gap-1.5 px-4 sm:px-6 pt-3 overflow-x-auto scrollbar-none">
+        {CUSTOMIZER_GROUPS.map(grp => {
+          const Icon = grp.icon;
+          const isGroupActive = grp.id === activeGroup;
+          return (
+            <button
+              key={grp.id}
+              type="button"
+              onClick={() => onSelectTab(grp.defaultSubTab)}
+              className={`pb-3 px-3.5 text-xs font-extrabold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                isGroupActive
+                  ? 'border-[#071E17] text-[#071E17]'
+                  : 'border-transparent text-stone-500 hover:text-stone-900'
+              }`}
+            >
+              <Icon className={`w-4 h-4 ${isGroupActive ? 'text-emerald-800' : 'text-stone-400'}`} />
+              <span>{grp.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      <button
-        onClick={() => onSelectTab('navigation')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'navigation'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Menu className="w-4 h-4 text-emerald-700" />
-        <span>ناوبری عمودی، افقی و منو خدمات</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('honors')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'honors'
-            ? 'border-amber-600 text-amber-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Award className="w-4 h-4 text-amber-600" />
-        <span>ویترین افتخارات و انتصابات</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('unified')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'unified'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Sparkles className="w-4 h-4 text-emerald-700" />
-        <span>ویترین جامع (همه ویترین‌ها)</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('rulings')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'rulings'
-            ? 'border-amber-700 text-amber-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Scale className="w-4 h-4 text-amber-700" />
-        <span>ویترین تالار آراء قضایی</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('research')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'research'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Sparkles className="w-4 h-4 text-emerald-700" />
-        <span>ویترین راهبری پژوهش (ترغیبی)</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('courses')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'courses'
-            ? 'border-cyan-700 text-cyan-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <GraduationCap className="w-4 h-4 text-cyan-700" />
-        <span>ویترین دوره‌ها و کارگاه‌ها</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('counseling')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'counseling'
-            ? 'border-rose-700 text-rose-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <HeartHandshake className="w-4 h-4 text-rose-700" />
-        <span>ویترین خدمات مشاوره نخبگان</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('welfare')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'welfare'
-            ? 'border-teal-700 text-teal-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Gift className="w-4 h-4 text-teal-700" />
-        <span>ویترین رفاهیات و اقامتگاه‌ها</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('books')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'books'
-            ? 'border-purple-700 text-purple-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <BookOpen className="w-4 h-4 text-purple-700" />
-        <span>کتاب و محصولات چند رسانه‌ای</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('multimedia')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'multimedia'
-            ? 'border-blue-700 text-blue-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Video className="w-4 h-4 text-blue-700" />
-        <span>ویترین درس‌گفتارها و چندرسانه‌ای</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('hero')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'hero'
-            ? 'border-amber-700 text-amber-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Home className="w-4 h-4 text-amber-700" />
-        <span>بنر هیرو و خوش‌آمدگویی</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('fonts')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'fonts'
-            ? 'border-teal-700 text-teal-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Edit3 className="w-4 h-4 text-teal-700" />
-        <span>سایز فونت ویترین‌ها (تفکیکی)</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('cards')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'cards'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Sliders className="w-4 h-4 text-emerald-700" />
-        <span>چیدمان و اندازه کارت‌ها (Bento Grid)</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('modes')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'modes'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Layout className="w-4 h-4" />
-        <span>نوع نمایش و حالت گالری‌ها</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('styling')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'styling'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Palette className="w-4 h-4" />
-        <span>رنگ‌بندی بوم و عناوین</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('stats')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'stats'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Sliders className="w-4 h-4 text-amber-600" />
-        <span>آمار ۴‌گانه بنر دانش‌آموختگان</span>
-      </button>
-
-      <button
-        onClick={() => onSelectTab('showcase')}
-        className={`pb-3 px-3 text-xs font-bold transition-all border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-          activeTab === 'showcase'
-            ? 'border-emerald-700 text-emerald-900'
-            : 'border-transparent text-stone-500 hover:text-stone-900'
-        }`}
-      >
-        <Award className="w-4 h-4" />
-        <span>ویترین گزارش و آمار خدمات</span>
-      </button>
+      {/* Level 2: Compact Sub-Tabs for the Selected Category */}
+      <div className="px-4 sm:px-6 py-2.5 bg-white/80 border-t border-stone-200/70 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+        {currentGroupMeta.subTabs.map(st => {
+          const isSubActive = st.id === activeSubTab;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => onSelectTab(st.id)}
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 border ${
+                isSubActive
+                  ? 'bg-[#071E17] text-[#F3D078] border-[#071E17] shadow-xs'
+                  : 'bg-stone-100/80 text-stone-700 border-stone-200/80 hover:bg-stone-200/70'
+              }`}
+            >
+              {st.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };

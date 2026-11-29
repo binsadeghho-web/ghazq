@@ -444,6 +444,7 @@ export interface CrextioDashboardConfig {
   honorsShowcaseTitle?: string;
   honorsShowcaseSubtitle?: string;
   honorsAutoplaySeconds?: number;
+  honorsAutoMotion?: boolean;
   honorsItems?: HonorAppointmentItem[];
 
   // ویترین جامع یکپارچه (شامل ویترین‌های منتخب تم ۲)
@@ -479,7 +480,9 @@ export type MobileServiceShowcaseId =
   | 'rulings'
   | 'research'
   | 'welfare'
-  | 'products';
+  | 'products'
+  | 'cartable'
+  | 'synergy';
 
 export type MobileDetailedShowcaseId =
   | 'counseling_workshops'
@@ -490,6 +493,8 @@ export type MobileDetailedShowcaseId =
   | 'rulings_featured'
   | 'research_guidance'
   | 'products_featured'
+  | 'cartable_requests'
+  | 'synergy_wall'
   | 'welfare_emergency'
   | 'welfare_fund'
   | 'welfare_accommodation'
@@ -567,11 +572,17 @@ export interface Theme3QuickButtonConfig {
   visible?: boolean;
 }
 
+export type Theme3PaletteId = 'emerald_gold' | 'sapphire_pearl';
+export type Theme3PalettePolicy = 'admin_locked' | 'alumni_choice';
+export type Theme3BoxScale = 'compact' | 'normal' | 'expanded';
+
 export interface CrextioTheme3Config extends CrextioMobileConfig {
   showTopNavBar?: boolean;
   heroTitleOverride?: string;
   heroSchemeLabelOverride?: string;
   heroPortraitOverride?: string;
+  heroBoxScale?: Theme3BoxScale;
+  ledgerBoxScale?: Theme3BoxScale;
   heroQuickButtons?: Theme3QuickButtonConfig[];
   quickDockTitle?: string;
   showQuickDockMoreButton?: boolean;
@@ -582,8 +593,19 @@ export interface CrextioTheme3Config extends CrextioMobileConfig {
   showLedgerCounters?: boolean;
   showLedgerCalendar?: boolean;
   honorsCardsPerRow?: 2 | 3 | 4;
+  honorsAutoMotion?: boolean;
+  honorsMotionSpeedPxPerSec?: number;
   servicesCardsPerRow?: 2 | 3 | 4;
+  servicesAutoMotion?: boolean;
+  servicesMotionSpeedPxPerSec?: number;
   showActiveWorkshopsSpotlight?: boolean;
+  workshopSpotlightMode?: 'auto' | 'custom';
+  workshopSpotlightBadge?: string;
+  workshopSpotlightTitle?: string;
+  workshopSpotlightSubtitle?: string;
+  workshopSpotlightCtaLabel?: string;
+  theme3Palette?: Theme3PaletteId;
+  theme3PalettePolicy?: Theme3PalettePolicy;
   servicesListLabelOverrides?: Record<string, string>;
   theme3SectionOrder?: MobileSectionId[];
 }

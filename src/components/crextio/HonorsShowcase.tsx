@@ -73,9 +73,14 @@ export const HonorsShowcase: React.FC<HonorsShowcaseProps> = ({
       : FALLBACK_HONORS
   ).slice(0, 5);
 
+  const autoMotionEnabled = crextioConfig.honorsAutoMotion === true;
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPaused, setIsPaused] = useState(() => !autoMotionEnabled);
   const [imgErrorMap, setImgErrorMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setIsPaused(!autoMotionEnabled);
+  }, [autoMotionEnabled]);
 
   const safeIdx = currentIdx >= items.length ? 0 : currentIdx;
   const activeItem = items[safeIdx] || items[0];
@@ -129,7 +134,9 @@ export const HonorsShowcase: React.FC<HonorsShowcaseProps> = ({
   return (
     <section
       onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseLeave={() => {
+        if (autoMotionEnabled) setIsPaused(false);
+      }}
       className={`rounded-2xl sm:rounded-[26px] border overflow-hidden transition-colors ${
         darkSurface
           ? 'bg-[#0B231B] border-[#243B32] text-stone-100'
@@ -239,8 +246,12 @@ export const HonorsShowcase: React.FC<HonorsShowcaseProps> = ({
         </div>
       </div>
 
-      {/* Main Photographic Stage with Crossfade & Ken Burns Motion */}
+      {/* Main Photographic Stage with Crossfade & Architectural Gold Trim */}
       <div className={`relative w-full ${stageHeightClass} overflow-hidden bg-stone-950`}>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-3 z-10 rounded-2xl border border-[#F3D078]/25"
+        />
         <AnimatePresence mode="wait">
           <motion.div
             key={activeItem.id}

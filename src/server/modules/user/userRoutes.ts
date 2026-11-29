@@ -244,5 +244,58 @@ export function createUserRouter(): Router {
     }
   });
 
+  // User Theme 3 Palette Preference (Persisted in MySQL system_settings per userId, zero localStorage)
+  router.get('/me/theme-preference', async (req: Request, res: Response, next) => {
+    try {
+      const u = getCurrentUser(req);
+      const key = `user_theme_pref:${u.id}`;
+      const record = await adminSettingsRepo.getRecord<{ theme3Palette?: string }>(key);
+      const palette = record?.value?.theme3Palette === 'sapphire_pearl' ? 'sapphire_pearl' : 'emerald_gold';
+      res.json({
+        theme3Palette: palette,
+        hasCustomSelection: Boolean(record?.value?.theme3Palette),
+        version: record?.version || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/me/theme-preference', async (req: Request, res: Response, next) => {
+    try {
+      const u = getCurrentUser(req);
+      const requested = req.body?.theme3Palette;
+      if (requested !== 'emerald_gold' && requested !== 'sapphire_pearl') {
+        throw AppError.badRequest('پالت رنگ انتخابی معتبر نیست.');
+      }
+
+      const expectedVersion = extractExpectedVersion(req, false);
+      const key = `user_theme_pref:${u.id}`;
+      const existing = await adminSettingsRepo.getRecord<{ theme3Palette?: string }>(key);
+      const payload = { theme3Palette: requested, updatedAt: new Date().toISOString() };
+      let nextVersion = 1;
+      if (existing) {
+        if (expectedVersion === undefined) {
+          throw AppError.conflict(
+            'نسخه فعلی تنظیمات تم شما هم‌زمان تغییر کرده یا نامعتبر است؛ لطفاً صفحه را بررسی کنید.',
+            'CONCURRENT_MODIFICATION_CONFLICT'
+          );
+        }
+        const upd = await adminSettingsRepo.updateOptimistic(key, payload, Number(expectedVersion), u.fullName);
+        nextVersion = upd.newVersion;
+      } else {
+        await adminSettingsRepo.saveSetting(key, payload, 'Per-user Theme 3 palette preference', u.fullName);
+      }
+
+      res.json({
+        theme3Palette: requested,
+        hasCustomSelection: true,
+        version: nextVersion,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }

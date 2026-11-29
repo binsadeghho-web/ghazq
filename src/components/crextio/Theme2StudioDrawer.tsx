@@ -189,6 +189,8 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
 }) => {
   const { currentUser } = useApp();
   const [activeTab, setActiveTab] = useState<Theme2StudioTab>(initialTab);
+  const [heroSubTab, setHeroSubTab] = useState<'appearance' | 'quick_buttons' | 'texts'>('appearance');
+  const [bannersSubTab, setBannersSubTab] = useState<'widgets_bento' | 'showcases' | 'minimal_boxes'>('widgets_bento');
   const [deviceMode, setDeviceMode] = useState<'mobile' | 'desktop'>(defaultDeviceMode);
   const [savedToast, setSavedToast] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
@@ -322,24 +324,24 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
           />
 
           {/* Top Bar */}
-          <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-stone-950 text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#071E17] text-white border-b border-[#D4AF37]/25 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 text-[#F3D078] border border-[#D4AF37]/40 flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-black truncate">
-                  ویرایشگر کامل صفحه تم ۲ (استودیو زنده)
+                  استودیو زنده و مرتب‌شده تم ۲
                 </h2>
-                <p className="text-[11px] text-stone-400 truncate">
-                  تمامی تغییرات به‌صورت آنی در صفحه اعمال و ذخیره می‌شوند
+                <p className="text-[11px] text-emerald-100/75 truncate">
+                  ویرایش سریع و دسته‌بندی‌شده نسخه لپ‌تاپ و موبایل با ذخیره آنی در دیتابیس
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               {savedToast && (
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-[11px] font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>ذخیره شد</span>
                 </span>
@@ -351,16 +353,16 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     onClose();
                     onOpenAdvancedModal();
                   }}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 text-[11px] font-bold cursor-pointer"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 text-[#F3D078] border border-[#D4AF37]/35 text-[11px] font-bold cursor-pointer"
                 >
                   <Sliders className="w-3.5 h-3.5" />
-                  <span>تنظیمات تکمیلی ویترین‌ها و فونت</span>
+                  <span>پنل جامع ۵بخشی</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onClose}
-                className="w-10 h-10 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-200 flex items-center justify-center cursor-pointer"
+                className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -368,15 +370,15 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
           </div>
 
           {/* Device Target Switcher (Auto-selects Mobile on mobile viewport, Desktop on laptop) */}
-          <div className="px-4 sm:px-6 py-2.5 bg-stone-900 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="inline-flex p-1 rounded-xl bg-stone-800 border border-stone-700">
+          <div className="px-4 sm:px-6 py-2.5 bg-[#0C2920] border-b border-emerald-950 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="inline-flex p-1 rounded-xl bg-[#071E17] border border-white/10">
               <button
                 type="button"
                 onClick={() => setDeviceMode('mobile')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
                   deviceMode === 'mobile'
                     ? 'bg-gradient-to-l from-[#D4AF37] to-[#F3D078] text-[#071E17] shadow-xs'
-                    : 'text-stone-300 hover:text-white'
+                    : 'text-emerald-100/80 hover:text-white'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -387,15 +389,15 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                 onClick={() => setDeviceMode('desktop')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
                   deviceMode === 'desktop'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-stone-300 hover:text-white'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-emerald-100/80 hover:text-white'
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" />
                 <span>نسخه لپ‌تاپ و دسکتاپ</span>
               </button>
             </div>
-            <span className="text-[11px] font-bold text-stone-400">
+            <span className="text-[11px] font-bold text-emerald-100/75">
               {deviceMode === 'mobile'
                 ? 'ویرایش اختصاصی صفحه اول موبایل'
                 : 'ویرایش چیدمان و متون نسخه لپ‌تاپ'}
@@ -404,13 +406,13 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
 
           {/* Desktop Tabs */}
           {deviceMode === 'desktop' && (
-            <div className="px-6 pt-3 bg-stone-50 border-b border-stone-200 flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
+            <div className="px-4 sm:px-6 py-2.5 bg-[#F7F6F0] border-b border-stone-200 flex items-center gap-1.5 overflow-x-auto scrollbar-none shrink-0">
               {[
-                { id: 'hero_quick', label: 'بنر خوش‌آمد، برند و دسترسی سریع', icon: Palette },
-                { id: 'navigation', label: 'ناوبری عمودی، افقی و منو خدمات', icon: Menu },
-                { id: 'all_banners', label: 'ویرایش ۱۰۰٪ متون و بنرها', icon: Type },
-                { id: 'layout_boxes', label: 'چیدمان، جابه‌جایی ویجت‌ها و تقویم', icon: LayoutGrid },
+                { id: 'hero_quick', label: 'هدر، خوش‌آمد و دسترسی سریع', icon: Palette },
+                { id: 'layout_boxes', label: 'چیدمان، سایز و تصاویر', icon: LayoutGrid },
+                { id: 'navigation', label: 'ناوبری و منوها', icon: Menu },
                 { id: 'honors_unified', label: 'افتخارات و ویترین جامع', icon: Award },
+                { id: 'all_banners', label: 'متون بخش‌ها و ویترین‌ها', icon: Type },
               ].map(tab => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -419,10 +421,10 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id as Theme2StudioTab)}
-                    className={`pb-3 px-3 text-xs font-bold border-b-2 whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-xl text-[11px] font-extrabold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer border shrink-0 ${
                       active
-                        ? 'border-emerald-800 text-emerald-950 font-black'
-                        : 'border-transparent text-stone-500 hover:text-stone-900'
+                        ? 'bg-[#071E17] text-[#F3D078] border-[#071E17] shadow-xs'
+                        : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -441,8 +443,30 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
 
             {/* TAB 1: HERO, QUICK ACCESS / STATS MODE & BRAND */}
             {deviceMode === 'desktop' && activeTab === 'hero_quick' && (
-              <div className="space-y-6">
+              <div className="space-y-5">
+                <div className="inline-flex p-1 rounded-xl bg-stone-100 border border-stone-200 gap-1 flex-wrap">
+                  {[
+                    { id: 'appearance', label: '۱. پالت رنگ و ابعاد بنر' },
+                    { id: 'quick_buttons', label: '۲. دکمه‌های دسترسی سریع و آمار' },
+                    { id: 'texts', label: '۳. متون برند، خوش‌آمد و پرتره' },
+                  ].map(sub => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setHeroSubTab(sub.id as any)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                        heroSubTab === sub.id
+                          ? 'bg-[#071E17] text-[#F3D078] shadow-xs'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* Canvas Theme & Hero Scale */}
+                {heroSubTab === 'appearance' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-2xl border border-stone-200 bg-stone-50/70 space-y-2.5">
                     <h3 className="text-xs font-black text-stone-900">پالت پس‌زمینه بوم تم ۲</h3>
@@ -535,8 +559,11 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Stats vs Quick Actions Slot Mode Selector */}
+                {heroSubTab === 'quick_buttons' && (
+                <div className="space-y-5">
                 <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3">
                   <div>
                     <h3 className="text-xs sm:text-sm font-black text-emerald-950">
@@ -699,8 +726,11 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     ))}
                   </div>
                 </div>
+                </div>
+                )}
 
                 {/* Top Header, Portrait Card & Hero Copy */}
+                {heroSubTab === 'texts' && (
                 <div className="p-4 rounded-2xl border border-stone-200 space-y-3">
                   <h3 className="text-xs font-black text-stone-900">
                     متون نوار بالایی تم ۲، برند سامانه، کارت پرتره و بنر خوش‌آمدگویی
@@ -856,6 +886,7 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             )}
 
@@ -870,8 +901,30 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
 
             {/* TAB 2: ALL BANNERS, WIDGETS, BENTO & SHOWCASE TEXTS */}
             {deviceMode === 'desktop' && activeTab === 'all_banners' && (
-              <div className="space-y-6">
+              <div className="space-y-5">
+                <div className="inline-flex p-1 rounded-xl bg-stone-100 border border-stone-200 gap-1 flex-wrap">
+                  {[
+                    { id: 'widgets_bento', label: '۱. ویجت وضعیت، تقویم و شبکه Bento' },
+                    { id: 'showcases', label: '۲. متون ویترین‌های تخصصی' },
+                    { id: 'minimal_boxes', label: '۳. متون باکس‌های حالت ساده' },
+                  ].map(sub => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setBannersSubTab(sub.id as any)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                        bannersSubTab === sub.id
+                          ? 'bg-[#071E17] text-[#F3D078] shadow-xs'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* Status Widget, Calendar & Bento Headers */}
+                {bannersSubTab === 'widgets_bento' && (
                 <div className="p-4 rounded-2xl border border-stone-200 space-y-3">
                   <h3 className="text-xs font-black text-stone-900">
                     ویرایش تیترهای ویجت وضعیت، تقویم رویدادها و شبکه جامع خدمات (Bento)
@@ -952,8 +1005,10 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* All Classic Showcases Texts */}
+                {bannersSubTab === 'showcases' && (
                 <div className="p-4 rounded-2xl border border-stone-200 space-y-4">
                   <h3 className="text-xs font-black text-stone-900">
                     متون، بنرها و دکمه‌های تمامی ویترین‌های کلاسیک
@@ -1164,8 +1219,10 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Minimal Mode Box Copy Overrides */}
+                {bannersSubTab === 'minimal_boxes' && (
                 <div className="p-4 rounded-2xl border border-stone-200 space-y-3">
                   <div>
                     <h3 className="text-xs font-black text-stone-900">
@@ -1217,6 +1274,7 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                     })}
                   </div>
                 </div>
+                )}
               </div>
             )}
 
@@ -1473,6 +1531,32 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Sticky Footer */}
+          <div className="px-4 sm:px-6 py-3 bg-[#F7F6F0] border-t border-stone-200 flex items-center justify-between gap-2 shrink-0">
+            {onOpenAdvancedModal ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAdvancedModal();
+                }}
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Sliders className="w-3.5 h-3.5 text-emerald-800" />
+                <span>باز کردن تنظیمات تکمیلی ۵بخشی</span>
+              </button>
+            ) : (
+              <span className="text-[11px] font-bold text-stone-500">ذخیره خودکار در پایگاه داده</span>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2 rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] text-xs font-black cursor-pointer"
+            >
+              بستن استودیو
+            </button>
           </div>
         </motion.aside>
       </div>

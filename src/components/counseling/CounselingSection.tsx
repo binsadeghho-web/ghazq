@@ -34,6 +34,7 @@ import { CounselingDynamicWizardModal } from './CounselingDynamicWizardModal';
 import { GeneralCounselingTariffsTab } from './GeneralCounselingTariffsTab';
 import { PsychologicalTestsTab } from './PsychologicalTestsTab';
 import { CounselingCalendarAndDossierSuite } from './CounselingCalendarAndDossierSuite';
+import { CounselingShowcaseWorkshopsSyncStrip } from './CounselingShowcaseWorkshopsSyncStrip';
 import { ModuleFallback } from '../common/ModuleFallback';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { useRbacPolicies, canManageAllInSection, isReadOnlyObserverRole } from '../../utils/rbacPolicy';
@@ -131,16 +132,16 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
     [generalShowcase?.announcements]
   );
 
-  const activeWorkshopsCount = useMemo(
-    () =>
-      courses.filter(c => {
-        if ((c.courseScope || 'specialized') !== 'counseling_workshop') return false;
-        if (c.isDeleted) return false;
-        if (currentUser?.role === 'customer' && c.visibleToCustomer === false) return false;
-        return c.status === 'enrolling' || c.status === 'ongoing';
-      }).length,
-    [courses, currentUser?.role]
-  );
+  const activeWorkshopsCount = useMemo(() => {
+    const showcaseWorkshopsCount = (generalShowcase?.workshops || []).filter(w => w.isActive !== false).length;
+    const courseWorkshopsCount = courses.filter(c => {
+      if ((c.courseScope || 'specialized') !== 'counseling_workshop') return false;
+      if (c.isDeleted) return false;
+      if (currentUser?.role === 'customer' && c.visibleToCustomer === false) return false;
+      return c.status === 'enrolling' || c.status === 'ongoing';
+    }).length;
+    return showcaseWorkshopsCount + courseWorkshopsCount;
+  }, [generalShowcase?.workshops, courses, currentUser?.role]);
 
   // Strict 100% Separation: Only general counseling fields, consultants, and requests
   const generalFields = useMemo(
@@ -173,6 +174,7 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
     return (
       <AdminCounselingGeneralSuite
         initialTab={adminStartTab}
+        initialWorkspace={activePillar}
         onSwitchToStudentPreview={() => setPreviewStudentMode(true)}
       />
     );
@@ -487,11 +489,14 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
         </motion.button>
       </div>
 
-      {/* PILLAR 2: WORKSHOPS ENGINE (Full Courses Engine in 'counseling_workshop' Scope) */}
+      {/* PILLAR 2: WORKSHOPS ENGINE (Synced Dashboard Showcase Workshops + Counseling Courses Engine) */}
       {activePillar === 'workshops' && (
-        <Suspense fallback={<ModuleFallback />}>
-          <CoursesSection mode="counseling_workshop" />
-        </Suspense>
+        <div className="space-y-5">
+          <CounselingShowcaseWorkshopsSyncStrip />
+          <Suspense fallback={<ModuleFallback />}>
+            <CoursesSection mode="counseling_workshop" />
+          </Suspense>
+        </div>
       )}
 
       {/* PILLAR 1: COUNSELING APPOINTMENT BOOKING */}

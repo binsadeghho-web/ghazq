@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import { resolveTheme3Config } from '../../context/ThemeContext';
+import { resolveTheme3Config, useTheme } from '../../context/ThemeContext';
+import { getTheme3Palette, Theme3PaletteTokens } from './theme3Palettes';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { calculateProfileCompletion } from '../../utils/profileCompletion';
@@ -58,6 +59,7 @@ interface Theme3DesktopDashboardProps {
   isAlumniPreview: boolean;
   onToggleAlumniPreview: () => void;
   openStudioSignal?: { nonce: number; tab?: Theme3StudioTab } | null;
+  palette?: Theme3PaletteTokens;
 }
 
 const FALLBACK_HONORS: HonorAppointmentItem[] = [
@@ -105,6 +107,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
   isAlumniPreview,
   onToggleAlumniPreview,
   openStudioSignal,
+  palette: incomingPalette,
 }) => {
   const {
     currentUser,
@@ -184,9 +187,20 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     };
   }, []);
 
+  const { userTheme3Palette } = useTheme();
   const t3 = useMemo(
     () => resolveTheme3Config(crextioConfig.theme3Config),
     [crextioConfig.theme3Config]
+  );
+  const palette = useMemo(
+    () =>
+      incomingPalette ||
+      getTheme3Palette(
+        t3.theme3PalettePolicy === 'alumni_choice' && userTheme3Palette
+          ? userTheme3Palette
+          : t3.theme3Palette
+      ),
+    [incomingPalette, t3.theme3PalettePolicy, t3.theme3Palette, userTheme3Palette]
   );
 
   const completionPct = calculateProfileCompletion(currentUser).percentage;
@@ -410,7 +424,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
       ): boolean => {
         const modCfg = welfareMods?.[modKey];
         if (modCfg && modCfg.enabled === false) return false;
-        return t3.detailedShowcaseEnabled?.[detailedId] === true;
+        return t3.detailedShowcaseEnabled?.[detailedId] !== false;
       };
 
       const detailedMap: Record<MobileDetailedShowcaseId, Theme3VisualSlide | null> = {
@@ -645,6 +659,40 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
                 onPress: () => navigateDeep('Products'),
               }
             : null,
+        cartable_requests:
+          t3.detailedShowcaseEnabled?.cartable_requests !== false
+            ? {
+                id: 'detailed_cartable_requests',
+                kicker: `دبیرخانه و پیگیری · ${toPersianNumbers(myCartableActive)} پرونده در جریان`,
+                title: 'کارتابل درخواست‌ها و مکاتبات اداری',
+                subtitle:
+                  cartableRequests[0]?.title ||
+                  'ثبت درخواست رسمی، ارسال به کمیسیون‌های تخصصی و دریافت کد رهگیری',
+                metaText: `${toPersianNumbers(cartableRequests.length)} مکاتبه ثبت‌شده`,
+                ctaLabel: 'ورود به کارتابل',
+                imageUrl: resolveShowcaseImageUrl('cartable_showcase', crextioConfig.showcaseImageOverrides),
+                accentGradient: 'from-[#071E17] via-[#0F3528] to-[#174636]',
+                icon: Inbox,
+                onPress: () => navigateDeep('People'),
+              }
+            : null,
+        synergy_wall:
+          t3.detailedShowcaseEnabled?.synergy_wall !== false
+            ? {
+                id: 'detailed_synergy_wall',
+                kicker: `شبکه نخبگان · ${toPersianNumbers(synergyPosts.length)} ایده و گفتگو`,
+                title: 'تالار و دیوار هم‌افزایی و همکاری علمی',
+                subtitle:
+                  synergyPosts[0]?.title ||
+                  'همفکری قضایی، مشارکت در طرح‌های پژوهشی و تبادل تجربیات اجرایی',
+                metaText: 'پیشنهاد و هم‌فکری آزاد اعضا',
+                ctaLabel: 'ورود به هم‌افزایی',
+                imageUrl: resolveShowcaseImageUrl('synergy_showcase', crextioConfig.showcaseImageOverrides),
+                accentGradient: 'from-[#181B38] via-[#242B52] to-[#0D251E]',
+                icon: Users2,
+                onPress: () => navigateDeep('Synergy'),
+              }
+            : null,
       };
 
       t3.detailedShowcaseOrder.forEach(dId => {
@@ -751,6 +799,34 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
           icon: BookMarked,
           onPress: () => navigateDeep('Products'),
         },
+        cartable: {
+          id: 'cartable_deck',
+          kicker: `مکاتبات و پیگیری اداری · ${toPersianNumbers(myCartableActive)} پرونده فعال`,
+          title: 'کارتابل درخواست‌ها و مکاتبات رسمی',
+          subtitle:
+            cartableRequests[0]?.title ||
+            'ارسال مستقیم درخواست به دبیرخانه و کمیسیون‌ها و رهگیری آنی وضعیت',
+          metaText: `${toPersianNumbers(cartableRequests.length)} مکاتبه ثبت‌شده`,
+          ctaLabel: 'ورود به کارتابل',
+          imageUrl: resolveShowcaseImageUrl('cartable_showcase', crextioConfig.showcaseImageOverrides),
+          accentGradient: 'from-[#071E17] via-[#0F3528] to-[#174636]',
+          icon: Inbox,
+          onPress: () => navigateDeep('People'),
+        },
+        synergy: {
+          id: 'synergy_deck',
+          kicker: `شبکه همفکری نخبگان · ${toPersianNumbers(synergyPosts.length)} ایده`,
+          title: 'تالار و دیوار هم‌افزایی و همکاری علمی',
+          subtitle:
+            synergyPosts[0]?.title ||
+            'طرح ایده‌های علمی، پیشنهاد نشست‌ها و همکاری میان دانش‌آموختگان',
+          metaText: 'گفت‌وگو و هم‌افزایی اعضا',
+          ctaLabel: 'مشاهده تالار',
+          imageUrl: resolveShowcaseImageUrl('synergy_showcase', crextioConfig.showcaseImageOverrides),
+          accentGradient: 'from-[#181B38] via-[#242B52] to-[#0D251E]',
+          icon: Users2,
+          onPress: () => navigateDeep('Synergy'),
+        },
       };
 
       t3.showcaseOrder.forEach(scId => {
@@ -803,6 +879,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     recreationPrograms,
     products.length,
     featuredProducts,
+    cartableRequests,
+    myCartableActive,
+    synergyPosts,
   ]);
 
   const feedTabs = useMemo<Theme3FeedTabItem[]>(() => {
@@ -989,6 +1068,9 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
       showHeroPortrait={t3.showHeroPortrait}
       showWelcomeQuickButtons={t3.showWelcomeQuickButtons}
       showHeroStats={t3.showHeroStats}
+      heroBoxScale={t3.heroBoxScale}
+      ledgerBoxScale={t3.ledgerBoxScale}
+      palette={palette}
       heroPortraitSrc={heroPortraitSrc || ''}
       welcomeTitle={welcomeTitle}
       heroSchemeLabel={
@@ -1015,11 +1097,15 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
         setStudioInitialTab(tab);
         setIsStudioOpen(true);
       }}
-      onOpenCustomizer={() => setIsCustomizerOpen(true)}
+      onOpenHonorsEditor={() => {
+        setStudioInitialTab('honors');
+        setIsStudioOpen(true);
+      }}
       onToggleAlumniPreview={onToggleAlumniPreview}
     />
   ), [
     t3,
+    palette,
     crextioConfig.heroSchemeLabel,
     heroPortraitSrc,
     welcomeTitle,
@@ -1065,6 +1151,10 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               fallbackImageUrl={DEFAULT_SHOWCASE_IMAGES.honors_showcase}
               cardsPerPageDesktop={t3.honorsCardsPerRow}
               goldBorderAccent={true}
+              variant="honors"
+              autoMotion={t3.honorsAutoMotion}
+              motionSpeedPxPerSec={t3.honorsMotionSpeedPxPerSec}
+              palette={palette}
             />
           );
         }
@@ -1078,6 +1168,10 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               slides={serviceDeckSlides}
               fallbackImageUrl={DEFAULT_SHOWCASE_IMAGES.unified_showcase || DEFAULT_SHOWCASE_IMAGES.course_showcase || ''}
               cardsPerPageDesktop={t3.servicesCardsPerRow}
+              variant="services"
+              autoMotion={t3.servicesAutoMotion}
+              motionSpeedPxPerSec={t3.servicesMotionSpeedPxPerSec}
+              palette={palette}
             />
           );
         }
@@ -1092,6 +1186,12 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
               onSelectTab={setActiveFeedTab}
               showServicesListHeaderBox={t3.showServicesListHeaderBox}
               showActiveWorkshopsSpotlight={t3.showActiveWorkshopsSpotlight}
+              workshopSpotlightMode={t3.workshopSpotlightMode}
+              workshopSpotlightBadge={t3.workshopSpotlightBadge}
+              workshopSpotlightTitle={t3.workshopSpotlightTitle}
+              workshopSpotlightSubtitle={t3.workshopSpotlightSubtitle}
+              workshopSpotlightCtaLabel={t3.workshopSpotlightCtaLabel}
+              palette={palette}
               combinedWorkshopsCount={combinedWorkshopsCount}
               activeWorkshops={activeWorkshops}
               activeWorkshopCourses={activeWorkshopCourses}

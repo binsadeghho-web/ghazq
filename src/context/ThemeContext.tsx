@@ -32,6 +32,8 @@ export const CANONICAL_MOBILE_SHOWCASE_ORDER: MobileServiceShowcaseId[] = [
   'research',
   'welfare',
   'products',
+  'cartable',
+  'synergy',
 ];
 
 export const CANONICAL_MOBILE_DETAILED_SHOWCASE_ORDER: MobileDetailedShowcaseId[] = [
@@ -42,13 +44,15 @@ export const CANONICAL_MOBILE_DETAILED_SHOWCASE_ORDER: MobileDetailedShowcaseId[
   'courses_active',
   'rulings_featured',
   'research_guidance',
+  'products_featured',
+  'cartable_requests',
+  'synergy_wall',
   'welfare_emergency',
   'welfare_fund',
   'welfare_accommodation',
   'welfare_consumables',
   'welfare_installments',
   'welfare_recreation',
-  'products_featured',
 ];
 
 export const CANONICAL_MOBILE_SERVICES_LIST_ORDER: MobileServiceListTabId[] = [
@@ -242,6 +246,14 @@ export function resolveTheme3Config(
     heroTitleOverride: merged.heroTitleOverride || '',
     heroSchemeLabelOverride: merged.heroSchemeLabelOverride || '',
     heroPortraitOverride: merged.heroPortraitOverride || '',
+    heroBoxScale:
+      merged.heroBoxScale === 'compact' || merged.heroBoxScale === 'expanded'
+        ? merged.heroBoxScale
+        : 'normal',
+    ledgerBoxScale:
+      merged.ledgerBoxScale === 'compact' || merged.ledgerBoxScale === 'expanded'
+        ? merged.ledgerBoxScale
+        : 'normal',
     heroQuickButtons: Array.isArray(quickButtons) ? quickButtons : [],
     showQuickDock: merged.showQuickDock !== false,
     quickDockTitle: merged.quickDockTitle || 'درگاه‌های دسترسی سریع',
@@ -257,9 +269,19 @@ export function resolveTheme3Config(
     separateHonorsShowcase: merged.separateHonorsShowcase !== false,
     honorsShowcaseTitle: merged.honorsShowcaseTitle || 'ویترین انتصاب و افتخارات',
     honorsCardsPerRow: merged.honorsCardsPerRow === 2 || merged.honorsCardsPerRow === 4 ? merged.honorsCardsPerRow : 3,
+    honorsAutoMotion: merged.honorsAutoMotion === true,
+    honorsMotionSpeedPxPerSec:
+      typeof merged.honorsMotionSpeedPxPerSec === 'number' && merged.honorsMotionSpeedPxPerSec >= 8
+        ? Math.min(90, merged.honorsMotionSpeedPxPerSec)
+        : 22,
     showServicesShowcase: merged.showServicesShowcase !== false,
     servicesShowcaseTitle: merged.servicesShowcaseTitle || 'ویترین خدمات',
     servicesCardsPerRow: merged.servicesCardsPerRow === 2 || merged.servicesCardsPerRow === 3 ? merged.servicesCardsPerRow : 4,
+    servicesAutoMotion: merged.servicesAutoMotion !== false,
+    servicesMotionSpeedPxPerSec:
+      typeof merged.servicesMotionSpeedPxPerSec === 'number' && merged.servicesMotionSpeedPxPerSec >= 8
+        ? Math.min(90, merged.servicesMotionSpeedPxPerSec)
+        : 28,
     showcaseMode: merged.showcaseMode === 'detailed' ? 'detailed' : 'simple',
     showcaseOrder: reconcileMobileOrder(merged.showcaseOrder, CANONICAL_MOBILE_SHOWCASE_ORDER),
     hiddenShowcases: merged.hiddenShowcases || {},
@@ -275,6 +297,13 @@ export function resolveTheme3Config(
     showServicesListHeaderBox: merged.showServicesListHeaderBox !== false,
     servicesListTitle: merged.servicesListTitle || 'فهرست خدمات',
     showActiveWorkshopsSpotlight: merged.showActiveWorkshopsSpotlight !== false,
+    workshopSpotlightMode: merged.workshopSpotlightMode === 'custom' ? 'custom' : 'auto',
+    workshopSpotlightBadge: merged.workshopSpotlightBadge || 'کارگاه در حال برگزاری',
+    workshopSpotlightTitle: merged.workshopSpotlightTitle || '',
+    workshopSpotlightSubtitle: merged.workshopSpotlightSubtitle || '',
+    workshopSpotlightCtaLabel: merged.workshopSpotlightCtaLabel || 'مشاهده و ثبت‌نام کارگاه‌ها',
+    theme3Palette: merged.theme3Palette === 'sapphire_pearl' ? 'sapphire_pearl' : 'emerald_gold',
+    theme3PalettePolicy: merged.theme3PalettePolicy === 'alumni_choice' ? 'alumni_choice' : 'admin_locked',
     servicesListOrder: reconcileMobileOrder(merged.servicesListOrder, CANONICAL_MOBILE_SERVICES_LIST_ORDER),
     hiddenServicesListItems: merged.hiddenServicesListItems || {},
     servicesListLabelOverrides: merged.servicesListLabelOverrides || {},
@@ -346,6 +375,8 @@ export interface ThemeContextType {
   mizanConfig: MizanDashboardConfig;
   updateMizanConfig: (updates: Partial<MizanDashboardConfig>) => void;
   resetMizanConfig: () => void;
+  userTheme3Palette: 'emerald_gold' | 'sapphire_pearl' | null;
+  setUserTheme3Palette: (palette: 'emerald_gold' | 'sapphire_pearl') => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -612,6 +643,54 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [designTheme, setDesignThemeState] = useState<DesignThemeType>('crextio');
   const [isAlumniPreview, setIsAlumniPreview] = useState<boolean>(false);
+  const [userTheme3Palette, setUserTheme3PaletteState] = useState<'emerald_gold' | 'sapphire_pearl' | null>(null);
+  const userThemePrefVersionRef = React.useRef<number | undefined>(undefined);
+
+  const loadUserThemePreference = useCallback(async () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('feqh_access_token') : null;
+    if (!token) {
+      setUserTheme3PaletteState(null);
+      userThemePrefVersionRef.current = undefined;
+      return;
+    }
+    try {
+      const pref = await api.getMyThemePreference();
+      userThemePrefVersionRef.current = typeof pref?.version === 'number' ? pref.version : undefined;
+      if (pref?.hasCustomSelection && (pref.theme3Palette === 'emerald_gold' || pref.theme3Palette === 'sapphire_pearl')) {
+        setUserTheme3PaletteState(pref.theme3Palette);
+      } else {
+        setUserTheme3PaletteState(null);
+      }
+    } catch {
+      // Ignore if unauthenticated
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUserThemePreference();
+    window.addEventListener('app:auth_changed', loadUserThemePreference);
+    return () => window.removeEventListener('app:auth_changed', loadUserThemePreference);
+  }, [loadUserThemePreference]);
+
+  const setUserTheme3Palette = useCallback(async (palette: 'emerald_gold' | 'sapphire_pearl') => {
+    const prevPalette = userTheme3Palette;
+    setUserTheme3PaletteState(palette);
+    try {
+      const res = await api.updateMyThemePreference(palette, userThemePrefVersionRef.current);
+      if (typeof res?.version === 'number') {
+        userThemePrefVersionRef.current = res.version;
+      }
+    } catch (err: any) {
+      setUserTheme3PaletteState(prevPalette);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('app:toast', {
+            detail: { message: err?.message || 'خطا در ذخیره پالت انتخابی', type: 'error' },
+          })
+        );
+      }
+    }
+  }, [userTheme3Palette]);
 
   const toggleAlumniPreview = useCallback(() => {
     setIsAlumniPreview(prev => !prev);
@@ -651,6 +730,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     mizanConfig,
     updateMizanConfig,
     resetMizanConfig,
+    userTheme3Palette,
+    setUserTheme3Palette,
   }), [
     theme,
     toggleTheme,
@@ -665,6 +746,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     mizanConfig,
     updateMizanConfig,
     resetMizanConfig,
+    userTheme3Palette,
+    setUserTheme3Palette,
   ]);
 
   return (

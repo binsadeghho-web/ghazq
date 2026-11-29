@@ -49,6 +49,7 @@ import type {
   WelfareModuleKey,
   User,
 } from '../../types';
+import { getTheme3Palette, Theme3PaletteTokens } from './theme3Palettes';
 
 export interface Theme3FeedTabItem {
   id: MobileServiceListTabId;
@@ -63,6 +64,12 @@ interface Theme3ServicesWorkbenchProps {
   onSelectTab: (tab: MobileServiceListTabId) => void;
   showServicesListHeaderBox?: boolean;
   showActiveWorkshopsSpotlight?: boolean;
+  workshopSpotlightMode?: 'auto' | 'custom';
+  workshopSpotlightBadge?: string;
+  workshopSpotlightTitle?: string;
+  workshopSpotlightSubtitle?: string;
+  workshopSpotlightCtaLabel?: string;
+  palette?: Theme3PaletteTokens;
   combinedWorkshopsCount: number;
   activeWorkshops: any[];
   activeWorkshopCourses: Course[];
@@ -99,6 +106,12 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
   onSelectTab,
   showServicesListHeaderBox = true,
   showActiveWorkshopsSpotlight = true,
+  workshopSpotlightMode = 'auto',
+  workshopSpotlightBadge,
+  workshopSpotlightTitle,
+  workshopSpotlightSubtitle,
+  workshopSpotlightCtaLabel,
+  palette: incomingPalette,
   combinedWorkshopsCount,
   activeWorkshops,
   activeWorkshopCourses,
@@ -128,11 +141,27 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
   onBookGeneralCounseling,
 }) => {
   const tabsScrollRef = useRef<HTMLDivElement>(null);
+  const palette = incomingPalette || getTheme3Palette('emerald_gold');
 
   if (feedTabs.length === 0) return null;
 
-  const showSpotlight = showActiveWorkshopsSpotlight && combinedWorkshopsCount > 0;
+  const isCustomSpotlight = workshopSpotlightMode === 'custom';
+  const showSpotlight =
+    showActiveWorkshopsSpotlight && (combinedWorkshopsCount > 0 || isCustomSpotlight);
   const showTopRow = showServicesListHeaderBox || showSpotlight;
+
+  const spotlightBadgeText = isCustomSpotlight && workshopSpotlightBadge?.trim()
+    ? workshopSpotlightBadge.trim()
+    : 'کارگاه در حال برگزاری';
+  const spotlightTitleText = isCustomSpotlight && workshopSpotlightTitle?.trim()
+    ? workshopSpotlightTitle.trim()
+    : activeWorkshops[0]?.title || activeWorkshopCourses[0]?.title || 'کارگاه‌های تخصصی مرکز';
+  const spotlightSubText = isCustomSpotlight && workshopSpotlightSubtitle?.trim()
+    ? workshopSpotlightSubtitle.trim()
+    : `${toPersianNumbers(combinedWorkshopsCount)} کارگاه فعال`;
+  const spotlightCtaText = isCustomSpotlight && workshopSpotlightCtaLabel?.trim()
+    ? workshopSpotlightCtaLabel.trim()
+    : 'ثبت‌نام';
 
   const scrollTabsBy = (deltaX: number) => {
     tabsScrollRef.current?.scrollBy({ left: deltaX, behavior: 'smooth' });
@@ -157,23 +186,39 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {showServicesListHeaderBox && (
             <div
+              style={{
+                background: palette.heroGradient,
+                borderColor: palette.heroBorder,
+              }}
               className={`${
                 showSpotlight ? 'lg:col-span-7' : 'lg:col-span-12'
-              } relative overflow-hidden rounded-[22px] bg-gradient-to-l from-[#071E17] via-[#0C3025] to-[#134434] text-white px-5 py-4 border border-[#F3D078]/30 flex items-center justify-between gap-3 shadow-sm`}
+              } relative overflow-hidden rounded-[22px] text-white px-5 py-4 border flex items-center justify-between gap-3 shadow-sm`}
             >
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 luxury-lattice-bg opacity-45" />
               <div className="relative z-10 flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F3D078] to-[#D6A53D] text-[#071E17] flex items-center justify-center shrink-0 shadow-xs">
+                <span
+                  style={{
+                    background: palette.heroCtaBg,
+                    color: palette.heroCtaText,
+                  }}
+                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs"
+                >
                   <LayoutGrid className="w-5 h-5 stroke-[2.2]" />
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-[15px] font-black text-white truncate">{title}</h2>
-                  <p className="text-[11px] text-emerald-100/80 truncate mt-0.5">
+                  <p className="text-[11px] text-white/75 truncate mt-0.5">
                     انتخاب بخش جهت مشاهده امکانات زنده و ورود سریع
                   </p>
                 </div>
               </div>
-              <span className="relative z-10 px-3 py-1 rounded-xl bg-white/10 border border-[#F3D078]/30 text-xs font-black text-[#F3D078] tabular-nums shrink-0">
+              <span
+                style={{
+                  color: palette.heroAccentText,
+                  borderColor: palette.heroBorder,
+                }}
+                className="relative z-10 px-3 py-1 rounded-xl bg-white/10 border text-xs font-black tabular-nums shrink-0"
+              >
                 {toPersianNumbers(feedTabs.length)} خدمت
               </span>
             </div>
@@ -185,35 +230,56 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.985 }}
               onClick={() => navigateDeep('CounselingGeneral', 'workshops')}
+              style={{
+                background: palette.heroGradient,
+                borderColor: palette.heroBorder,
+                boxShadow: palette.heroShadow,
+              }}
               className={`${
                 showServicesListHeaderBox ? 'lg:col-span-5' : 'lg:col-span-12'
-              } relative overflow-hidden rounded-[22px] bg-gradient-to-l from-[#071E17] via-[#0F3528] to-[#134232] text-white p-4 px-5 border border-[#F3D078]/35 shadow-[0_14px_30px_-16px_rgba(7,30,23,0.65)] text-right flex items-center justify-between gap-3 cursor-pointer`}
+              } relative overflow-hidden rounded-[22px] text-white p-4 px-5 border text-right flex items-center justify-between gap-3 cursor-pointer`}
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-[#F3D078]/15 to-transparent luxury-sheen"
+                className="pointer-events-none absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-white/15 to-transparent luxury-sheen"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/80 to-transparent"
+                style={{ background: palette.heroAccentLine }}
+                className="pointer-events-none absolute inset-x-8 top-0 h-px"
               />
               <div className="relative z-10 flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-2xl bg-[#F3D078]/15 border border-[#F3D078]/40 text-[#F3D078] flex items-center justify-center shrink-0">
+                <div
+                  style={{
+                    borderColor: palette.heroBorder,
+                    color: palette.heroAccentText,
+                  }}
+                  className="w-11 h-11 rounded-2xl bg-white/10 border flex items-center justify-center shrink-0"
+                >
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px] font-black text-[#F3D078]">
-                    <span>کارگاه در حال برگزاری</span>
+                  <div
+                    style={{ color: palette.heroAccentText }}
+                    className="flex items-center gap-1.5 text-[10px] font-black"
+                  >
+                    <span>{spotlightBadgeText}</span>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{toPersianNumbers(combinedWorkshopsCount)} کارگاه فعال</span>
+                    <span className="tabular-nums">{spotlightSubText}</span>
                   </div>
                   <p className="text-xs font-black text-white truncate mt-0.5">
-                    {activeWorkshops[0]?.title || activeWorkshopCourses[0]?.title || 'کارگاه‌های تخصصی مرکز'}
+                    {spotlightTitleText}
                   </p>
                 </div>
               </div>
-              <span className="relative z-10 px-3.5 py-2 rounded-xl bg-[#F3D078] text-[#071E17] text-[11px] font-black shrink-0 whitespace-nowrap flex items-center gap-1">
-                <span>ثبت‌نام</span>
+              <span
+                style={{
+                  background: palette.heroCtaBg,
+                  color: palette.heroCtaText,
+                }}
+                className="relative z-10 px-3.5 py-2 rounded-xl text-[11px] font-black shrink-0 whitespace-nowrap flex items-center gap-1"
+              >
+                <span>{spotlightCtaText}</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </span>
             </motion.button>
@@ -227,7 +293,12 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
           type="button"
           onClick={() => scrollTabsBy(240)}
           aria-label="اسکرول سربرگ‌ها به راست"
-          className="w-10 h-10 rounded-2xl bg-white hover:bg-[#F5F2E8] border border-[#DFD8C4] text-[#071E17] flex items-center justify-center shrink-0 shadow-2xs transition-colors cursor-pointer"
+          style={{
+            backgroundColor: palette.deckArrowBg,
+            borderColor: palette.deckArrowBorder,
+            color: palette.deckArrowText,
+          }}
+          className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs transition-colors cursor-pointer"
         >
           <ChevronRight className="w-[18px] h-[18px]" />
         </button>
@@ -249,34 +320,42 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.96 }}
                 onClick={() => onSelectTab(tab.id)}
+                style={!isSelected ? { borderColor: palette.cardBorder } : undefined}
                 className={`relative flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-2xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isSelected
                     ? 'text-white'
-                    : 'bg-white text-stone-700 border border-[#DFD8C4] hover:text-stone-950 shadow-2xs'
+                    : 'bg-white text-stone-700 border hover:text-stone-950 shadow-2xs'
                 }`}
               >
                 {isSelected && (
                   <motion.span
                     layoutId="theme3FeedTabPill"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-2xl bg-gradient-to-l from-[#071E17] via-[#0C3126] to-[#134434] shadow-md border border-[#F3D078]/35 overflow-hidden"
+                    style={{
+                      background: palette.heroGradient,
+                      borderColor: palette.heroBorder,
+                    }}
+                    className="absolute inset-0 rounded-2xl shadow-md border overflow-hidden"
                   >
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/85 to-transparent"
+                      style={{ background: palette.heroAccentLine }}
+                      className="pointer-events-none absolute inset-x-3 top-0 h-px"
                     />
                   </motion.span>
                 )}
                 <Icon
+                  style={isSelected ? { color: palette.primaryButtonText } : undefined}
                   className={`relative z-10 w-4 h-4 ${
-                    isSelected ? 'text-[#F3D078]' : tabAccentColor[tab.id] || 'text-emerald-700'
+                    isSelected ? '' : tabAccentColor[tab.id] || 'text-emerald-700'
                   }`}
                 />
                 <span className="relative z-10">{tab.label}</span>
                 {hasLiveWorkshop && (
                   <span
+                    style={isSelected ? { color: palette.heroAccentText } : undefined}
                     className={`relative z-10 text-[10px] font-black tabular-nums ${
-                      isSelected ? 'text-[#F3D078]' : 'text-emerald-700'
+                      isSelected ? '' : 'text-emerald-700'
                     }`}
                   >
                     · {toPersianNumbers(combinedWorkshopsCount)} کارگاه
@@ -291,7 +370,12 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
           type="button"
           onClick={() => scrollTabsBy(-240)}
           aria-label="اسکرول سربرگ‌ها به چپ"
-          className="w-10 h-10 rounded-2xl bg-white hover:bg-[#F5F2E8] border border-[#DFD8C4] text-[#071E17] flex items-center justify-center shrink-0 shadow-2xs transition-colors cursor-pointer"
+          style={{
+            backgroundColor: palette.deckArrowBg,
+            borderColor: palette.deckArrowBorder,
+            color: palette.deckArrowText,
+          }}
+          className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-[18px] h-[18px]" />
         </button>
@@ -305,11 +389,17 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.99 }}
           transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-          className="relative bg-gradient-to-b from-[#FCFCF9] to-[#F7F3E7] rounded-[30px] border border-[#DDD3B8] overflow-hidden shadow-[0_18px_40px_-20px_rgba(7,30,23,0.2)]"
+          style={{
+            backgroundColor: palette.cardMutedBg,
+            borderColor: palette.cardBorder,
+            boxShadow: palette.cardShadow,
+          }}
+          className="relative rounded-[30px] border overflow-hidden"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-12 top-0 h-[1.5px] bg-gradient-to-l from-transparent via-[#D4AF37]/80 to-transparent"
+            style={{ background: palette.heroAccentLine }}
+            className="pointer-events-none absolute inset-x-12 top-0 h-[1.5px]"
           />
 
           {/* 1. COURSES */}

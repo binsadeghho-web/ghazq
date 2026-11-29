@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
-import {
+import type {
   CrextioDashboardConfig,
   CrextioTheme3Config,
   MobileSectionId,
   MobileServiceListTabId,
+  Theme3BoxScale,
+  Theme3PaletteId,
 } from '../../types';
 import { DEFAULT_CREXTIO_CONFIG } from '../../data/mockData';
 import {
@@ -14,30 +16,37 @@ import {
   resolveTheme3Config,
 } from '../../context/ThemeContext';
 import { Theme3ShowcaseEditorSection } from './Theme3ShowcaseEditorSection';
+import { HonorsManagerEditor } from '../admin/theme_customizer_subcomponents/CustomizerHonorsUnifiedTab';
+import { THEME3_PALETTES } from './theme3Palettes';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import {
   ArrowDown,
   ArrowUp,
+  Award,
   Compass,
   Copy,
   Eye,
   EyeOff,
+  Gauge,
   Image as ImageIcon,
   Layers,
   LayoutGrid,
   ListOrdered,
   Loader2,
+  Lock,
   Monitor,
+  Palette,
   Plus,
   RotateCcw,
   Sparkles,
   Split,
   Trash2,
   Upload,
+  Users,
 } from 'lucide-react';
 
-export type Theme3StudioTab = 'layout' | 'hero_dock' | 'showcases' | 'services_list';
+export type Theme3StudioTab = 'layout' | 'hero_dock' | 'honors' | 'showcases' | 'services_list';
 
 interface Theme3StudioPanelProps {
   crextioConfig: CrextioDashboardConfig;
@@ -314,10 +323,11 @@ export const Theme3StudioPanel: React.FC<Theme3StudioPanelProps> = ({
   ];
 
   const studioTabs: Array<{ id: Theme3StudioTab; label: string; icon: any }> = [
-    { id: 'layout', label: 'اجزا، نمایش و ترتیب بخش‌ها', icon: LayoutGrid },
-    { id: 'hero_dock', label: 'هدر و دسترسی‌های سریع', icon: Compass },
-    { id: 'showcases', label: 'ویترین‌های تصویری و کارت‌ها', icon: Sparkles },
-    { id: 'services_list', label: 'فهرست خدمات و تب‌ها', icon: ListOrdered },
+    { id: 'layout', label: 'چیدمان و رنگ تم ۳', icon: LayoutGrid },
+    { id: 'hero_dock', label: 'هدر، ابعاد و دسترسی سریع', icon: Compass },
+    { id: 'honors', label: 'انتصابات و افتخارات (تا ۵ مورد)', icon: Award },
+    { id: 'showcases', label: 'ویترین خدمات و حرکت', icon: Sparkles },
+    { id: 'services_list', label: 'فهرست خدمات و کارگاه', icon: ListOrdered },
   ];
 
   return (
@@ -398,6 +408,103 @@ export const Theme3StudioPanel: React.FC<Theme3StudioPanelProps> = ({
       {/* TAB 1: LAYOUT, VISIBILITY & ORDER */}
       {activeTab === 'layout' && (
         <div className="space-y-5">
+          {/* Theme 3 Palette & Policy Selector */}
+          <div className="p-4 rounded-2xl border border-stone-200 bg-white space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <Palette className="w-4 h-4 text-emerald-800" />
+                  <span>پالت رنگی تم ۳ و نحوه کنترل توسط مدیر</span>
+                </h4>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  بین دو ترکیب رنگ مجزای تم ۳ انتخاب کنید و تعیین نمایید آیا دانش‌آموختگان هم حق انتخاب رنگ داشته باشند یا خیر.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {(['emerald_gold', 'sapphire_pearl'] as Theme3PaletteId[]).map(pid => {
+                const pal = THEME3_PALETTES[pid];
+                const isSelected = t3.theme3Palette === pid;
+                return (
+                  <button
+                    key={pid}
+                    type="button"
+                    onClick={() => patchTheme3({ theme3Palette: pid })}
+                    className={`p-3.5 rounded-2xl border text-right transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                      isSelected
+                        ? 'border-emerald-700 bg-emerald-50/60 ring-2 ring-emerald-500/20'
+                        : 'border-stone-200 bg-stone-50/70 hover:bg-stone-100/70'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-black text-stone-900">{pal.name}</p>
+                      <p className="text-[10px] text-stone-500 mt-0.5 leading-relaxed">
+                        {pal.subtitle}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 p-1.5 rounded-xl bg-white border border-stone-200">
+                      <span
+                        className="w-4 h-4 rounded-md border border-black/10"
+                        style={{ backgroundColor: pal.swatchCanvas }}
+                        title="پس‌زمینه"
+                      />
+                      <span
+                        className="w-4 h-4 rounded-md border border-black/10"
+                        style={{ backgroundColor: pal.swatchPrimary }}
+                        title="رنگ اصلی"
+                      />
+                      <span
+                        className="w-4 h-4 rounded-md border border-black/10"
+                        style={{ backgroundColor: pal.swatchSecondary }}
+                        title="رنگ تاکیدی"
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-black text-stone-900">
+                  سیاست دسترسی دانش‌آموختگان به تغییر رنگ تم ۳:
+                </p>
+                <p className="text-[10px] text-stone-500 mt-0.5">
+                  {t3.theme3PalettePolicy === 'admin_locked'
+                    ? 'دکمه تغییر رنگ در هدر پنهان است و رنگ انتخابی مدیر به صورت اجباری برای همه نمایش داده می‌شود.'
+                    : 'دکمه تغییر رنگ (زمرد / لاجورد) در هدر ظاهر می‌شود تا دانش‌آموخته به دلخواه رنگ خود را انتخاب و ذخیره کند.'}
+                </p>
+              </div>
+              <div className="inline-flex p-1 rounded-xl bg-white border border-stone-200 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => patchTheme3({ theme3PalettePolicy: 'admin_locked' })}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    t3.theme3PalettePolicy === 'admin_locked'
+                      ? 'bg-[#071E17] text-[#F3D078]'
+                      : 'text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>فقط تعیین مدیر (مخفی)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patchTheme3({ theme3PalettePolicy: 'alumni_choice' })}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-black flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    t3.theme3PalettePolicy === 'alumni_choice'
+                      ? 'bg-[#071E17] text-[#F3D078]'
+                      : 'text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>آزاد برای دانش‌آموختگان</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Alumni Default Theme Selector (Theme 2 vs Theme 3) */}
           <div className="p-4 rounded-2xl border border-[#DFD8C4] bg-[#FAF8F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -662,9 +769,68 @@ export const Theme3StudioPanel: React.FC<Theme3StudioPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 2: HERO OVERRIDES + QUICK ACCESS DOCK FULL MANAGER */}
+      {/* TAB 2: HERO OVERRIDES + BOX SIZING + QUICK ACCESS DOCK FULL MANAGER */}
       {activeTab === 'hero_dock' && (
         <div className="space-y-5">
+          {/* Welcome & Events Box Scale Controls */}
+          <div className="p-4 rounded-2xl border border-stone-200 bg-white space-y-3">
+            <h4 className="text-xs font-black text-stone-900">
+              تنظیم اندازه و ابعاد باکس خوش‌آمدگویی و باکس رویدادها در تم ۳
+            </h4>
+            <p className="text-[10px] text-stone-500">
+              برای جمع‌وجورتر شدن ردیف بالای داشبورد، می‌توانید هر یک از دو باکس را روی حالت «فشرده / کوچک» تنظیم کنید.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-stone-800">اندازه باکس خوش‌آمدگویی:</span>
+                <div className="inline-flex p-0.5 rounded-lg bg-white border border-stone-200">
+                  {([
+                    { id: 'compact', label: 'کوچک' },
+                    { id: 'normal', label: 'معمولی' },
+                    { id: 'expanded', label: 'بزرگ' },
+                  ] as Array<{ id: Theme3BoxScale; label: string }>).map(opt => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => patchTheme3({ heroBoxScale: opt.id })}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-black cursor-pointer ${
+                        t3.heroBoxScale === opt.id
+                          ? 'bg-[#071E17] text-[#F3D078]'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-stone-800">اندازه باکس رویدادها و آمار:</span>
+                <div className="inline-flex p-0.5 rounded-lg bg-white border border-stone-200">
+                  {([
+                    { id: 'compact', label: 'کوچک' },
+                    { id: 'normal', label: 'معمولی' },
+                    { id: 'expanded', label: 'بزرگ' },
+                  ] as Array<{ id: Theme3BoxScale; label: string }>).map(opt => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => patchTheme3({ ledgerBoxScale: opt.id })}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-black cursor-pointer ${
+                        t3.ledgerBoxScale === opt.id
+                          ? 'bg-[#071E17] text-[#F3D078]'
+                          : 'text-stone-600 hover:text-stone-900'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Hero Overrides */}
           <div className="p-4 rounded-2xl border border-stone-200 bg-white space-y-3 text-xs">
             <h4 className="text-xs font-black text-stone-900">
@@ -1070,144 +1236,385 @@ export const Theme3StudioPanel: React.FC<Theme3StudioPanelProps> = ({
         </div>
       )}
 
-      {/* TAB 3: SHOWCASES & CUSTOM CARDS */}
-      {activeTab === 'showcases' && (
-        <Theme3ShowcaseEditorSection theme3Config={t3} patchTheme3={patchTheme3} />
-      )}
-
-      {/* TAB 4: SERVICES LIST TABS & LABELS */}
-      {activeTab === 'services_list' && (
-        <div className="p-4 rounded-2xl border border-stone-200 bg-white space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
-                <ListOrdered className="w-4 h-4 text-emerald-700" />
-                <span>ترتیب، نام و نمایش تب‌های «{t3.servicesListTitle || 'فهرست خدمات'}»</span>
-              </h4>
-              <p className="text-[10px] text-stone-500 mt-0.5">
-                هر یک از ۹ بخش داخل میز فهرست خدمات تم ۳ را به صورت مستقل تغییر نام، مرتب یا غیرفعال کنید.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+      {/* TAB 3: HONORS & APPOINTMENTS (UP TO 5 ITEMS + MOTION) */}
+      {activeTab === 'honors' && (
+        <div className="space-y-5">
+          <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/50 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <Gauge className="w-4 h-4 text-amber-700" />
+                  <span>پخش حرکتی و چیدمان ویترین انتصابات و افتخارات در تم ۳</span>
+                </h4>
+                <p className="text-[10px] text-stone-600 mt-0.5">
+                  در حالت ۱ یا ۲ کارت، چیدمان تمام‌عرض نمایش داده می‌شود. همچنین می‌توانید حرکت آرام خودکار (با توقف روی هاور موس) را فعال کنید.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => patchTheme3({ showServicesListHeaderBox: !t3.showServicesListHeaderBox })}
-                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
-                  t3.showServicesListHeaderBox
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-amber-50 text-amber-800 border-amber-200'
-                }`}
-              >
-                {t3.showServicesListHeaderBox ? 'باکس عنوان: فعال' : 'باکس عنوان: مخفی'}
-              </button>
-              <button
-                type="button"
-                onClick={() => patchTheme3({ showServicesList: !t3.showServicesList })}
-                className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
-                  t3.showServicesList
+                onClick={() => patchTheme3({ honorsAutoMotion: !t3.honorsAutoMotion })}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${
+                  t3.honorsAutoMotion
                     ? 'bg-emerald-800 text-white border-emerald-800'
-                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                    : 'bg-white text-stone-700 border-stone-300'
                 }`}
               >
-                {t3.showServicesList ? 'کل فهرست: فعال' : 'کل فهرست: مخفی'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  patchTheme3({
-                    servicesListOrder: [...CANONICAL_MOBILE_SERVICES_LIST_ORDER],
-                    hiddenServicesListItems: {},
-                    servicesListLabelOverrides: {},
-                  })
-                }
-                className="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-[10px] font-bold text-stone-700 cursor-pointer"
-              >
-                بازنشانی
+                {t3.honorsAutoMotion ? 'حرکت نرم خودکار: روشن' : 'حرکت خودکار: خاموش (ثابت)'}
               </button>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            {t3.servicesListOrder.map((tabId, idx) => {
-              const hidden = Boolean(t3.hiddenServicesListItems?.[tabId]);
-              const defaultLabel = SERVICES_LIST_LABELS[tabId] || tabId;
-              const customLabel = t3.servicesListLabelOverrides?.[tabId] ?? '';
-              return (
-                <div
-                  key={tabId}
-                  className={`p-2.5 px-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
-                    hidden
-                      ? 'bg-stone-100 border-dashed border-stone-300 opacity-65'
-                      : 'bg-white border-stone-200'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 flex-1 min-w-[180px]">
-                    <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums">
-                      {toPersianNumbers(idx + 1)}
-                    </span>
-                    <input
-                      type="text"
-                      value={customLabel}
-                      onChange={e =>
-                        patchTheme3({
-                          servicesListLabelOverrides: {
-                            ...(t3.servicesListLabelOverrides || {}),
-                            [tabId]: e.target.value,
-                          },
-                        })
-                      }
-                      placeholder={defaultLabel}
-                      className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-300 text-xs font-bold"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
+            {t3.honorsAutoMotion && (
+              <div className="p-3 rounded-xl bg-white border border-amber-200/80 flex flex-wrap items-center gap-3">
+                <span className="text-xs font-bold text-stone-800 shrink-0">
+                  سرعت حرکت ({toPersianNumbers(t3.honorsMotionSpeedPxPerSec)} پیکسل/ثانیه):
+                </span>
+                <input
+                  type="range"
+                  min={12}
+                  max={72}
+                  step={2}
+                  value={t3.honorsMotionSpeedPxPerSec}
+                  onChange={e =>
+                    patchTheme3({ honorsMotionSpeedPxPerSec: Number(e.target.value) || 22 })
+                  }
+                  className="flex-1 min-w-[160px] accent-emerald-800"
+                />
+                <div className="flex items-center gap-1 shrink-0">
+                  {[
+                    { label: 'خیلی ملایم', v: 16 },
+                    { label: 'ملایم', v: 24 },
+                    { label: 'روان', v: 36 },
+                  ].map(p => (
                     <button
+                      key={p.v}
                       type="button"
-                      disabled={idx === 0}
-                      onClick={() =>
-                        patchTheme3({
-                          servicesListOrder: moveItem(t3.servicesListOrder, idx, -1),
-                        })
-                      }
-                      className="p-1.5 rounded-lg bg-stone-50 border border-stone-200 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === t3.servicesListOrder.length - 1}
-                      onClick={() =>
-                        patchTheme3({
-                          servicesListOrder: moveItem(t3.servicesListOrder, idx, 1),
-                        })
-                      }
-                      className="p-1.5 rounded-lg bg-stone-50 border border-stone-200 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        patchTheme3({
-                          hiddenServicesListItems: {
-                            ...t3.hiddenServicesListItems,
-                            [tabId]: !hidden,
-                          },
-                        })
-                      }
-                      className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border flex items-center gap-1 cursor-pointer ${
-                        !hidden
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : 'bg-stone-200 text-stone-600 border-stone-300'
+                      onClick={() => patchTheme3({ honorsMotionSpeedPxPerSec: p.v })}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                        t3.honorsMotionSpeedPxPerSec === p.v
+                          ? 'bg-[#071E17] text-[#F3D078] border-[#071E17]'
+                          : 'bg-stone-50 text-stone-700 border-stone-200'
                       }`}
                     >
-                      {!hidden ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                      <span>{!hidden ? 'نمایش' : 'مخفی'}</span>
+                      {p.label}
                     </button>
-                  </div>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+            )}
+          </div>
+
+          <HonorsManagerEditor
+            crextioConfig={crextioConfig}
+            updateCrextioConfig={commit}
+          />
+        </div>
+      )}
+
+      {/* TAB 4: SHOWCASES, MOTION SPEED & CUSTOM CARDS */}
+      {activeTab === 'showcases' && (
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/45 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <Gauge className="w-4 h-4 text-emerald-800" />
+                  <span>حرکت خودکار «ویترین خدمات» و تنظیم سرعت (توقف خودکار روی موس)</span>
+                </h4>
+                <p className="text-[10px] text-stone-600 mt-0.5">
+                  کارت‌های ویترین خدمات با حرکت آرام پیوسته چرخش دارند و با قرار گرفتن نشانگر موس روی هر کارت، به نرمی متوقف می‌شوند.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => patchTheme3({ servicesAutoMotion: !t3.servicesAutoMotion })}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-black border cursor-pointer ${
+                  t3.servicesAutoMotion
+                    ? 'bg-emerald-800 text-white border-emerald-800'
+                    : 'bg-white text-stone-700 border-stone-300'
+                }`}
+              >
+                {t3.servicesAutoMotion ? 'حرکت پیوسته ویترین: روشن' : 'حرکت پیوسته: خاموش'}
+              </button>
+            </div>
+
+            {t3.servicesAutoMotion && (
+              <div className="p-3 rounded-xl bg-white border border-emerald-200/80 flex flex-wrap items-center gap-3">
+                <span className="text-xs font-bold text-stone-800 shrink-0">
+                  سرعت چرخش ویترین ({toPersianNumbers(t3.servicesMotionSpeedPxPerSec)} پیکسل/ثانیه):
+                </span>
+                <input
+                  type="range"
+                  min={12}
+                  max={80}
+                  step={2}
+                  value={t3.servicesMotionSpeedPxPerSec}
+                  onChange={e =>
+                    patchTheme3({ servicesMotionSpeedPxPerSec: Number(e.target.value) || 28 })
+                  }
+                  className="flex-1 min-w-[160px] accent-emerald-800"
+                />
+                <div className="flex items-center gap-1 shrink-0">
+                  {[
+                    { label: 'آهسته', v: 18 },
+                    { label: 'متعادل', v: 28 },
+                    { label: 'پویا', v: 46 },
+                  ].map(p => (
+                    <button
+                      key={p.v}
+                      type="button"
+                      onClick={() => patchTheme3({ servicesMotionSpeedPxPerSec: p.v })}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                        t3.servicesMotionSpeedPxPerSec === p.v
+                          ? 'bg-[#071E17] text-[#F3D078] border-[#071E17]'
+                          : 'bg-stone-50 text-stone-700 border-stone-200'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <Theme3ShowcaseEditorSection theme3Config={t3} patchTheme3={patchTheme3} />
+        </div>
+      )}
+
+      {/* TAB 5: SERVICES LIST TABS, LABELS & WORKSHOP SPOTLIGHT */}
+      {activeTab === 'services_list' && (
+        <div className="space-y-5">
+          {/* Active Workshop Spotlight Editor */}
+          <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/45 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-700" />
+                  <span>تنظیمات کارت ویژه «کارگاه در حال برگزاری» (متصل به کارگاه‌های مشاوره)</span>
+                </h4>
+                <p className="text-[10px] text-stone-600 mt-0.5">
+                  کلیک روی این کارت مستقیماً کاربر را به بخش کارگاه‌های آموزشی کلینیک مشاوره هدایت می‌کند. می‌توانید متن آن را خودکار از کارگاه‌های مشاوره بخوانید یا سفارشی‌سازی کنید.
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchTheme3({ showActiveWorkshopsSpotlight: !t3.showActiveWorkshopsSpotlight })
+                  }
+                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
+                    t3.showActiveWorkshopsSpotlight
+                      ? 'bg-emerald-800 text-white border-emerald-800'
+                      : 'bg-stone-200 text-stone-700 border-stone-300'
+                  }`}
+                >
+                  {t3.showActiveWorkshopsSpotlight ? 'کارت کارگاه: فعال' : 'کارت کارگاه: مخفی'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchTheme3({
+                      workshopSpotlightMode:
+                        t3.workshopSpotlightMode === 'custom' ? 'auto' : 'custom',
+                    })
+                  }
+                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
+                    t3.workshopSpotlightMode === 'custom'
+                      ? 'bg-[#071E17] text-[#F3D078] border-[#071E17]'
+                      : 'bg-white text-stone-800 border-stone-300'
+                  }`}
+                >
+                  {t3.workshopSpotlightMode === 'custom' ? 'متن: ویرایش سفارشی' : 'متن: خودکار از مشاوره'}
+                </button>
+              </div>
+            </div>
+
+            {t3.workshopSpotlightMode === 'custom' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs p-3 rounded-xl bg-white border border-amber-200/80">
+                <div>
+                  <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                    برچسب بالای کارت
+                  </label>
+                  <input
+                    type="text"
+                    value={t3.workshopSpotlightBadge}
+                    onChange={e => patchTheme3({ workshopSpotlightBadge: e.target.value })}
+                    placeholder="کارگاه در حال برگزاری"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                    تعداد / زیرمتن وضعیت
+                  </label>
+                  <input
+                    type="text"
+                    value={t3.workshopSpotlightSubtitle}
+                    onChange={e => patchTheme3({ workshopSpotlightSubtitle: e.target.value })}
+                    placeholder="۱ کارگاه فعال · ثبت‌نام برخط"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                    عنوان کارگاه نمایشی در ویترین
+                  </label>
+                  <input
+                    type="text"
+                    value={t3.workshopSpotlightTitle}
+                    onChange={e => patchTheme3({ workshopSpotlightTitle: e.target.value })}
+                    placeholder="عنوان کارگاه ویژه..."
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                    متن دکمه اقدام
+                  </label>
+                  <input
+                    type="text"
+                    value={t3.workshopSpotlightCtaLabel}
+                    onChange={e => patchTheme3({ workshopSpotlightCtaLabel: e.target.value })}
+                    placeholder="ثبت‌نام"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-bold"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 rounded-2xl border border-stone-200 bg-white space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <ListOrdered className="w-4 h-4 text-emerald-700" />
+                  <span>ترتیب، نام و نمایش تب‌های «{t3.servicesListTitle || 'فهرست خدمات'}»</span>
+                </h4>
+                <p className="text-[10px] text-stone-500 mt-0.5">
+                  هر یک از ۹ بخش داخل میز فهرست خدمات تم ۳ را به صورت مستقل تغییر نام، مرتب یا غیرفعال کنید.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => patchTheme3({ showServicesListHeaderBox: !t3.showServicesListHeaderBox })}
+                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
+                    t3.showServicesListHeaderBox
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  {t3.showServicesListHeaderBox ? 'باکس عنوان: فعال' : 'باکس عنوان: مخفی'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patchTheme3({ showServicesList: !t3.showServicesList })}
+                  className={`px-2.5 py-1.5 rounded-lg text-[10px] font-black border cursor-pointer ${
+                    t3.showServicesList
+                      ? 'bg-emerald-800 text-white border-emerald-800'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                  }`}
+                >
+                  {t3.showServicesList ? 'کل فهرست: فعال' : 'کل فهرست: مخفی'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    patchTheme3({
+                      servicesListOrder: [...CANONICAL_MOBILE_SERVICES_LIST_ORDER],
+                      hiddenServicesListItems: {},
+                      servicesListLabelOverrides: {},
+                    })
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-[10px] font-bold text-stone-700 cursor-pointer"
+                >
+                  بازنشانی
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {t3.servicesListOrder.map((tabId, idx) => {
+                const hidden = Boolean(t3.hiddenServicesListItems?.[tabId]);
+                const defaultLabel = SERVICES_LIST_LABELS[tabId] || tabId;
+                const customLabel = t3.servicesListLabelOverrides?.[tabId] ?? '';
+                return (
+                  <div
+                    key={tabId}
+                    className={`p-2.5 px-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 ${
+                      hidden
+                        ? 'bg-stone-100 border-dashed border-stone-300 opacity-65'
+                        : 'bg-white border-stone-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 flex-1 min-w-[180px]">
+                      <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-black flex items-center justify-center shrink-0 tabular-nums">
+                        {toPersianNumbers(idx + 1)}
+                      </span>
+                      <input
+                        type="text"
+                        value={customLabel}
+                        onChange={e =>
+                          patchTheme3({
+                            servicesListLabelOverrides: {
+                              ...(t3.servicesListLabelOverrides || {}),
+                              [tabId]: e.target.value,
+                            },
+                          })
+                        }
+                        placeholder={defaultLabel}
+                        className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-300 text-xs font-bold"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() =>
+                          patchTheme3({
+                            servicesListOrder: moveItem(t3.servicesListOrder, idx, -1),
+                          })
+                        }
+                        className="p-1.5 rounded-lg bg-stone-50 border border-stone-200 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === t3.servicesListOrder.length - 1}
+                        onClick={() =>
+                          patchTheme3({
+                            servicesListOrder: moveItem(t3.servicesListOrder, idx, 1),
+                          })
+                        }
+                        className="p-1.5 rounded-lg bg-stone-50 border border-stone-200 hover:bg-stone-100 disabled:opacity-30 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          patchTheme3({
+                            hiddenServicesListItems: {
+                              ...t3.hiddenServicesListItems,
+                              [tabId]: !hidden,
+                            },
+                          })
+                        }
+                        className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border flex items-center gap-1 cursor-pointer ${
+                          !hidden
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-stone-200 text-stone-600 border-stone-300'
+                        }`}
+                      >
+                        {!hidden ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        <span>{!hidden ? 'نمایش' : 'مخفی'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

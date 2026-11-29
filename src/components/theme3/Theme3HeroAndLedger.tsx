@@ -13,14 +13,18 @@ import {
   ChevronUp,
   ChevronDown,
   SlidersHorizontal,
-  Palette,
+  Award,
   Eye,
   EyeOff,
+  CheckCircle2,
+  Clock3,
 } from 'lucide-react';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { DEFAULT_SHOWCASE_IMAGES, handleImageErrorFallback } from '../../data/showcaseImages';
-import type { CrextioHeroStatItem, User } from '../../types';
+import type { CrextioHeroStatItem, Theme3BoxScale, User } from '../../types';
 import type { Theme3StudioTab } from './Theme3StudioPanel';
+import type { Theme3PaletteTokens } from './theme3Palettes';
+import { THEME3_PALETTES } from './theme3Palettes';
 
 interface QuickBtnItem {
   id: string;
@@ -35,6 +39,8 @@ interface Theme3HeroAndLedgerProps {
   showLedgerBanner?: boolean;
   showLedgerCounters?: boolean;
   showLedgerCalendar?: boolean;
+  heroBoxScale?: Theme3BoxScale;
+  ledgerBoxScale?: Theme3BoxScale;
   showHeroPortrait: boolean;
   showWelcomeQuickButtons: boolean;
   showHeroStats: boolean;
@@ -60,8 +66,9 @@ interface Theme3HeroAndLedgerProps {
   isRealAdmin: boolean;
   isAlumniPreview: boolean;
   onOpenStudio?: (tab: Theme3StudioTab) => void;
-  onOpenCustomizer?: () => void;
+  onOpenHonorsEditor?: () => void;
   onToggleAlumniPreview?: () => void;
+  palette?: Theme3PaletteTokens;
 }
 
 export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
@@ -70,6 +77,8 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
   showLedgerBanner = true,
   showLedgerCounters = true,
   showLedgerCalendar = true,
+  heroBoxScale = 'normal',
+  ledgerBoxScale = 'normal',
   showHeroPortrait,
   showWelcomeQuickButtons,
   showHeroStats,
@@ -92,8 +101,9 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
   isRealAdmin,
   isAlumniPreview,
   onOpenStudio,
-  onOpenCustomizer,
+  onOpenHonorsEditor,
   onToggleAlumniPreview,
+  palette = THEME3_PALETTES.emerald_gold,
 }) => {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [bannerIdx, setBannerIdx] = useState(0);
@@ -116,31 +126,64 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
   const ringCircumference = 2 * Math.PI * 14;
   const ringOffset = ringCircumference * (1 - completionClamped / 100);
 
+  // Scale-sensitive sizing classes (Item 10)
+  const isHeroCompact = heroBoxScale === 'compact';
+  const isHeroExpanded = heroBoxScale === 'expanded';
+  const isLedgerCompact = ledgerBoxScale === 'compact';
+  const isLedgerExpanded = ledgerBoxScale === 'expanded';
+
+  const heroPadClass = isHeroCompact
+    ? 'p-4 xl:p-5 gap-3'
+    : isHeroExpanded
+    ? 'p-7 xl:p-8 gap-6'
+    : 'p-5 xl:p-6.5 gap-4.5';
+
+  const portraitSizeClass = isHeroCompact
+    ? 'w-11 h-11 xl:w-12 xl:h-12 rounded-[14px]'
+    : isHeroExpanded
+    ? 'w-16 h-16 xl:w-20 xl:h-20 rounded-[20px]'
+    : 'w-14 h-14 xl:w-16 xl:h-16 rounded-[18px]';
+
+  const headlineClass = isHeroCompact
+    ? 'text-lg xl:text-[20px] leading-[1.35]'
+    : isHeroExpanded
+    ? 'text-2xl xl:text-[27px] leading-[1.4]'
+    : 'text-xl xl:text-[24px] leading-[1.4]';
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* HERO / MEMBER PASS (Inspired directly by Mobile Hero Member Pass) */}
+        {/* HERO / MEMBER PASS */}
         {showHero && (
           <motion.section
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              background: palette.heroGradient,
+              borderColor: palette.heroBorder,
+              boxShadow: palette.heroShadow,
+            }}
             className={`${
               hasLedgerContent ? 'lg:col-span-7' : 'lg:col-span-12'
-            } relative overflow-hidden rounded-[30px] bg-gradient-to-br from-[#061A14] via-[#0B2A20] to-[#082119] text-white p-6 xl:p-7 border border-[#F3D078]/28 shadow-[0_24px_54px_-24px_rgba(6,26,20,0.72)] flex flex-col justify-between gap-5`}
+            } relative overflow-hidden rounded-[28px] text-white ${heroPadClass} border flex flex-col justify-between`}
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 luxury-lattice-bg opacity-65" />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-l from-transparent via-[#F3D078]/80 to-transparent"
+              className="pointer-events-none absolute inset-x-12 top-0 h-px"
+              style={{ background: palette.heroAccentLine }}
             />
 
-            <div className="relative z-10 space-y-5">
+            <div className={`relative z-10 ${isHeroCompact ? 'space-y-3' : 'space-y-4.5'}`}>
               {/* Top Member Pass Identity Bar */}
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   {showHeroPortrait && (
-                    <div className="relative p-[2.5px] rounded-[20px] bg-gradient-to-br from-[#F3D078] via-amber-500/50 to-emerald-400/40 shrink-0 shadow-md">
+                    <div
+                      className="relative p-[2.5px] rounded-[20px] shrink-0 shadow-md"
+                      style={{ background: palette.heroCtaBg }}
+                    >
                       {heroPortraitSrc && !heroImgFailed ? (
                         <img
                           src={heroPortraitSrc}
@@ -154,10 +197,13 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                               setHeroImgFailed(true);
                             }
                           }}
-                          className="w-14 h-14 xl:w-16 xl:h-16 rounded-[18px] object-cover object-top bg-[#09231B]"
+                          className={`${portraitSizeClass} object-cover object-top bg-black/30`}
                         />
                       ) : (
-                        <div className="w-14 h-14 xl:w-16 xl:h-16 rounded-[18px] bg-[#0B291F] flex items-center justify-center font-black text-base text-[#F3D078]">
+                        <div
+                          className={`${portraitSizeClass} bg-black/35 flex items-center justify-center font-black text-base`}
+                          style={{ color: palette.heroAccentText }}
+                        >
                           {currentUser?.avatarText || 'ف'}
                         </div>
                       )}
@@ -165,15 +211,18 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                   )}
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#F3D078]">
+                    <div
+                      className="flex items-center gap-2 text-xs font-bold"
+                      style={{ color: palette.heroAccentText }}
+                    >
                       <Scale className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{heroSchemeLabel || 'طرح میزان'}</span>
                       <span aria-hidden="true" className="opacity-45">·</span>
-                      <span className="text-emerald-200/90 truncate tabular-nums">
+                      <span className="opacity-90 truncate tabular-nums" style={{ color: palette.heroSubText }}>
                         دوره {toPersianNumbers(currentUser?.graduationYear || '۱۳۹۵')}
                       </span>
                     </div>
-                    <p className="text-sm text-emerald-100/90 font-semibold truncate mt-1">
+                    <p className="text-sm text-white/90 font-semibold truncate mt-0.5">
                       {currentUser?.roleTitle || (isAlumni ? 'دانش‌آموخته مجمع' : 'مدیر سامانه')}
                     </p>
                   </div>
@@ -185,10 +234,13 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={onOpenIdentityCard}
-                    className="flex items-center gap-2.5 px-3.5 py-2 min-h-[48px] rounded-2xl bg-white/10 hover:bg-white/16 border border-[#F3D078]/35 text-xs font-black text-white transition-colors cursor-pointer shrink-0"
+                    style={{ borderColor: palette.heroBorder }}
+                    className={`flex items-center gap-2 px-3 py-1.5 ${
+                      isHeroCompact ? 'min-h-[40px]' : 'min-h-[46px]'
+                    } rounded-2xl bg-white/10 hover:bg-white/16 border text-xs font-black text-white transition-colors cursor-pointer shrink-0`}
                     aria-label="کارت اطلاعات هویتی من"
                   >
-                    <svg className="w-8 h-8 -rotate-90 shrink-0" viewBox="0 0 34 34" aria-hidden="true">
+                    <svg className="w-7 h-7 -rotate-90 shrink-0" viewBox="0 0 34 34" aria-hidden="true">
                       <circle
                         cx="17"
                         cy="17"
@@ -202,7 +254,7 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                         cy="17"
                         r="14"
                         fill="none"
-                        stroke="#F3D078"
+                        stroke={palette.heroAccentText}
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         strokeDasharray={ringCircumference}
@@ -212,7 +264,9 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                       />
                     </svg>
                     <div className="text-right leading-tight">
-                      <span className="block text-[10px] text-[#F3D078] font-bold">کارت هویت</span>
+                      <span className="block text-[10px] font-bold" style={{ color: palette.heroAccentText }}>
+                        کارت هویت
+                      </span>
                       <span className="tabular-nums text-xs font-black">{toPersianNumbers(completionPct)}٪ تکمیل</span>
                     </div>
                   </motion.button>
@@ -220,12 +274,12 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
               </div>
 
               {/* Editorial Welcome Headline */}
-              <div className="space-y-1.5">
-                <h1 className="text-xl xl:text-[24px] leading-[1.4] font-black text-white tracking-tight text-balance">
+              <div className="space-y-1">
+                <h1 className={`${headlineClass} font-black text-white tracking-tight text-balance`}>
                   {welcomeTitle}
                 </h1>
-                {currentUser?.organization && (
-                  <p className="text-xs text-emerald-100/75 font-medium truncate">
+                {currentUser?.organization && !isHeroCompact && (
+                  <p className="text-xs font-medium truncate opacity-85" style={{ color: palette.heroSubText }}>
                     {currentUser.organization}
                   </p>
                 )}
@@ -233,14 +287,17 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
 
               {/* Quick Action Buttons */}
               {showWelcomeQuickButtons && (
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {quickHeroBtns.length > 0 ? (
                     <>
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onNavigateTab?.(quickHeroBtns[0].targetNav)}
-                        className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-gradient-to-l from-[#D4AF37] via-[#E8C15A] to-[#F3D078] text-[#071E17] text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap"
+                        style={{ background: palette.heroCtaBg, color: palette.heroCtaText }}
+                        className={`${
+                          isHeroCompact ? 'min-h-[38px] px-4 py-2' : 'min-h-[44px] px-5 py-2.5'
+                        } rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap`}
                       >
                         <span>{quickHeroBtns[0].label}</span>
                         <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -250,7 +307,13 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                           type="button"
                           whileTap={{ scale: 0.96 }}
                           onClick={() => onNavigateTab?.(quickHeroBtns[1].targetNav)}
-                          className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/18 border border-white/15 text-white text-xs font-bold flex items-center justify-center cursor-pointer whitespace-nowrap"
+                          style={{
+                            backgroundColor: palette.heroSecondaryBtnBg,
+                            borderColor: palette.heroSecondaryBtnBorder,
+                          }}
+                          className={`${
+                            isHeroCompact ? 'min-h-[38px] px-3.5 py-2' : 'min-h-[44px] px-4 py-2.5'
+                          } rounded-2xl hover:bg-white/18 border text-white text-xs font-bold flex items-center justify-center cursor-pointer whitespace-nowrap`}
                         >
                           <span>{quickHeroBtns[1].label}</span>
                         </motion.button>
@@ -260,9 +323,15 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                             type="button"
                             whileTap={{ scale: 0.96 }}
                             onClick={onOpenAllServices}
-                            className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/18 border border-white/15 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            style={{
+                              backgroundColor: palette.heroSecondaryBtnBg,
+                              borderColor: palette.heroSecondaryBtnBorder,
+                            }}
+                            className={`${
+                              isHeroCompact ? 'min-h-[38px] px-3.5 py-2' : 'min-h-[44px] px-4 py-2.5'
+                            } rounded-2xl hover:bg-white/18 border text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
                           >
-                            <LayoutGrid className="w-4 h-4 text-[#F3D078]" />
+                            <LayoutGrid className="w-4 h-4" style={{ color: palette.heroAccentText }} />
                             <span>همه خدمات</span>
                           </motion.button>
                         )
@@ -274,7 +343,10 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onNavigateTab?.('People')}
-                        className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-gradient-to-l from-[#D4AF37] via-[#E8C15A] to-[#F3D078] text-[#071E17] text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap"
+                        style={{ background: palette.heroCtaBg, color: palette.heroCtaText }}
+                        className={`${
+                          isHeroCompact ? 'min-h-[38px] px-4 py-2' : 'min-h-[44px] px-5 py-2.5'
+                        } rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer whitespace-nowrap`}
                       >
                         <span>کارتابل و پیگیری</span>
                         <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -283,9 +355,15 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                         type="button"
                         whileTap={{ scale: 0.96 }}
                         onClick={() => onNavigateTab?.('Synergy')}
-                        className="min-h-[44px] px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/18 border border-white/15 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        style={{
+                          backgroundColor: palette.heroSecondaryBtnBg,
+                          borderColor: palette.heroSecondaryBtnBorder,
+                        }}
+                        className={`${
+                          isHeroCompact ? 'min-h-[38px] px-3.5 py-2' : 'min-h-[44px] px-4 py-2.5'
+                        } rounded-2xl hover:bg-white/18 border text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap`}
                       >
-                        <Users2 className="w-4 h-4 text-[#F3D078]" />
+                        <Users2 className="w-4 h-4" style={{ color: palette.heroAccentText }} />
                         <span>هم‌افزایی</span>
                       </motion.button>
                     </>
@@ -296,16 +374,22 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
 
             {/* Stats Row */}
             {showHeroStats && heroStats.length > 0 && (
-              <div className="relative z-10 pt-4 border-t border-[#F3D078]/18 grid grid-cols-3 gap-3 text-center">
+              <div
+                style={{ borderColor: palette.heroStatBorder }}
+                className={`relative z-10 ${isHeroCompact ? 'pt-3' : 'pt-4'} border-t grid grid-cols-3 gap-3 text-center`}
+              >
                 {heroStats.map((stat, statIdx) => (
                   <div
                     key={stat.id}
                     className={`min-w-0 ${statIdx > 0 ? 'border-r border-white/10 pr-3' : ''}`}
                   >
-                    <p className="text-lg xl:text-xl font-black text-[#F3D078] tabular-nums tracking-tight">
+                    <p
+                      className={`${isHeroCompact ? 'text-base xl:text-lg' : 'text-lg xl:text-xl'} font-black tabular-nums tracking-tight`}
+                      style={{ color: palette.heroAccentText }}
+                    >
                       {toPersianNumbers(stat.val.toLocaleString('fa-IR'))}
                     </p>
-                    <p className="text-[11px] text-emerald-100/80 font-medium truncate mt-0.5">
+                    <p className="text-[11px] font-medium truncate mt-0.5 opacity-85" style={{ color: palette.heroSubText }}>
                       {stat.label}
                     </p>
                   </div>
@@ -315,147 +399,275 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
           </motion.section>
         )}
 
-        {/* STATUS LEDGER CARD (Banners, Active Counters, Events Calendar) */}
+        {/* BEAUTIFIED STATUS & EVENTS LEDGER CARD (Item 2 + Item 10 Sizing) */}
         {hasLedgerContent && (
           <section
             aria-label="وضعیت جاری و تقویم"
+            style={{
+              backgroundColor: palette.cardBg,
+              borderColor: palette.cardBorder,
+              boxShadow: palette.cardShadow,
+            }}
             className={`${
               showHero ? 'lg:col-span-5' : 'lg:col-span-12'
-            } bg-white rounded-[30px] border border-[#DDD3B8]/85 overflow-hidden shadow-[0_14px_34px_-20px_rgba(7,30,23,0.16)] divide-y divide-stone-100 flex flex-col justify-between`}
+            } rounded-[28px] border overflow-hidden flex flex-col justify-between`}
           >
-            {topBanner && (
-              <div className="bg-[#FBF8EF] p-4 px-5 flex items-center justify-between gap-3">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-800 flex items-center justify-center shrink-0">
-                    <Bell className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-black text-stone-900 truncate">{topBanner.title}</p>
-                    <p className="text-[11px] text-stone-600 line-clamp-1 mt-0.5">{topBanner.message}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {activeBanners.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => setBannerIdx(i => (i + 1) % activeBanners.length)}
-                      className="w-9 h-9 rounded-xl bg-white border border-amber-200/80 flex items-center justify-center text-stone-700 hover:bg-amber-50 cursor-pointer"
-                      aria-label="اطلاعیه بعدی"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                  )}
-                  {topBanner.actionTab && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab?.(topBanner.actionTab)}
-                      className="px-3 py-1.5 min-h-[36px] rounded-xl bg-[#071E17] hover:bg-[#0D3327] text-[#F3D078] text-[11px] font-black cursor-pointer whitespace-nowrap"
-                    >
-                      {topBanner.actionLabel || 'مشاهده'}
-                    </button>
-                  )}
+            {/* Subtle Top Accent Ribbon */}
+            <div
+              aria-hidden="true"
+              className="h-1 w-full shrink-0"
+              style={{ background: palette.heroCtaBg }}
+            />
+
+            {/* Header & Live Pill */}
+            <div
+              style={{ borderColor: palette.cardBorder, backgroundColor: palette.cardMutedBg }}
+              className={`${
+                isLedgerCompact ? 'px-4 py-2.5' : 'px-5 py-3.5'
+              } border-b flex items-center justify-between gap-2`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: palette.primaryButtonBg, color: palette.primaryButtonText }}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-xs sm:text-[13px] font-black truncate" style={{ color: palette.cardHeadingText }}>
+                    وضعیت فعال و رویدادهای پیش‌رو
+                  </h3>
                 </div>
               </div>
-            )}
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black border shrink-0"
+                style={{
+                  backgroundColor: palette.accentBadgeBg,
+                  color: palette.accentBadgeText,
+                  borderColor: palette.accentBadgeBorder,
+                }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>به‌روزرسانی زنده</span>
+              </span>
+            </div>
 
-            {showCountersBlock && (
-              <div className="grid grid-cols-2 divide-x divide-x-reverse divide-stone-100 flex-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab?.('People')}
-                  className="p-5 flex items-center justify-between gap-3 text-right hover:bg-stone-50/80 active:scale-[0.985] transition-all cursor-pointer"
+            <div className="flex-1 flex flex-col justify-between divide-y divide-stone-100">
+              {/* Top Alert Banner */}
+              {topBanner && (
+                <div
+                  style={{ backgroundColor: palette.cardMutedBg }}
+                  className={`${isLedgerCompact ? 'px-4 py-2.5' : 'px-5 py-3.5'} flex items-center justify-between gap-2.5`}
                 >
-                  <div className="min-w-0">
-                    <span className="text-3xl font-black text-stone-900 tabular-nums leading-none block">
-                      {toPersianNumbers(totalActiveRequests)}
-                    </span>
-                    <span className="text-xs font-bold text-stone-600 mt-2 block truncate">
-                      پرونده و نوبت فعال
-                    </span>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-800 border border-emerald-100 flex items-center justify-center shrink-0">
-                    <Inbox className="w-5 h-5" />
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab?.('Courses')}
-                  className="p-5 flex items-center justify-between gap-3 text-right hover:bg-stone-50/80 active:scale-[0.985] transition-all cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <span className="text-3xl font-black text-stone-900 tabular-nums leading-none block">
-                      {toPersianNumbers(myEnrolledCourses)}
-                    </span>
-                    <span className="text-xs font-bold text-stone-600 mt-2 block truncate">
-                      دوره ثبت‌نام‌شده
-                    </span>
-                  </div>
-                  <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-800 border border-amber-100 flex items-center justify-center shrink-0">
-                    <GraduationCap className="w-5 h-5" />
-                  </div>
-                </button>
-              </div>
-            )}
-
-            {showCalendarBlock && (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => events.length > 1 && setCalendarExpanded(v => !v)}
-                  className="w-full p-4 px-5 flex items-center justify-between gap-3 text-right hover:bg-stone-50/70 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-stone-100 text-emerald-900 flex items-center justify-center shrink-0">
-                      <Calendar className="w-4 h-4" />
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border"
+                      style={{
+                        backgroundColor: palette.accentBadgeBg,
+                        color: palette.accentBadgeText,
+                        borderColor: palette.accentBadgeBorder,
+                      }}
+                    >
+                      <Bell className="w-3.5 h-3.5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-stone-900 truncate">{events[0].title}</p>
-                      <p className="text-[11px] text-stone-500 mt-0.5 truncate tabular-nums">
-                        <span>{toPersianNumbers(events[0].eventDate)}</span>
-                        {events[0].eventTime && (
-                          <>
-                            <span aria-hidden="true"> · </span>
-                            <span>{toPersianNumbers(events[0].eventTime)}</span>
-                          </>
-                        )}
+                      <p className="text-xs font-black truncate" style={{ color: palette.cardHeadingText }}>
+                        {topBanner.title}
+                      </p>
+                      <p className="text-[11px] line-clamp-1 mt-0.5" style={{ color: palette.cardSubText }}>
+                        {topBanner.message}
                       </p>
                     </div>
                   </div>
-                  {events.length > 1 && (
-                    <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-800 shrink-0 tabular-nums">
-                      <span>{toPersianNumbers(events.length)} رویداد</span>
-                      {calendarExpanded ? (
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      ) : (
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      )}
-                    </span>
-                  )}
-                </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {activeBanners.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setBannerIdx(i => (i + 1) % activeBanners.length)}
+                        style={{ borderColor: palette.cardBorder, color: palette.cardHeadingText }}
+                        className="w-8 h-8 rounded-xl bg-white border flex items-center justify-center hover:bg-stone-50 cursor-pointer"
+                        aria-label="اطلاعیه بعدی"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {topBanner.actionTab && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab?.(topBanner.actionTab)}
+                        style={{
+                          backgroundColor: palette.primaryButtonBg,
+                          color: palette.primaryButtonText,
+                        }}
+                        className="px-3 py-1.5 min-h-[32px] rounded-xl text-[11px] font-black cursor-pointer whitespace-nowrap hover:opacity-90"
+                      >
+                        {topBanner.actionLabel || 'مشاهده'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
-                <AnimatePresence initial={false}>
-                  {calendarExpanded && events.length > 1 && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="px-5 pb-3.5 pt-1 border-t border-stone-100 divide-y divide-stone-100 overflow-hidden bg-stone-50/40"
-                    >
-                      {events.slice(1, 5).map(ev => (
-                        <div key={ev.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
-                          <span className="font-bold text-stone-800 truncate">{ev.title}</span>
-                          <span className="text-[11px] text-emerald-800 font-bold shrink-0 tabular-nums">
-                            {toPersianNumbers(ev.eventDate)}
-                          </span>
-                        </div>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
+              {/* Beautified Tactile Metric Cards */}
+              {showCountersBlock && (
+                <div
+                  className={`${
+                    isLedgerCompact ? 'p-3 gap-2.5' : isLedgerExpanded ? 'p-5 gap-3.5' : 'p-4 gap-3'
+                  } grid grid-cols-2 flex-1 items-stretch`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab?.('People')}
+                    style={{ borderColor: palette.cardBorder, backgroundColor: palette.cardMutedBg }}
+                    className={`${
+                      isLedgerCompact ? 'p-3' : 'p-4'
+                    } rounded-2xl border text-right flex flex-col justify-between gap-2.5 hover:-translate-y-0.5 transition-all cursor-pointer group shadow-2xs`}
+                  >
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="w-9 h-9 rounded-xl bg-emerald-600/12 text-emerald-800 border border-emerald-600/20 flex items-center justify-center shrink-0">
+                        <Inbox className="w-4 h-4" />
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/70 text-[10px] font-black">
+                        جاری
+                      </span>
+                    </div>
+                    <div>
+                      <span
+                        className={`${
+                          isLedgerCompact ? 'text-2xl' : 'text-3xl'
+                        } font-black tabular-nums leading-none block`}
+                        style={{ color: palette.cardHeadingText }}
+                      >
+                        {toPersianNumbers(totalActiveRequests)}
+                      </span>
+                      <span className="text-[11px] font-extrabold mt-1.5 block truncate" style={{ color: palette.cardSubText }}>
+                        پرونده و نوبت فعال
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab?.('Courses')}
+                    style={{ borderColor: palette.cardBorder, backgroundColor: palette.cardMutedBg }}
+                    className={`${
+                      isLedgerCompact ? 'p-3' : 'p-4'
+                    } rounded-2xl border text-right flex flex-col justify-between gap-2.5 hover:-translate-y-0.5 transition-all cursor-pointer group shadow-2xs`}
+                  >
+                    <div className="flex items-center justify-between gap-2 w-full">
+                      <span className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-800 border border-amber-500/25 flex items-center justify-center shrink-0">
+                        <GraduationCap className="w-4 h-4" />
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200/80 text-[10px] font-black">
+                        آموزشی
+                      </span>
+                    </div>
+                    <div>
+                      <span
+                        className={`${
+                          isLedgerCompact ? 'text-2xl' : 'text-3xl'
+                        } font-black tabular-nums leading-none block`}
+                        style={{ color: palette.cardHeadingText }}
+                      >
+                        {toPersianNumbers(myEnrolledCourses)}
+                      </span>
+                      <span className="text-[11px] font-extrabold mt-1.5 block truncate" style={{ color: palette.cardSubText }}>
+                        دوره ثبت‌نام‌شده
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              )}
+
+              {/* Beautified Events Calendar Strip */}
+              {showCalendarBlock && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => events.length > 1 && setCalendarExpanded(v => !v)}
+                    className={`w-full ${
+                      isLedgerCompact ? 'px-4 py-2.5' : 'px-5 py-3.5'
+                    } flex items-center justify-between gap-3 text-right hover:bg-stone-50/70 transition-colors cursor-pointer`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                        style={{
+                          backgroundColor: palette.accentBadgeBg,
+                          color: palette.accentBadgeText,
+                          borderColor: palette.accentBadgeBorder,
+                        }}
+                      >
+                        <Calendar className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-black truncate" style={{ color: palette.cardHeadingText }}>
+                          {events[0].title}
+                        </p>
+                        <p className="text-[11px] mt-0.5 flex items-center gap-1.5 truncate tabular-nums" style={{ color: palette.cardSubText }}>
+                          <Clock3 className="w-3 h-3 shrink-0 opacity-75" />
+                          <span>{toPersianNumbers(events[0].eventDate)}</span>
+                          {events[0].eventTime && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span>{toPersianNumbers(events[0].eventTime)}</span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    {events.length > 1 && (
+                      <span
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 tabular-nums border"
+                        style={{
+                          backgroundColor: palette.accentBadgeBg,
+                          color: palette.accentBadgeText,
+                          borderColor: palette.accentBadgeBorder,
+                        }}
+                      >
+                        <span>{toPersianNumbers(events.length)} رویداد</span>
+                        {calendarExpanded ? (
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        )}
+                      </span>
+                    )}
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {calendarExpanded && events.length > 1 && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        style={{ backgroundColor: palette.cardMutedBg, borderColor: palette.cardBorder }}
+                        className="px-5 pb-3 pt-1 border-t divide-y divide-stone-100 overflow-hidden"
+                      >
+                        {events.slice(1, 5).map(ev => (
+                          <div key={ev.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                            <span className="font-bold truncate" style={{ color: palette.cardHeadingText }}>
+                              {ev.title}
+                            </span>
+                            <span
+                              className="px-2 py-0.5 rounded-lg text-[10px] font-black shrink-0 tabular-nums border"
+                              style={{
+                                backgroundColor: palette.cardBg,
+                                color: palette.accentBadgeText,
+                                borderColor: palette.accentBadgeBorder,
+                              }}
+                            >
+                              {toPersianNumbers(ev.eventDate)}
+                            </span>
+                          </div>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
           </section>
         )}
       </div>
@@ -468,7 +680,12 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenStudio('layout')}
-                className="flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-[#071E17] text-[#F3D078] text-xs font-bold hover:bg-[#0D3327] transition-colors cursor-pointer border border-[#F3D078]/25 whitespace-nowrap"
+                style={{
+                  backgroundColor: palette.primaryButtonBg,
+                  color: palette.primaryButtonText,
+                  borderColor: palette.heroBorder,
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-bold hover:opacity-90 transition-opacity cursor-pointer border whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>تنظیمات کامل تم ۳</span>
@@ -479,18 +696,26 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                 className="flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-white border border-stone-200/90 text-stone-800 hover:bg-stone-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-700" />
-                <span>ویرایش دسترسی‌های سریع</span>
+                <span>ویرایش دسترسی‌ها و سایز باکس‌ها</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenStudio('honors')}
+                className="flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-white border border-stone-200/90 text-stone-800 hover:bg-stone-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Award className="w-3.5 h-3.5 text-amber-600" />
+                <span>مدیریت افتخارات (تا ۵ مورد)</span>
               </button>
             </>
           )}
-          {!isAlumniPreview && onOpenCustomizer && (
+          {!isAlumniPreview && onOpenHonorsEditor && (
             <button
               type="button"
-              onClick={onOpenCustomizer}
+              onClick={onOpenHonorsEditor}
               className="flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-white border border-stone-200/90 text-stone-800 hover:bg-stone-50 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Palette className="w-3.5 h-3.5 text-emerald-700" />
-              <span>افتخارات و منوی اصلی</span>
+              <Award className="w-3.5 h-3.5 text-emerald-700" />
+              <span>سفارشی‌ساز کلی تم و منوها</span>
             </button>
           )}
           {onToggleAlumniPreview && (

@@ -694,6 +694,38 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                 onPress: () => navigateDeep('Products'),
               }
             : null,
+        cartable_requests:
+          mobileConfig.detailedShowcaseEnabled?.cartable_requests !== false
+            ? {
+                id: 'detailed_cartable_requests',
+                kicker: `میز خدمات اداری · ${toPersianNumbers(myCartableActive)} پرونده جاری`,
+                title: 'کارتابل درخواست‌ها و مکاتبات اداری',
+                subtitle: 'ثبت درخواست‌های رسمی، پیگیری وضعیت گواهی‌ها، معرفی‌نامه‌ها و مکاتبات مرکز',
+                metaText: 'پیگیری زنده و شفاف مراحل بررسی',
+                ctaLabel: 'ورود به کارتابل',
+                imageUrl: resolveShowcaseImageUrl('cartable_showcase', crextioConfig.showcaseImageOverrides),
+                accentGradient: 'from-[#08261E] via-[#103D30] to-[#071E17]',
+                icon: Inbox,
+                onPress: () => navigateDeep('People'),
+              }
+            : null,
+        synergy_wall:
+          mobileConfig.detailedShowcaseEnabled?.synergy_wall !== false
+            ? {
+                id: 'detailed_synergy_wall',
+                kicker: `شبکه نخبگان · ${toPersianNumbers((synergyPosts || []).length)} فراخوان فعال`,
+                title: 'دیوار هم‌افزایی، تالار گفتگو و همکاری‌های علمی',
+                subtitle:
+                  synergyPosts?.[0]?.title ||
+                  'اشتراک‌گذاری طرح‌های مشترک، همفکری قضایی و تشکیل تیم‌های پژوهشی دانش‌آموختگان',
+                metaText: 'تعامل تخصصی و تبادل تجربه نخبگان',
+                ctaLabel: 'مشاهده دیوار هم‌افزایی',
+                imageUrl: resolveShowcaseImageUrl('synergy_showcase', crextioConfig.showcaseImageOverrides),
+                accentGradient: 'from-[#18162E] via-[#282447] to-[#0B231B]',
+                icon: Users2,
+                onPress: () => navigateDeep('Synergy'),
+              }
+            : null,
       };
 
       mobileConfig.detailedShowcaseOrder.forEach(dId => {
@@ -822,6 +854,32 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                 onPress: () => navigateDeep('Products'),
               }
             : null,
+        cartable: {
+          id: 'cartable_deck',
+          kicker: `میز خدمات اداری · ${toPersianNumbers(myCartableActive)} درخواست جاری`,
+          title: 'کارتابل درخواست‌ها و مکاتبات اداری',
+          subtitle: 'ثبت درخواست‌های رسمی، گواهی‌ها، معرفی‌نامه‌ها و پیگیری آنی پرونده‌های اداری',
+          metaText: `${toPersianNumbers(cartableRequests.length)} پرونده ثبت‌شده در کارتابل`,
+          ctaLabel: 'ورود به کارتابل',
+          imageUrl: resolveShowcaseImageUrl('cartable_showcase', crextioConfig.showcaseImageOverrides),
+          accentGradient: 'from-[#08261E] via-[#103D30] to-[#071E17]',
+          icon: Inbox,
+          onPress: () => navigateDeep('People'),
+        },
+        synergy: {
+          id: 'synergy_deck',
+          kicker: `شبکه نخبگان · ${toPersianNumbers((synergyPosts || []).length)} فراخوان`,
+          title: 'دیوار هم‌افزایی و همکاری‌های علمی',
+          subtitle:
+            synergyPosts?.[0]?.title ||
+            'همفکری تخصصی، تشکیل کارگروه‌های پژوهشی و ارتباط مستقیم با دانش‌آموختگان',
+          metaText: 'تعامل زنده نخبگان مرکز فقه و حقوق اسلامی',
+          ctaLabel: 'دیوار هم‌افزایی',
+          imageUrl: resolveShowcaseImageUrl('synergy_showcase', crextioConfig.showcaseImageOverrides),
+          accentGradient: 'from-[#18162E] via-[#282447] to-[#0B231B]',
+          icon: Users2,
+          onPress: () => navigateDeep('Synergy'),
+        },
       };
 
       mobileConfig.showcaseOrder.forEach(scId => {
@@ -883,6 +941,9 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     activeConsumables.length,
     products.length,
     featuredProducts,
+    myCartableActive,
+    cartableRequests.length,
+    synergyPosts,
   ]);
 
   // Independent, de-merged Service List Tabs ordered cleanly by mobileConfig.servicesListOrder

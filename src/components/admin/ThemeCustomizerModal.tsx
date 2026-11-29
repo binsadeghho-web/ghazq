@@ -8,7 +8,11 @@ import {
 } from '../../types';
 import { DEFAULT_BENTO_CARDS, DEFAULT_HERO_STATS } from '../../data/mockData';
 import { SlidersHorizontal, X, RotateCcw, CheckCircle2 } from 'lucide-react';
-import { CustomizerTabBar } from './theme_customizer_subcomponents/CustomizerTabBar';
+import {
+  CustomizerTabBar,
+  PrimaryCustomizerGroup,
+  resolveCustomizerGroupAndSubTab,
+} from './theme_customizer_subcomponents/CustomizerTabBar';
 import { CustomizerModulesTab } from './theme_customizer_subcomponents/CustomizerModulesTab';
 import { CustomizerRulingsTab } from './theme_customizer_subcomponents/CustomizerRulingsTab';
 import { CustomizerResearchTab } from './theme_customizer_subcomponents/CustomizerResearchTab';
@@ -19,6 +23,7 @@ import { CustomizerBentoCardsTab } from './theme_customizer_subcomponents/Custom
 import { CustomizerStylingModesTab } from './theme_customizer_subcomponents/CustomizerStylingModesTab';
 import { HonorsManagerEditor, UnifiedShowcaseManagerEditor } from './theme_customizer_subcomponents/CustomizerHonorsUnifiedTab';
 import { CustomizerNavigationTab } from './theme_customizer_subcomponents/CustomizerNavigationTab';
+import { MobileStudioPanel } from '../crextio/MobileStudioPanel';
 
 interface ThemeCustomizerModalProps {
   isOpen: boolean;
@@ -27,6 +32,7 @@ interface ThemeCustomizerModalProps {
 }
 
 export type CustomizerTab =
+  | PrimaryCustomizerGroup
   | 'modules'
   | 'navigation'
   | 'honors'
@@ -44,7 +50,8 @@ export type CustomizerTab =
   | 'styling'
   | 'showcase'
   | 'cards'
-  | 'stats';
+  | 'stats'
+  | 'mobile';
 
 export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
   isOpen,
@@ -63,6 +70,8 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
   }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
+
+  const { subTab: resolvedSubTab } = resolveCustomizerGroupAndSubTab(activeTab);
 
   const handleToggle = (key: keyof CrextioDashboardConfig) => {
     const currentVal = crextioConfig[key];
@@ -168,23 +177,22 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
         initial={{ opacity: 0, scale: 0.96, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 15 }}
-        className="bg-[#FCFCFA] rounded-t-[26px] sm:rounded-[36px] w-full max-w-3xl border border-stone-200 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[92vh]"
+        className="bg-[#FCFCFA] rounded-t-[26px] sm:rounded-[32px] w-full max-w-4xl border border-stone-200 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[92vh]"
       >
         {/* Header */}
-        <div className="p-4 sm:p-6 bg-[#F5F4EE] border-b border-stone-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="p-4 sm:p-5 bg-[#071E17] text-white border-b border-[#D4AF37]/25 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-emerald-800 text-white flex items-center justify-center shadow-md shrink-0">
-              <SlidersHorizontal className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-300" />
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white/10 border border-[#D4AF37]/40 text-[#F3D078] flex items-center justify-center shadow-xs shrink-0">
+              <SlidersHorizontal className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-lg font-extrabold text-stone-900 truncate">سفارشی‌ساز فوق‌پیشرفته تم ۲ (پرتال دانش‌آموختگان)</h3>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] sm:text-[11px] font-bold shrink-0">
-                  ویژه مدیران
-                </span>
+                <h3 className="text-sm sm:text-base font-black text-white truncate">
+                  تنظیمات کامل و یکپارچه تم ۲ (پرتال دانش‌آموختگان)
+                </h3>
               </div>
-              <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 line-clamp-1">
-                تغییر زنده و پویا در نحوه چیدمان، ویترین‌ها، کارت‌ها و نحوه نمایش بخش‌های داشبورد تم دوم
+              <p className="text-[11px] sm:text-xs text-emerald-100/75 mt-0.5 line-clamp-1">
+                دسته‌بندی ۵بخشی شفاف برای ویرایش سریع چیدمان، ویترین‌ها، متون، رنگ و نسخه موبایل
               </p>
             </div>
           </div>
@@ -192,7 +200,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-full hover:bg-stone-200/80 flex items-center justify-center text-stone-500 transition-colors cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-stone-200 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -200,12 +208,12 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
 
         {/* Navigation Tabs Bar */}
         <div className="shrink-0">
-          <CustomizerTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
+          <CustomizerTabBar activeTab={resolvedSubTab} onSelectTab={setActiveTab} />
         </div>
 
         {/* Content Body */}
         <div className="p-4 sm:p-6 overflow-y-auto overscroll-y-contain space-y-6 flex-1 min-h-0 text-stone-800 text-xs">
-          {activeTab === 'modules' && (
+          {resolvedSubTab === 'modules' && (
             <CustomizerModulesTab
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -214,7 +222,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'navigation' && (
+          {resolvedSubTab === 'navigation' && (
             <CustomizerNavigationTab
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -222,7 +230,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'honors' && (
+          {resolvedSubTab === 'honors' && (
             <HonorsManagerEditor
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -230,7 +238,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'unified' && (
+          {resolvedSubTab === 'unified' && (
             <UnifiedShowcaseManagerEditor
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -238,7 +246,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'rulings' && (
+          {resolvedSubTab === 'rulings' && (
             <CustomizerRulingsTab
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -248,7 +256,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'research' && (
+          {resolvedSubTab === 'research' && (
             <CustomizerResearchTab
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -257,13 +265,13 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {(activeTab === 'courses' ||
-            activeTab === 'counseling' ||
-            activeTab === 'welfare' ||
-            activeTab === 'books' ||
-            activeTab === 'multimedia') && (
+          {(resolvedSubTab === 'courses' ||
+            resolvedSubTab === 'counseling' ||
+            resolvedSubTab === 'welfare' ||
+            resolvedSubTab === 'books' ||
+            resolvedSubTab === 'multimedia') && (
             <CustomizerShowcaseTabs
-              activeTab={activeTab}
+              activeTab={resolvedSubTab}
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
               triggerSuccess={triggerSuccess}
@@ -271,9 +279,9 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {(activeTab === 'hero' || activeTab === 'stats') && (
+          {(resolvedSubTab === 'hero' || resolvedSubTab === 'stats') && (
             <CustomizerHeroStatsTab
-              activeTab={activeTab}
+              activeTab={resolvedSubTab}
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
               triggerSuccess={triggerSuccess}
@@ -288,7 +296,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'fonts' && (
+          {resolvedSubTab === 'fonts' && (
             <CustomizerFontsTab
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
@@ -296,7 +304,7 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {activeTab === 'cards' && (
+          {resolvedSubTab === 'cards' && (
             <CustomizerBentoCardsTab
               currentCards={currentCards}
               editingCardId={editingCardId}
@@ -312,13 +320,23 @@ export const ThemeCustomizerModal: React.FC<ThemeCustomizerModalProps> = ({
             />
           )}
 
-          {(activeTab === 'modes' || activeTab === 'styling' || activeTab === 'showcase') && (
+          {(resolvedSubTab === 'modes' || resolvedSubTab === 'styling' || resolvedSubTab === 'showcase') && (
             <CustomizerStylingModesTab
-              activeTab={activeTab}
+              activeTab={resolvedSubTab}
               crextioConfig={crextioConfig}
               updateCrextioConfig={updateCrextioConfig}
               triggerSuccess={triggerSuccess}
               handleToggle={handleToggle}
+            />
+          )}
+
+          {resolvedSubTab === 'mobile' && (
+            <MobileStudioPanel
+              crextioConfig={crextioConfig}
+              commit={updates => {
+                updateCrextioConfig(updates);
+                triggerSuccess();
+              }}
             />
           )}
         </div>

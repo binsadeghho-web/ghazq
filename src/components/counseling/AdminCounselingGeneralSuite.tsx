@@ -32,6 +32,7 @@ import { GeneralCounselingTariffsTab } from './GeneralCounselingTariffsTab';
 import { PsychologicalTestsTab } from './PsychologicalTestsTab';
 import { CounselingCalendarAndDossierSuite } from './CounselingCalendarAndDossierSuite';
 import { CounselingGeneralShowcaseEditorModal } from '../crextio/CounselingGeneralShowcaseEditorModal';
+import { CounselingShowcaseWorkshopsSyncStrip } from './CounselingShowcaseWorkshopsSyncStrip';
 import { ModuleFallback } from '../common/ModuleFallback';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { isReadOnlyObserverRole } from '../../utils/rbacPolicy';
@@ -87,6 +88,10 @@ export const AdminCounselingGeneralSuite: React.FC<AdminCounselingGeneralSuitePr
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    setAdminWorkspace(initialWorkspace);
+  }, [initialWorkspace]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'scheduled' | 'attended' | 'cancelled'>('all');
@@ -487,12 +492,18 @@ export const AdminCounselingGeneralSuite: React.FC<AdminCounselingGeneralSuitePr
 
       {/* WORKSPACE 2: DEDICATED COUNSELING WORKSHOPS ADMIN ENGINE */}
       {adminWorkspace === 'workshops' && (
-        <Suspense fallback={<ModuleFallback />}>
-          <CoursesSection
-            mode="counseling_workshop"
+        <div className="space-y-5">
+          <CounselingShowcaseWorkshopsSyncStrip
+            isAdminMode={!isObserver}
             onOpenShowcaseEditor={!isObserver ? () => setShowcaseEditorOpen(true) : undefined}
           />
-        </Suspense>
+          <Suspense fallback={<ModuleFallback />}>
+            <CoursesSection
+              mode="counseling_workshop"
+              onOpenShowcaseEditor={!isObserver ? () => setShowcaseEditorOpen(true) : undefined}
+            />
+          </Suspense>
+        </div>
       )}
 
       {/* WORKSPACE 1: DEDICATED COUNSELING BOOKING ADMIN ENGINE */}

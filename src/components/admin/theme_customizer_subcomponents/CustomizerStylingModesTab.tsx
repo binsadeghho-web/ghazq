@@ -137,28 +137,9 @@ export const CustomizerStylingModesTab: React.FC<CustomizerStylingModesTabProps>
           </div>
         </div>
 
-        {/* Editable Titles */}
-        <div className="p-5 rounded-3xl bg-[#F5F4EE] border border-stone-200 space-y-3">
-          <h4 className="font-extrabold text-sm text-stone-900">تیتر اختصاصی هدر داشبورد</h4>
-          <div className="space-y-2">
-            <label className="text-[11px] font-bold text-stone-600">عنوان اصلی:</label>
-            <input
-              type="text"
-              value={crextioConfig.heroTitle || ''}
-              onChange={e => updateCrextioConfig({ heroTitle: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-2xl bg-white border border-stone-200 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-bold"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-[11px] font-bold text-stone-600">زیرعنوان توضیحی:</label>
-            <input
-              type="text"
-              value={crextioConfig.heroSubtitle || ''}
-              onChange={e => updateCrextioConfig({ heroSubtitle: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-2xl bg-white border border-stone-200 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-medium"
-            />
-          </div>
+        {/* Clean pointer to Hero Texts */}
+        <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 text-xs text-emerald-950 font-medium">
+          ویرایش عنوان، زیرعنوان و الگوی خوش‌آمدگویی هدر در تب <span className="font-black">«هدر، خوش‌آمد و آمار»</span> قرار دارد تا تنظیمات تکراری ایجاد نشود.
         </div>
       </div>
     );

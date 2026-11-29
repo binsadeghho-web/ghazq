@@ -479,93 +479,131 @@ export const DashboardWidgetsSuite: React.FC<DashboardWidgetsSuiteProps> = ({
 
   const renderStatusCard = (fullSpanClass?: string) => {
     if (!widgetConfig.showStatusSummaryWidget) return null;
+    const totalActiveCount =
+      myCartableActive + myEnrolledCourses + myCounselingActive + myWelfareActive;
+
+    const metrics = [
+      {
+        key: 'People',
+        label: 'درخواست کارتابل جاری',
+        sub: 'پیگیری اداری',
+        val: myCartableActive,
+        icon: Inbox,
+        iconWrap: 'bg-[#0C4A38]/10 text-[#0C4A38] border-[#0C4A38]/20',
+        hoverBg: 'hover:bg-[#EEF5F1]',
+        arrowColor: 'text-[#0C4A38]',
+      },
+      {
+        key: 'Courses',
+        label: 'دوره‌های ثبت‌نام‌شده',
+        sub: 'آموزش تخصصی',
+        val: myEnrolledCourses,
+        icon: BookOpen,
+        iconWrap: 'bg-[#D4AF37]/15 text-[#946B13] border-[#D4AF37]/30',
+        hoverBg: 'hover:bg-[#FAF4E3]',
+        arrowColor: 'text-[#946B13]',
+      },
+      {
+        key: 'Counseling',
+        label: 'نوبت مشاوره فعال',
+        sub: 'مشاوره و راهنمایی',
+        val: myCounselingActive,
+        icon: HeartHandshake,
+        iconWrap: 'bg-teal-700/10 text-teal-800 border-teal-700/20',
+        hoverBg: 'hover:bg-[#ECF6F5]',
+        arrowColor: 'text-teal-800',
+      },
+      {
+        key: 'Welfare',
+        label: 'پرونده تسهیلات رفاهی',
+        sub: 'صندوق و اقامتگاه',
+        val: myWelfareActive,
+        icon: Gift,
+        iconWrap: 'bg-amber-700/10 text-amber-900 border-amber-700/20',
+        hoverBg: 'hover:bg-[#F9F3E6]',
+        arrowColor: 'text-amber-900',
+      },
+    ];
+
     return (
       <div
-        className={`${fullSpanClass || ''} h-full bg-[#FCFCF9] rounded-2xl sm:rounded-[26px] ${
-          compactHeight ? 'p-4' : 'p-4 sm:p-6'
-        } border border-[#DFD8C4] shadow-[0_8px_24px_-18px_rgba(7,30,23,0.12)] flex flex-col justify-between`}
+        className={`${fullSpanClass || ''} h-full bg-[#FCFCF9] rounded-2xl sm:rounded-[26px] border border-[#DFD8C4] shadow-[0_12px_30px_-20px_rgba(7,30,23,0.16)] overflow-hidden flex flex-col justify-between`}
       >
-        <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[#ECE6D6] gap-2">
-          <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-black text-[#071E17] truncate">
-              {crextioConfig.statusWidgetTitle || 'خلاصه وضعیت پرونده‌ها و خدمات من'}
-            </h3>
-            <p className="text-[11px] sm:text-xs text-[#525E58] mt-0.5 line-clamp-1">
-              {crextioConfig.statusWidgetSubtitle || 'نمای یکپارچه و بلادرنگ فعالیت‌های جاری شما در سامانه'}
-            </p>
+        {/* Subtle Architectural Gold-Emerald Top Accent */}
+        <div className="h-1 w-full bg-gradient-to-l from-[#071E17] via-[#0F4C3A] to-[#D4AF37]" />
+
+        <div className={`${compactHeight ? 'p-4' : 'p-4 sm:p-6'} flex-1 flex flex-col justify-between gap-4`}>
+          <div className="flex items-start justify-between pb-3 border-b border-[#ECE6D6] gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-[#071E17] text-[#F3D078] border border-[#D4AF37]/35 flex items-center justify-center shrink-0 shadow-xs">
+                <Inbox className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-black text-[#071E17] truncate">
+                  {crextioConfig.statusWidgetTitle || 'خلاصه وضعیت پرونده‌ها و خدمات من'}
+                </h3>
+                <p className="text-[11px] sm:text-xs text-[#525E58] mt-0.5 line-clamp-1">
+                  {crextioConfig.statusWidgetSubtitle || 'نمای یکپارچه و بلادرنگ فعالیت‌های جاری شما در سامانه'}
+                  <span aria-hidden="true" className="mx-1.5 text-[#C7BEA6]">·</span>
+                  <span className="font-extrabold text-[#0C4A38] tabular-nums">
+                    {toPersianNumbers(totalActiveCount)} مورد فعال
+                  </span>
+                </p>
+              </div>
+            </div>
+            {showAdminControls && (
+              <button
+                type="button"
+                onClick={() => handleToggleWidget('showStatusSummaryWidget')}
+                className="text-[11px] font-bold text-[#525E58] hover:text-rose-700 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-[#F4F0E4] hover:bg-rose-50 border border-[#DFD8C4] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                خاموش کردن ویجت
+              </button>
+            )}
           </div>
-          {showAdminControls && (
-            <button
-              type="button"
-              onClick={() => handleToggleWidget('showStatusSummaryWidget')}
-              className="text-[11px] font-bold text-[#525E58] hover:text-rose-700 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-[#F4F0E4] hover:bg-rose-50 border border-[#DFD8C4] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              خاموش کردن ویجت
-            </button>
-          )}
-        </div>
 
-        {/* Unboxed Hairline-Divided 4-Column Metric Ledger */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[#E5DEC9] rounded-2xl bg-[#FAF8F2] border border-[#E5DEC9] overflow-hidden">
-          <button
-            type="button"
-            onClick={() => onNavigateTab?.('People')}
-            className={`text-right ${compactHeight ? 'p-3' : 'p-3.5 sm:p-4'} hover:bg-[#F2F7F4] transition-colors cursor-pointer group`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <Inbox className="w-4.5 h-4.5 text-[#0C4A38] group-hover:scale-105 transition-transform" />
-              <ArrowUpLeft className="w-3.5 h-3.5 text-[#0C4A38] opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <p className={`${compactHeight ? 'text-xl' : 'text-2xl'} font-black text-[#071E17] tabular-nums`}>
-              {toPersianNumbers(myCartableActive)}
-            </p>
-            <p className="text-[11px] font-bold text-[#525E58] mt-0.5 line-clamp-1">درخواست کارتابل جاری</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab?.('Courses')}
-            className={`text-right ${compactHeight ? 'p-3' : 'p-3.5 sm:p-4'} hover:bg-[#FAF5E6] transition-colors cursor-pointer group`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <BookOpen className="w-4.5 h-4.5 text-[#B88928] group-hover:scale-105 transition-transform" />
-              <ArrowUpLeft className="w-3.5 h-3.5 text-[#B88928] opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <p className={`${compactHeight ? 'text-xl' : 'text-2xl'} font-black text-[#071E17] tabular-nums`}>
-              {toPersianNumbers(myEnrolledCourses)}
-            </p>
-            <p className="text-[11px] font-bold text-[#525E58] mt-0.5 line-clamp-1">دوره‌های ثبت‌نام‌شده</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab?.('Counseling')}
-            className={`text-right ${compactHeight ? 'p-3' : 'p-3.5 sm:p-4'} hover:bg-[#F2F7F4] transition-colors cursor-pointer group`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <HeartHandshake className="w-4.5 h-4.5 text-[#0C4A38] group-hover:scale-105 transition-transform" />
-              <ArrowUpLeft className="w-3.5 h-3.5 text-[#0C4A38] opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <p className={`${compactHeight ? 'text-xl' : 'text-2xl'} font-black text-[#071E17] tabular-nums`}>
-              {toPersianNumbers(myCounselingActive)}
-            </p>
-            <p className="text-[11px] font-bold text-[#525E58] mt-0.5 line-clamp-1">نوبت مشاوره فعال</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab?.('Welfare')}
-            className={`text-right ${compactHeight ? 'p-3' : 'p-3.5 sm:p-4'} hover:bg-[#FAF5E6] transition-colors cursor-pointer group`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <Gift className="w-4.5 h-4.5 text-[#8A6314] group-hover:scale-105 transition-transform" />
-              <ArrowUpLeft className="w-3.5 h-3.5 text-[#8A6314] opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <p className={`${compactHeight ? 'text-xl' : 'text-2xl'} font-black text-[#071E17] tabular-nums`}>
-              {toPersianNumbers(myWelfareActive)}
-            </p>
-            <p className="text-[11px] font-bold text-[#525E58] mt-0.5 line-clamp-1">پرونده تسهیلات رفاهی</p>
-          </button>
+          {/* Refined 4-Column Tactile Metric Ledger */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {metrics.map(item => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => onNavigateTab?.(item.key)}
+                  className={`text-right rounded-2xl bg-[#FAF8F2] ${item.hoverBg} border border-[#E6DFCB] hover:border-[#CBBF9B] ${
+                    compactHeight ? 'p-3' : 'p-3.5 sm:p-4'
+                  } transition-all cursor-pointer group flex flex-col justify-between gap-2.5`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${item.iconWrap}`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <ArrowUpLeft
+                      className={`w-3.5 h-3.5 ${item.arrowColor} opacity-35 group-hover:opacity-100 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0`}
+                    />
+                  </div>
+                  <div>
+                    <p
+                      className={`${
+                        compactHeight ? 'text-xl' : 'text-2xl sm:text-[26px]'
+                      } font-black text-[#071E17] tabular-nums leading-none`}
+                    >
+                      {toPersianNumbers(item.val)}
+                    </p>
+                    <p className="text-[11px] font-extrabold text-[#162C24] mt-1.5 line-clamp-1">
+                      {item.label}
+                    </p>
+                    <p className="text-[10px] font-medium text-[#6B756F] mt-0.5 line-clamp-1">
+                      {item.sub}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     );
@@ -575,71 +613,93 @@ export const DashboardWidgetsSuite: React.FC<DashboardWidgetsSuiteProps> = ({
     if (!widgetConfig.showEventsCalendarWidget) return null;
     return (
       <div
-        className={`${fullSpanClass || ''} h-full bg-[#FCFCF9] rounded-2xl sm:rounded-[26px] ${
-          compactHeight ? 'p-4' : 'p-4 sm:p-6'
-        } border border-[#DFD8C4] shadow-[0_8px_24px_-18px_rgba(7,30,23,0.12)] flex flex-col justify-between`}
+        className={`${fullSpanClass || ''} h-full bg-[#FCFCF9] rounded-2xl sm:rounded-[26px] border border-[#DFD8C4] shadow-[0_12px_30px_-20px_rgba(7,30,23,0.16)] overflow-hidden flex flex-col justify-between`}
       >
-        <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[#ECE6D6] gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#071E17] text-[#F3D078] flex items-center justify-center shrink-0">
-              <Calendar className="w-4.5 h-4.5" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-black text-[#071E17] truncate">
-                {crextioConfig.eventsCalendarTitle || 'تقویم رویدادها و مهلت‌های مرکز'}
-              </h3>
-              <p className="text-[11px] sm:text-xs text-[#525E58] line-clamp-1">
-                {crextioConfig.eventsCalendarSubtitle || 'نشست‌های علمی، کارگاه‌ها و فراخوان‌های پیش‌رو'}
-              </p>
-            </div>
-          </div>
-          {showAdminControls && (
-            <button
-              type="button"
-              onClick={() => handleToggleWidget('showEventsCalendarWidget')}
-              className="text-[11px] font-bold text-[#525E58] hover:text-rose-700 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-[#F4F0E4] hover:bg-rose-50 border border-[#DFD8C4] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              خاموش کردن تقویم
-            </button>
-          )}
-        </div>
+        <div className="h-1 w-full bg-gradient-to-l from-[#D4AF37] via-[#0F4C3A] to-[#071E17]" />
 
-        <div className={`space-y-2 ${compactHeight ? 'max-h-[150px]' : 'max-h-[210px]'} overflow-y-auto pr-1`}>
-          {events.length === 0 ? (
-            <p className="text-xs text-[#525E58] py-6 text-center">رویدادی در تقویم ثبت نشده است.</p>
-          ) : (
-            events.map(ev => (
-              <div
-                key={ev.id}
-                className="p-3 rounded-xl bg-[#FAF8F2] border border-[#E5DEC9] flex items-start justify-between gap-3"
-              >
-                <div className="space-y-1 min-w-0">
-                  <p className="text-xs font-extrabold text-[#071E17] truncate">{ev.title}</p>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#525E58]">
-                    <span>{ev.categoryTitle}</span>
-                    <span aria-hidden="true" className="text-stone-300">·</span>
-                    <span className="font-bold text-[#0C4A38] tabular-nums">{toPersianNumbers(ev.eventDate)}</span>
-                    {ev.eventTime && (
-                      <>
-                        <span aria-hidden="true" className="text-stone-300">·</span>
-                        <span className="tabular-nums">{toPersianNumbers(ev.eventTime)}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                {showAdminControls && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteEvent(ev.id)}
-                    className="text-stone-400 hover:text-rose-600 p-1.5 cursor-pointer shrink-0"
-                    title="حذف رویداد"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
+        <div className={`${compactHeight ? 'p-4' : 'p-4 sm:p-6'} flex-1 flex flex-col justify-between gap-3.5`}>
+          <div className="flex items-start justify-between pb-3 border-b border-[#ECE6D6] gap-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-[#071E17] text-[#F3D078] border border-[#D4AF37]/35 flex items-center justify-center shrink-0 shadow-xs">
+                <Calendar className="w-4.5 h-4.5" />
               </div>
-            ))
-          )}
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-black text-[#071E17] truncate">
+                  {crextioConfig.eventsCalendarTitle || 'تقویم رویدادها و مهلت‌های مرکز'}
+                </h3>
+                <p className="text-[11px] sm:text-xs text-[#525E58] mt-0.5 line-clamp-1">
+                  {crextioConfig.eventsCalendarSubtitle || 'نشست‌های علمی، کارگاه‌ها و فراخوان‌های پیش‌رو'}
+                  {events.length > 0 && (
+                    <>
+                      <span aria-hidden="true" className="mx-1.5 text-[#C7BEA6]">·</span>
+                      <span className="font-extrabold text-[#0C4A38] tabular-nums">
+                        {toPersianNumbers(events.length)} رویداد
+                      </span>
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+            {showAdminControls && (
+              <button
+                type="button"
+                onClick={() => handleToggleWidget('showEventsCalendarWidget')}
+                className="text-[11px] font-bold text-[#525E58] hover:text-rose-700 px-2.5 py-1.5 min-h-[34px] rounded-xl bg-[#F4F0E4] hover:bg-rose-50 border border-[#DFD8C4] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                خاموش کردن تقویم
+              </button>
+            )}
+          </div>
+
+          <div className={`space-y-2 ${compactHeight ? 'max-h-[156px]' : 'max-h-[215px]'} overflow-y-auto pr-1`}>
+            {events.length === 0 ? (
+              <div className="py-6 px-4 rounded-2xl bg-[#FAF8F2] border border-dashed border-[#DFD8C4] text-center">
+                <p className="text-xs font-bold text-[#525E58]">رویدادی در تقویم ثبت نشده است.</p>
+              </div>
+            ) : (
+              events.map(ev => (
+                <div
+                  key={ev.id}
+                  className="p-3 rounded-2xl bg-[#FAF8F2] hover:bg-[#F3EFE2] border border-[#E6DFCB] transition-colors flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="px-2.5 py-1.5 rounded-xl bg-[#071E17] text-[#F3D078] border border-[#D4AF37]/30 text-center shrink-0 min-w-[74px]">
+                      <div className="text-[10px] font-black tabular-nums leading-tight">
+                        {toPersianNumbers(ev.eventDate)}
+                      </div>
+                      {ev.eventTime && (
+                        <div className="text-[9px] text-emerald-100/80 tabular-nums mt-0.5">
+                          {toPersianNumbers(ev.eventTime)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs font-extrabold text-[#071E17] truncate">{ev.title}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#525E58]">
+                        <span className="font-semibold text-[#0C4A38]">{ev.categoryTitle}</span>
+                        {ev.locationOrMode && (
+                          <>
+                            <span aria-hidden="true" className="text-stone-300">·</span>
+                            <span className="truncate">{ev.locationOrMode}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {showAdminControls && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteEvent(ev.id)}
+                      className="text-stone-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer shrink-0 transition-colors"
+                      title="حذف رویداد"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     );

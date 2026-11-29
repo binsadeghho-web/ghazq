@@ -62,6 +62,8 @@ const MOBILE_SHOWCASE_LABELS: Record<MobileServiceShowcaseId, string> = {
   research: 'راهبری پژوهش و مقاله',
   welfare: 'تسهیلات، اقامتگاه و رفاهیات',
   products: 'کتاب و محصولات چند رسانه‌ای',
+  cartable: 'کارتابل درخواست‌ها و مکاتبات',
+  synergy: 'دیوار هم‌افزایی نخبگان',
 };
 
 const MOBILE_DETAILED_SHOWCASE_META: Record<
@@ -165,6 +167,20 @@ const MOBILE_DETAILED_SHOWCASE_META: Record<
     defaultTitle: 'کتاب‌ها، نشست‌ها و درس‌گفتارهای چندرسانه‌ای',
     defaultSubtitle: 'موسوعه‌های فقهی، آثار مرجع و فایل‌های صوتی جلسات',
     defaultCta: 'نمایشگاه آثار',
+  },
+  cartable_requests: {
+    label: 'کارتابل درخواست‌ها و مکاتبات اداری',
+    defaultKicker: 'میز خدمات اداری',
+    defaultTitle: 'کارتابل درخواست‌ها و مکاتبات اداری',
+    defaultSubtitle: 'ثبت درخواست‌های رسمی، گواهی‌ها و پیگیری آنی پرونده‌ها',
+    defaultCta: 'ورود به کارتابل',
+  },
+  synergy_wall: {
+    label: 'دیوار هم‌افزایی و همکاری‌های علمی',
+    defaultKicker: 'شبکه نخبگان',
+    defaultTitle: 'دیوار هم‌افزایی، تالار گفتگو و همکاری‌های علمی',
+    defaultSubtitle: 'اشتراک‌گذاری طرح‌های مشترک و تشکیل تیم‌های پژوهشی دانش‌آموختگان',
+    defaultCta: 'مشاهده دیوار هم‌افزایی',
   },
 };
 
@@ -719,7 +735,7 @@ export const MobileStudioPanel: React.FC<MobileStudioPanelProps> = ({
               <span>مدیریت پیشرفته «ویترین خدمات» موبایل (متن، عکس، ترتیب و تفکیک زیرخدمات)</span>
             </h4>
             <p className="text-[10px] text-stone-500 mt-0.5">
-              بین حالت ساده (۷ بخش اصلی) یا حالت پیشرفته و تفصیلی (نمایش مستقیم کارگاه‌ها، اطلاعیه‌ها، تسهیلات اضطراری، صندوق، اسکان و...) جابه‌جا شوید و متن و تصویر هر کارت را مستقیماً ویرایش کنید.
+              بین حالت ساده ({toPersianNumbers(m.showcaseOrder.length)} بخش اصلی) یا حالت پیشرفته و تفصیلی (نمایش مستقیم کارگاه‌ها، اطلاعیه‌ها، کارتابل، هم‌افزایی، ماژول‌های رفاهیات و...) جابه‌جا شوید و متن و تصویر هر کارت را مستقیماً ویرایش کنید.
             </p>
           </div>
 

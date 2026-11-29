@@ -88,6 +88,8 @@ export const DEFAULT_SHOWCASE_IMAGES: Record<string, string> = {
   welfare_showcase: showcaseWelfareHospitalityImg,
   multimedia_showcase: productAudioLecturesImg,
   books_showcase: productBookJurisprudenceImg,
+  cartable_showcase: showcaseRulingsJusticeImg,
+  synergy_showcase: showcaseCounselingDialogueImg,
 };
 
 export const SHOWCASE_IMAGE_LABELS: Array<{ key: string; title: string; desc: string }> = [
@@ -102,6 +104,8 @@ export const SHOWCASE_IMAGE_LABELS: Array<{ key: string; title: string; desc: st
   { key: 'welfare_showcase', title: 'تصویر ویترین رفاهیات و تسهیلات', desc: 'تصویر خدمات رفاهی، وام و اقامتگاه‌ها' },
   { key: 'multimedia_showcase', title: 'تصویر ویترین درس‌گفتارها و چندرسانه‌ای', desc: 'پوستر آرشیو صوت و تصویر جلسات' },
   { key: 'books_showcase', title: 'تصویر ویترین کتاب و محصولات چند رسانه‌ای', desc: 'تصویر موسوعه‌ها، چندرسانه‌ای و صوت تخصصی' },
+  { key: 'cartable_showcase', title: 'تصویر ویترین کارتابل درخواست‌ها', desc: 'تصویر کارت کارتابل اداری و پیگیری درخواست‌ها' },
+  { key: 'synergy_showcase', title: 'تصویر ویترین دیوار هم‌افزایی', desc: 'تصویر کارت تالار هم‌افزایی و همیاری علمی نخبگان' },
 ];
 
 export const BUILTIN_HONOR_IMAGES: Record<string, string> = {

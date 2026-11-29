@@ -213,6 +213,25 @@ export const HonorsManagerEditor: React.FC<EditorBaseProps> = ({
             />
           </div>
           <div>
+            <label className="block text-[11px] font-bold text-stone-700 mb-1">حرکت خودکار ویترین</label>
+            <button
+              type="button"
+              onClick={() => {
+                updateCrextioConfig({
+                  honorsAutoMotion: crextioConfig.honorsAutoMotion !== true,
+                });
+                triggerSuccess?.();
+              }}
+              className={`w-full px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                crextioConfig.honorsAutoMotion === true
+                  ? 'bg-emerald-800 text-white border-emerald-800'
+                  : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
+              }`}
+            >
+              {crextioConfig.honorsAutoMotion === true ? 'حرکت خودکار: روشن' : 'حرکت خودکار: خاموش (ثابت)'}
+            </button>
+          </div>
+          <div>
             <label className="block text-[11px] font-bold text-stone-700 mb-1">ارتفاع ویترین</label>
             <select
               value={honorLayout.scale || 'normal'}

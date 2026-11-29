@@ -42,6 +42,8 @@ const SHOWCASE_LABELS: Record<MobileServiceShowcaseId, string> = {
   research: 'راهبری پژوهش و مقاله',
   welfare: 'تسهیلات، اقامتگاه و رفاهیات',
   products: 'کتاب و محصولات چند رسانه‌ای',
+  cartable: 'کارتابل درخواست‌ها و مکاتبات',
+  synergy: 'تالار و دیوار هم‌افزایی نخبگان',
 };
 
 const DETAILED_SHOWCASE_META: Record<
@@ -151,6 +153,20 @@ const DETAILED_SHOWCASE_META: Record<
     defaultTitle: 'کتاب‌ها، نشست‌ها و درس‌گفتارهای چندرسانه‌ای',
     defaultSubtitle: 'موسوعه‌های فقهی، آثار مرجع و فایل‌های صوتی جلسات',
     defaultCta: 'نمایشگاه آثار',
+  },
+  cartable_requests: {
+    label: 'کارتابل درخواست‌ها و مکاتبات اداری',
+    defaultKicker: 'پیگیری مکاتبات رسمی',
+    defaultTitle: 'کارتابل درخواست‌ها و نامه‌های اداری',
+    defaultSubtitle: 'ارسال درخواست به دبیرخانه و کمیسیون‌ها و دریافت کد رهگیری لحظه‌ای',
+    defaultCta: 'ورود به کارتابل',
+  },
+  synergy_wall: {
+    label: 'تالار و دیوار هم‌افزایی نخبگان',
+    defaultKicker: 'شبکه همفکری و ایده‌پردازی',
+    defaultTitle: 'دیوار هم‌افزایی و همکاری علمی',
+    defaultSubtitle: 'طرح ایده‌های اجرایی و همکاری پژوهشی میان دانش‌آموختگان',
+    defaultCta: 'مشاهده تالار هم‌افزایی',
   },
 };
 
@@ -463,7 +479,7 @@ export const Theme3ShowcaseEditorSection: React.FC<Theme3ShowcaseEditorSectionPr
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              حالت ساده (۷ بخش)
+              حالت ساده ({toPersianNumbers(CANONICAL_MOBILE_SHOWCASE_ORDER.length)} بخش)
             </button>
             <button
               type="button"
@@ -474,7 +490,7 @@ export const Theme3ShowcaseEditorSection: React.FC<Theme3ShowcaseEditorSectionPr
                   : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              حالت پیشرفته و تفصیلی (۱۴ کارت)
+              حالت پیشرفته و تفصیلی ({toPersianNumbers(CANONICAL_MOBILE_DETAILED_SHOWCASE_ORDER.length)} کارت)
             </button>
           </div>
         </div>

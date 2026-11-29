@@ -1401,6 +1401,28 @@ class ApiClient {
     });
   }
 
+  async getMyThemePreference() {
+    return this.request<{ theme3Palette: 'emerald_gold' | 'sapphire_pearl'; hasCustomSelection: boolean; version?: number }>(
+      '/api/users/me/theme-preference'
+    );
+  }
+
+  async updateMyThemePreference(
+    theme3Palette: 'emerald_gold' | 'sapphire_pearl',
+    expectedVersion?: number
+  ) {
+    return this.request<{ theme3Palette: 'emerald_gold' | 'sapphire_pearl'; hasCustomSelection: boolean; version?: number }>(
+      '/api/users/me/theme-preference',
+      {
+        method: 'PUT',
+        body: JSON.stringify({
+          theme3Palette,
+          ...(expectedVersion !== undefined ? { _baseVersion: expectedVersion } : {}),
+        }),
+      }
+    );
+  }
+
   async uploadProfilePicture(base64Data: string, filename?: string) {
     return this.request<{ success: boolean; url: string; filename: string; message: string }>('/api/upload/profile-picture', {
       method: 'POST',
