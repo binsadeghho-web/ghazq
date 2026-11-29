@@ -204,7 +204,7 @@ export const AlumniDirectorySection: React.FC<AlumniDirectorySectionProps> = ({ 
               <GraduationCap className="w-5 h-5 text-emerald-300" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-stone-900">بانک جامع دانش‌آموختگان فقه و قضا</h2>
+              <h2 className="text-xl font-black text-stone-900">بانک جامع دانش‌آموختگان مرکز فقه و حقوق اسلامی</h2>
               <p className="text-xs text-stone-500 mt-0.5">
                 پرونده الکترونیک ۴ سربرگه هویتی، علمی، حوزوی و شغلی (مخصوص مدیر عالی و مسئولین)
               </p>
@@ -1183,7 +1183,7 @@ const AlumniDossierModal: React.FC<AlumniDossierModalProps> = ({
           {activeTab === 'association' && (
             <div className="space-y-4">
               <h4 className="font-black text-stone-900 text-sm border-b pb-2 border-stone-200">
-                سوابق عضویت، همکاری‌ها و مسئولیت‌ها در مرکز دانش‌آموختگان
+                سوابق عضویت، همکاری‌ها و مسئولیت‌ها در مرکز فقه و حقوق اسلامی
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">

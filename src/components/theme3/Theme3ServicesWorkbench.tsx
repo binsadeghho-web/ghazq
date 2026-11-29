@@ -322,7 +322,7 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
                   </div>
                   <div className="min-w-0 space-y-1">
                     <h3 className="text-base font-black text-stone-900">
-                      {crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های علمی فقه و قضا'}
+                      {crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های علمی مرکز فقه و حقوق اسلامی'}
                     </h3>
                     <p className="text-xs text-stone-600 leading-relaxed max-w-2xl">
                       دوره‌های تخصصی حقوق، آیین دادرسی و کارگاه‌های مهارتی با صدور گواهی‌نامه معتبر و امکان ثبت‌نام برخط.

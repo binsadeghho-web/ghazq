@@ -61,7 +61,7 @@ export const HonorsManagerEditor: React.FC<EditorBaseProps> = ({
       title: 'تبریک انتصاب جناب آقای ... به سمت ...',
       honoreeName: 'نام و نام خانوادگی افتخارآفرین',
       positionOrAchievement: 'سمت جدید یا عنوان رتبه کسب‌شده',
-      description: 'مجمع دانش‌آموختگان فقه و قضا ضمن تبریک صمیمانه، توفیق روزافزون ایشان را مسئلت می‌نماید.',
+      description: 'مجمع دانش‌آموختگان مرکز فقه و حقوق اسلامی ضمن تبریک صمیمانه، توفیق روزافزون ایشان را مسئلت می‌نماید.',
       dateOrLocation: '۱۴۰۴ · قوه قضائیه',
       imageUrl: 'builtin:judicial_appointment',
       textPosition: 'bottom_right',

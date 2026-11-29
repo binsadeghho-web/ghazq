@@ -38,7 +38,7 @@ export const ConsultantManagementModule: React.FC = () => {
   // Bulk Tariff preset state for rapid fee configuration
   const [showTariffPresetModal, setShowTariffPresetModal] = useState(false);
   const [bulkSpecializedFee, setBulkSpecializedFee] = useState<number>(1200000);
-  const [bulkSpecializedSubsidy, setBulkSpecializedSubsidy] = useState<string>('۷۰٪ یارانه پرداختی مرکز دانش‌آموختگان');
+  const [bulkSpecializedSubsidy, setBulkSpecializedSubsidy] = useState<string>('۷۰٪ یارانه پرداختی مرکز فقه و حقوق اسلامی');
   const [bulkGeneralFee, setBulkGeneralFee] = useState<number>(450000);
   const [bulkGeneralSubsidy, setBulkGeneralSubsidy] = useState<string>('۶۰٪ یارانه حمایتی مرکز');
 
@@ -54,7 +54,7 @@ export const ConsultantManagementModule: React.FC = () => {
     academicRank: 'پایه ۱۰ قضایی / دکتری تخصصی',
     counselingType: 'specialized_career',
     fee: 1200000,
-    subsidyNotice: '۷۰٪ یارانه پرداختی مرکز دانش‌آموختگان',
+    subsidyNotice: '۷۰٪ یارانه پرداختی مرکز فقه و حقوق اسلامی',
     isActive: true,
     avatarUrl: '/assets/consultants/male_scholar.jpg',
     resumeDetails: ['مستشار دادگاه تجدیدنظر', 'مدرس دوره‌های عالی فقه القضا']
@@ -93,13 +93,13 @@ export const ConsultantManagementModule: React.FC = () => {
       title: 'مستشار و قاضی پیشکسوت',
       specialty: 'حقوق جزا، ارتقا و آزمون‌های قضایی',
       specialties: ['ارتقا و تنزل پایه قضایی', 'مصاحبه و اختبار دیوان عالی'],
-      bio: 'عضو هیئت اندیشه‌ورز مرکز دانش‌آموختگان با بیش از ۲۰ سال سابقه خدمت قضایی.',
+      bio: 'عضو هیئت اندیشه‌ورز مرکز فقه و حقوق اسلامی با بیش از ۲۰ سال سابقه خدمت قضایی.',
       experienceYears: 20,
       availability: 'روزهای زوج - ساعت ۱۶ الی ۲۰',
       academicRank: 'مستشار دیوان عالی کشور',
       counselingType: 'specialized_career',
       fee: 1200000,
-      subsidyNotice: '۷۰٪ یارانه پرداختی مرکز دانش‌آموختگان',
+      subsidyNotice: '۷۰٪ یارانه پرداختی مرکز فقه و حقوق اسلامی',
       isActive: true,
       avatarUrl: '/assets/consultants/senior_judge.jpg',
       resumeDetails: ['قاضی دادگاه تجدیدنظر استان', 'مدرس خارج فقه القضا']
@@ -624,7 +624,7 @@ export const ConsultantManagementModule: React.FC = () => {
                     type="text"
                     value={formData.subsidyNotice || ''}
                     onChange={e => setFormData(prev => ({ ...prev, subsidyNotice: e.target.value }))}
-                    placeholder="مانند: ۷۰٪ یارانه پرداختی مرکز دانش‌آموختگان"
+                    placeholder="مانند: ۷۰٪ یارانه پرداختی مرکز فقه و حقوق اسلامی"
                     className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-amber-500/40 rounded-xl font-semibold text-slate-900 dark:text-white"
                   />
                 </div>

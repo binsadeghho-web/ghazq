@@ -106,7 +106,7 @@ export const CourseRosterModal: React.FC<CourseRosterModalProps> = ({
 
     switch (key) {
       case 'welcome':
-        setSmsMessage(`سلام علیکم ${recipientName}؛ ثبت‌نام قطعی شما در دوره تخصصی [${courseTitle}] با موفقیت تایید شد. دسترسی شما به کلاس هم‌اکنون فعال است. مرکز نخبگان فقه و قضا.`);
+        setSmsMessage(`سلام علیکم ${recipientName}؛ ثبت‌نام قطعی شما در دوره تخصصی [${courseTitle}] با موفقیت تایید شد. دسترسی شما به کلاس هم‌اکنون فعال است. مرکز فقه و حقوق اسلامی.`);
         break;
       case 'link':
         setSmsMessage(`سلام علیکم ${recipientName}؛ لینک ورود مستقیم به کلاس برخط دوره [${courseTitle}]: ${smsModal.course.meetingLink} - نام کاربری: کد ملی شما. لطفا ۱۰ دقیقه قبل از شروع وارد شوید.`);

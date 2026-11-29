@@ -102,7 +102,7 @@ const FALLBACK_HONORS: HonorAppointmentItem[] = [
     honoreeName: 'جناب آقای دکتر محمدمهدی حسینی',
     positionOrAchievement: 'دادستان عمومی و انقلاب مرکز استان · دوره نهم',
     description:
-      'مجمع دانش‌آموختگان فقه و قضا توفیق روزافزون ایشان را در احقاق حق و گسترش عدالت مسئلت می‌نماید.',
+      'مرکز فقه و حقوق اسلامی توفیق روزافزون ایشان را در احقاق حق و گسترش عدالت مسئلت می‌نماید.',
     dateOrLocation: 'آبان ۱۴۰۴ · قوه قضائیه',
     imageUrl: 'builtin:judicial_appointment',
     textPosition: 'bottom_right',
@@ -541,7 +541,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             ? {
                 id: 'detailed_courses_active',
                 kicker: `آموزش عالی · ${toPersianNumbers(courses.length)} دوره`,
-                title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های تخصصی فقه و قضا',
+                title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های تخصصی مرکز فقه و حقوق اسلامی',
                 subtitle: activeCourses[0]?.title || 'دوره‌های مهارتی و آرشیو صوتی جلسات',
                 metaText: `${toPersianNumbers(myEnrolledCourses)} دوره ثبت‌نامی شما`,
                 ctaLabel: 'گالری دوره‌ها',
@@ -750,7 +750,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             ? {
                 id: 'courses_deck',
                 kicker: `آموزش عالی و کارگاه‌ها · ${toPersianNumbers(courses.length)} دوره`,
-                title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و نشست‌های تخصصی فقه و قضا',
+                title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و نشست‌های تخصصی مرکز فقه و حقوق اسلامی',
                 subtitle: activeCourses[0]?.title || 'کارگاه‌های مهارت‌افزایی و آرشیو صوتی جلسات',
                 metaText: `${toPersianNumbers(myEnrolledCourses)} دوره ثبت‌نامی شما`,
                 ctaLabel: 'گالری دوره‌ها',
@@ -1847,7 +1847,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                       </div>
                       <div className="min-w-0 flex-1 space-y-1">
                         <h3 className="text-[15px] font-black text-stone-900">
-                          {crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های علمی فقه و قضا'}
+                          {crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های علمی مرکز فقه و حقوق اسلامی'}
                         </h3>
                         <p className="text-xs text-stone-600 leading-relaxed">
                           دوره‌های تخصصی حقوق، آیین دادرسی و کارگاه‌های مهارتی با صدور گواهی‌نامه معتبر و امکان ثبت‌نام برخط.

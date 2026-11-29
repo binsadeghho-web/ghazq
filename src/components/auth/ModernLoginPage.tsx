@@ -610,7 +610,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                       <div className="flex items-center gap-2">
                         <span className="h-[1px] w-10 bg-gradient-to-l from-[#E6BF6E] to-transparent" />
                         <span className="text-[11px] text-emerald-100/80 font-medium">
-                          سامانه یکپارچه نخبگان قضایی
+                          مرکز فقه و حقوق اسلامی
                         </span>
                       </div>
                     </div>
@@ -634,14 +634,14 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                 <div key={titleAnimKey} className="pt-2 space-y-2.5">
                   <h1 className="flex flex-col items-start gap-1.5 leading-[1.45]">
                     <LuminousWritingLine
-                      text="مرکز مدیریت و دانش‌آموختگان"
+                      text="سامانه دانش‌آموختگان"
                       delay={0.45}
                       duration={1.15}
                       reducedMotion={prefersReducedMotion}
                       textClassName="text-xl sm:text-2xl lg:text-[27px] font-black text-[#F8F6F0] tracking-tight drop-shadow-[0_2px_18px_rgba(246,216,140,0.2)]"
                     />
                     <LuminousWritingLine
-                      text="فقه و قضا"
+                      text="فقه و حقوق اسلامی"
                       delay={1.65}
                       duration={0.9}
                       keepEndSpark={true}
@@ -732,7 +732,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                   <span>ارتباط امن و احراز هویت رمزنگاری‌شده در پایگاه داده مرکزی</span>
                 </div>
                 <span className="text-[#F3D078]/85 font-semibold">
-                  دبیرخانه مرکزی مرکز دانش‌آموختگان
+                  دبیرخانه مرکزی مرکز فقه و حقوق اسلامی
                 </span>
               </motion.div>
             </div>
@@ -778,7 +778,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                         />
                       )}
                       <KeyRound className="w-3.5 h-3.5" />
-                      <span>ورود اعضا و مدیران</span>
+                      <span>ورود دانش‌آموختگان و مدیران</span>
                     </button>
 
                     <button
@@ -799,7 +799,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                         />
                       )}
                       <UserPlus className="w-3.5 h-3.5" />
-                      <span>ثبت‌نام ساده مشتریان</span>
+                      <span>ثبت‌نام (غیر دانش‌آموختگان)</span>
                     </button>
                   </div>
                 )}
@@ -1133,12 +1133,19 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
               </div>
 
               {/* Form Pane Footer */}
-              <div className="pt-5 mt-6 border-t border-[#DED3BC] text-[11px] text-[#4C6258] flex items-center justify-between">
-                <span className="font-semibold">پشتیبانی احراز هویت اعضا</span>
+              <div className="pt-4 mt-5 border-t border-[#DED3BC] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setShowHelpModal(true)}
-                  className="flex items-center gap-1.5 text-[#0E3226] hover:text-[#9A6B19] font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-l from-[#071E17]/8 via-[#0E3226]/10 to-[#D4AF37]/20 hover:from-[#071E17]/15 hover:to-[#D4AF37]/30 border border-[#D4AF37]/45 text-[#071E17] text-[12.5px] font-black tracking-tight shadow-2xs transition-all cursor-pointer"
+                >
+                  <PhoneCall className="w-3.5 h-3.5 text-[#9A6B19] shrink-0" />
+                  <span>راه‌های ارتباطی</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHelpModal(true)}
+                  className="flex items-center gap-1.5 text-[11px] text-[#0E3226] hover:text-[#9A6B19] font-bold transition-colors cursor-pointer"
                 >
                   <HelpCircle className="w-3.5 h-3.5" />
                   <span>راهنمای ورود و بازیابی</span>
@@ -1303,10 +1310,13 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
 
           <div className="min-w-0 space-y-1">
             <p className="text-[11px] font-bold text-[#F3D078] tracking-wide">
-              قوه قضائیه جمهوری اسلامی ایران
+              قوه قضائیه جمهوری اسلامی ایران · مرکز فقه و حقوق اسلامی
             </p>
             <h1 className="text-[18px] font-black leading-snug text-white">
-              مرکز مدیریت و دانش‌آموختگان فقه و قضا
+              سامانه دانش‌آموختگان{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-l from-[#FFF4CC] via-[#F2C76B] to-[#D19B3E]">
+                فقه و حقوق اسلامی
+              </span>
             </h1>
           </div>
         </div>
@@ -1335,7 +1345,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5 shrink-0" />
-                <span>ورود اعضا و مدیران</span>
+                <span>ورود دانش‌آموختگان و مدیران</span>
               </button>
 
               <button
@@ -1344,14 +1354,14 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                   setCustomerRegisterMode(true);
                   setErrorMsg('');
                 }}
-                className={`py-2.5 px-2.5 min-h-[44px] rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`py-2.5 px-2 min-h-[44px] rounded-xl text-[11px] font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
                   customerRegisterMode
                     ? 'bg-gradient-to-l from-[#D4AF37] to-[#E8C15A] text-[#071E17] shadow-sm'
                     : 'text-[#314A40]'
                 }`}
               >
                 <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>ثبت‌نام مشتریان</span>
+                <span>ثبت‌نام (غیر دانش‌آموختگان)</span>
               </button>
             </div>
           )}
@@ -1635,15 +1645,19 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
           )}
 
           {/* Support Footer */}
-          <div className="pt-3.5 border-t border-[#EAE2CF] flex items-center justify-between text-[11px] text-[#4C6258]">
-            <span className="font-bold flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-[#0E3226]" />
-              <span>احراز هویت رمزنگاری‌شده</span>
-            </span>
+          <div className="pt-3.5 border-t border-[#EAE2CF] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setShowHelpModal(true)}
-              className="flex items-center gap-1 font-black text-[#0E3226] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-l from-[#071E17]/8 to-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#071E17] text-[12.5px] font-black cursor-pointer"
+            >
+              <PhoneCall className="w-3.5 h-3.5 text-[#9A6B19] shrink-0" />
+              <span>راه‌های ارتباطی</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowHelpModal(true)}
+              className="flex items-center gap-1 text-[11px] font-black text-[#0E3226] cursor-pointer"
             >
               <HelpCircle className="w-3.5 h-3.5 text-[#9A741B]" />
               <span>راهنمای ورود</span>
@@ -1652,7 +1666,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
         </div>
 
         <p className="text-center text-[10px] font-bold text-[#6F7F77] mt-4">
-          دبیرخانه مرکزی مرکز مدیریت و دانش‌آموختگان فقه و قضا
+          دبیرخانه مرکزی مرکز فقه و حقوق اسلامی
         </p>
       </div>
     </div>
@@ -1719,11 +1733,11 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
 
               <div className="flex items-center gap-2.5 text-[#F3D078]">
                 <HelpCircle className="w-5 h-5" />
-                <h4 className="font-black text-base">راهنمای بازیابی حساب و پشتیبانی</h4>
+                <h4 className="font-black text-base">راه‌های ارتباطی و راهنمای ورود</h4>
               </div>
 
               <p className="text-xs text-emerald-100/90 leading-relaxed">
-                جهت حفظ امنیت اطلاعات قضات و دانش‌آموختگان، بازیابی رمز عبور منحصراً از طریق تأیید هویت در دبیرخانه مرکز امکان‌پذیر است.
+                جهت حفظ امنیت اطلاعات دانش‌آموختگان و پژوهشگران، بازیابی رمز عبور و پیگیری درخواست‌های عضویت از طریق دبیرخانه مرکزی مرکز فقه و حقوق اسلامی انجام می‌پذیرد.
               </p>
 
               <div className="space-y-2.5 pt-1 text-xs">

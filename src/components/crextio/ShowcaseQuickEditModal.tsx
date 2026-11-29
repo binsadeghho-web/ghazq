@@ -148,7 +148,7 @@ const CLASSIC_FIELDS_MAP: Record<string, TextFieldSpec[]> = {
       label: 'زیرعنوان ویترین افتخارات',
       multiline: true,
       defaultValue:
-        'تبریک انتصابات قضایی، رتبه‌های برتر علمی و مفاخر مجمع دانش‌آموختگان فقه و قضا',
+        'تبریک انتصابات قضایی، رتبه‌های برتر علمی و مفاخر مرکز فقه و حقوق اسلامی',
     },
   ],
   unified_showcase: [
@@ -227,7 +227,7 @@ const CLASSIC_FIELDS_MAP: Record<string, TextFieldSpec[]> = {
     {
       configKey: 'courseShowcaseBadge',
       label: 'نشان بالای ویترین دوره‌ها',
-      defaultValue: 'کارگاه‌های عالی فقه و قضا',
+      defaultValue: 'کارگاه‌های عالی مرکز فقه و حقوق اسلامی',
     },
     {
       configKey: 'courseShowcaseTitle',
@@ -298,7 +298,7 @@ const CLASSIC_FIELDS_MAP: Record<string, TextFieldSpec[]> = {
       label: 'متن توضیحات کامل باکس',
       multiline: true,
       defaultValue:
-        'کلینیک تخصصی خدمات روانشناختی و مشاوره مرکز فقه و قضا با حضور مجرب‌ترین روان‌شناسان و مشاوران، خدماتی کاملاً محرمانه برای تحکیم بنیان خانواده و تاب‌آوری شغلی اعضا ارائه می‌دهد.',
+        'کلینیک تخصصی خدمات روانشناختی و مشاوره مرکز فقه و حقوق اسلامی با حضور مجرب‌ترین روان‌شناسان و مشاوران، خدماتی کاملاً محرمانه برای تحکیم بنیان خانواده و تاب‌آوری شغلی اعضا ارائه می‌دهد.',
     },
     {
       configKey: 'counselingGeneralShowcaseBtnText',

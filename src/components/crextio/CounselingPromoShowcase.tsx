@@ -94,7 +94,7 @@ export const CounselingPromoShowcase: React.FC<CounselingPromoShowcaseProps> = (
   }, [isPaused]);
 
   const savedCustom = crextioConfig.counselingPromoCustomData || {};
-  const promoTitle = crextioConfig.counselingPromoTitle || 'درگاه جامع خدمات مشاوره نخبگان فقه و قضا';
+  const promoTitle = crextioConfig.counselingPromoTitle || 'درگاه جامع خدمات مشاوره مرکز فقه و حقوق اسلامی';
   const promoSubtitle =
     crextioConfig.counselingPromoSubtitle ||
     'ارائه خدمات مشاوره تخصصی شغلی-تحصیلی قضایی و مشاوره‌های روان‌شناختی، خانواده و فردی با حفظ کامل محرمانگی';
@@ -143,7 +143,7 @@ export const CounselingPromoShowcase: React.FC<CounselingPromoShowcaseProps> = (
   );
   const [genDesc, setGenDesc] = useState(
     savedCustom.genDesc ||
-      'قضاوت و اشتغال در مراجع پرتنش نیازمند حفظ سلامت روان و نشاط خانواده است. کلینیک مشاوره فقه و قضا با حضور مجرب‌ترین روان‌شناسان و مشاوران خانواده محیطی کاملاً امن فراهم نموده است.'
+      'قضاوت و اشتغال در مراجع پرتنش نیازمند حفظ سلامت روان و نشاط خانواده است. کلینیک مشاوره مرکز فقه و حقوق اسلامی با حضور مجرب‌ترین روان‌شناسان و مشاوران خانواده محیطی کاملاً امن فراهم نموده است.'
   );
   const [genBullets, setGenBullets] = useState<string[]>(
     savedCustom.genBullets && savedCustom.genBullets.length > 0

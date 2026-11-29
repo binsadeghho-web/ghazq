@@ -127,7 +127,7 @@ export const CourseShowcase: React.FC<CourseShowcaseProps> = ({
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-[#9A7116]" />
                 <h3 className="font-extrabold text-base text-[#071E17]">
-                  {crextioConfig.courseShowcaseTitle || 'ویترین شبکه‌ای دوره‌های تخصصی فقه و قضا'}
+                  {crextioConfig.courseShowcaseTitle || 'ویترین شبکه‌ای دوره‌های تخصصی مرکز فقه و حقوق اسلامی'}
                 </h3>
               </div>
               {crextioConfig.courseShowcaseSubtitle && (

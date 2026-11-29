@@ -277,7 +277,7 @@ export const CustomizerHeroStatsTab: React.FC<CustomizerHeroStatsTabProps> = ({
                     updateCrextioConfig({ brandMainTitle: e.target.value });
                     triggerSuccess();
                   }}
-                  placeholder="سامانه فقه و قضا"
+                  placeholder="سامانه دانش‌آموختگان فقه و حقوق اسلامی"
                   className="w-full px-3.5 py-2 rounded-2xl bg-white border border-stone-200 text-xs font-bold text-stone-900"
                 />
               </div>

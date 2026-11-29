@@ -296,7 +296,7 @@ export const DEFAULT_ROLE_POLICIES: Record<UserRole, RoleAccessPolicy> = {
   },
   alumni: {
     roleId: 'alumni',
-    roleTitle: 'دانش‌آموختگان فقه و قضا',
+    roleTitle: 'دانش‌آموختگان مرکز فقه و حقوق اسلامی',
     description: 'اعضای اصلی مرکز با پرونده جامع ۴ سربرگه، امکان ثبت‌نام دوره‌ها، کارتابل اداری، مشاوره، پژوهش، تالار آراء، رفاهیات و هم‌افزایی.',
     badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     isReadOnlyRole: false,

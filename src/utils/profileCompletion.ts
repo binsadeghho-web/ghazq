@@ -69,8 +69,8 @@ const PROFILE_FIELDS_DEFINITION: Array<{
   { key: 'thesisTitle', label: 'عنوان رساله / پایان‌نامه', section: 'academic', sectionTitle: 'سوابق علمی و حوزوی' },
 
   // Tab 3: Center / Association History
-  { key: 'associationMembershipDate', label: 'تاریخ عضویت در مرکز', section: 'association', sectionTitle: 'سوابق در مرکز دانش‌آموختگان' },
-  { key: 'associationResponsibility', label: 'سمت یا کارگروه در مرکز', section: 'association', sectionTitle: 'سوابق در مرکز دانش‌آموختگان' },
+  { key: 'associationMembershipDate', label: 'تاریخ عضویت در مرکز', section: 'association', sectionTitle: 'سوابق در مرکز فقه و حقوق اسلامی' },
+  { key: 'associationResponsibility', label: 'سمت یا کارگروه در مرکز', section: 'association', sectionTitle: 'سوابق در مرکز فقه و حقوق اسلامی' },
 
   // Tab 4: Career & Judicial Info
   { key: 'employmentStatus', label: 'وضعیت اشتغال قضایی', section: 'career', sectionTitle: 'اطلاعات شغلی و قضایی' },
@@ -112,7 +112,7 @@ export function computeProfileCompletion(user: User | null | undefined): Profile
     { id: 'core', title: 'مشخصات پایه هویتی (ثابت)' },
     { id: 'identity', title: 'اطلاعات شناسنامه‌ای و سکونتی' },
     { id: 'academic', title: 'سوابق علمی و حوزوی' },
-    { id: 'association', title: 'سوابق در مرکز دانش‌آموختگان' },
+    { id: 'association', title: 'سوابق در مرکز فقه و حقوق اسلامی' },
     { id: 'career', title: 'اطلاعات شغلی و قضایی' },
   ];
 

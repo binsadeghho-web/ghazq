@@ -159,7 +159,7 @@ const MINIMAL_BOX_DEFAULTS: Array<{
     key: 'books_showcase',
     label: 'باکس ساده کتب و منشورات',
     kicker: 'مرکز نشر و پژوهش',
-    title: 'منشورات و کتب مرجع فقه و قضا',
+    title: 'منشورات و کتب مرجع مرکز فقه و حقوق اسلامی',
     description: 'دسترسی به کتب علمی، موسوعه‌ها و آثار تألیفی اساتید و دانش‌آموختگان مجمع.',
     ctaLabel: 'مشاهده منشورات',
   },
@@ -712,7 +712,7 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                       </label>
                       <input
                         type="text"
-                        value={crextioConfig.theme2TopBarTitle ?? 'تم دوم: سامانه و ویترین خدمات مرکز دانش‌آموختگان (طرح میزان)'}
+                        value={crextioConfig.theme2TopBarTitle ?? 'تم دوم: سامانه و ویترین خدمات مرکز فقه و حقوق اسلامی (طرح میزان)'}
                         onChange={e => commit({ theme2TopBarTitle: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold"
                       />
@@ -721,7 +721,7 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                       <label className="block text-[11px] font-bold text-stone-600 mb-1">عنوان اصلی برند در هدر</label>
                       <input
                         type="text"
-                        value={crextioConfig.brandMainTitle ?? 'سامانه فقه و قضا'}
+                        value={crextioConfig.brandMainTitle ?? 'سامانه دانش‌آموختگان فقه و حقوق اسلامی'}
                         onChange={e => commit({ brandMainTitle: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-stone-300 font-bold"
                       />
@@ -758,7 +758,7 @@ export const Theme2StudioDrawer: React.FC<Theme2StudioDrawerProps> = ({
                       <label className="block text-[11px] font-bold text-stone-600 mb-1">برچسب حوزه فعالیت بنر خوش‌آمد</label>
                       <input
                         type="text"
-                        value={crextioConfig.heroDomainLabel ?? 'مجمع نخبگان دانش‌آموختگان فقه و قضا'}
+                        value={crextioConfig.heroDomainLabel ?? 'مرکز فقه و حقوق اسلامی'}
                         onChange={e => commit({ heroDomainLabel: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-stone-300"
                       />

@@ -111,7 +111,7 @@ export class AdminService {
       judicialGrade: data.judicialGrade,
       courtBranch: data.courtBranch,
       province: data.province,
-      organization: data.organization || 'مرکز دانش‌آموختگان فقه و قضا',
+      organization: data.organization || 'مرکز فقه و حقوق اسلامی',
       graduationYear: data.graduationYear || '۱۴۰۲',
       mustChangePassword: data.mustChangePassword !== undefined ? data.mustChangePassword : false,
     });

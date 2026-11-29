@@ -57,7 +57,7 @@ export const CourseStatsHeader: React.FC<CourseStatsHeaderProps> = ({
               </div>
               <div className="min-w-0">
                 <h1 className="text-sm font-black text-white truncate">
-                  {isWorkshop ? 'کارگاه‌های آموزشی و مشاوره' : 'دوره‌های تخصصی فقه و قضا'}
+                  {isWorkshop ? 'کارگاه‌های آموزشی و مشاوره' : 'دوره‌های تخصصی مرکز فقه و حقوق اسلامی'}
                 </h1>
                 <p className="text-[10px] text-emerald-100/80 truncate mt-0.5">
                   ثبت‌نام، کلاس‌های آنلاین/حضوری و آرشیو جلسات
@@ -177,7 +177,7 @@ export const CourseStatsHeader: React.FC<CourseStatsHeaderProps> = ({
             <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
               {isWorkshop
                 ? 'کارگاه‌های آموزشی و توانمندسازی روانشناختی و مشاوره'
-                : 'دوره‌های تخصصی و کاربردی فقه و قضا'}
+                : 'دوره‌های تخصصی و کاربردی مرکز فقه و حقوق اسلامی'}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isWorkshop

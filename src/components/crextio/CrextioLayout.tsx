@@ -254,7 +254,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
               <div className="flex flex-wrap items-center gap-2.5 text-xs min-w-0">
                 <Scale className="w-4 h-4 text-[#F3D078] shrink-0" />
                 <span className="font-bold text-[#FCFCF9] truncate">
-                  {crextioConfig.theme2TopBarTitle || 'تم دوم: سامانه و ویترین خدمات مرکز دانش‌آموختگان (طرح میزان)'}
+                  {crextioConfig.theme2TopBarTitle || 'تم دوم: سامانه و ویترین خدمات مرکز فقه و حقوق اسلامی (طرح میزان)'}
                 </span>
                 <span aria-hidden="true" className="text-[#F3D078]/40">
                   ·
@@ -408,8 +408,8 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                     {activeNav !== 'Dashboard'
                       ? navItems.find(n => n.id === activeNav)?.label ||
                         crextioConfig.brandMainTitle ||
-                        'سامانه فقه و قضا'
-                      : crextioConfig.brandMainTitle || 'سامانه فقه و قضا'}
+                        'مرکز فقه و حقوق اسلامی'
+                      : crextioConfig.brandMainTitle || 'مرکز فقه و حقوق اسلامی'}
                   </h1>
                   {activeNav === 'Dashboard' && (
                     <span className="hidden sm:inline-block text-[10px] font-black px-1.5 py-0.5 rounded-md bg-[#F3D078]/20 text-[#7A5912] border border-[#F3D078]/45 shrink-0">
@@ -889,7 +889,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
 
         {/* FOOTER */}
         <footer className="py-4 text-center text-xs text-stone-400 font-medium space-y-1">
-          <p>سامانه و ویترین جامع دانش‌آموختگان فقه و قضا · تمام حقوق محفوظ است ({toPersianNumbers('1403')})</p>
+          <p>سامانه دانش‌آموختگان مرکز فقه و حقوق اسلامی · تمام حقوق محفوظ است ({toPersianNumbers('1403')})</p>
         </footer>
       </div>
 

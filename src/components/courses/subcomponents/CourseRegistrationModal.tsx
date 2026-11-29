@@ -648,7 +648,7 @@ export const CourseRegistrationModal: React.FC<CourseRegistrationModalProps> = (
                           <span className="font-bold block">اطلاعات حساب بانکی رسمی مرکز نخبگان:</span>
                           <div className="font-mono text-[11px] space-y-0.5">
                             <div>شماره کارت: ۶۰۳۷-۹۹۷۵-۱۲۳۴-۵۶۷۸ (بانک ملی ایران)</div>
-                            <div>شماره شبا: IR980120000000001234567890 (به نام مرکز دانش‌آموختگان)</div>
+                            <div>شماره شبا: IR980120000000001234567890 (به نام مرکز فقه و حقوق اسلامی)</div>
                           </div>
                         </div>
 
@@ -758,7 +758,7 @@ export const CourseRegistrationModal: React.FC<CourseRegistrationModalProps> = (
                           ۶۰۳۷ ···· ···· ۴۴۱۸
                         </div>
                         <div className="flex items-center justify-between text-[11px] text-slate-300 pt-1">
-                          <span>پذیرنده: مرکز نخبگان فقه و قضا</span>
+                          <span>پذیرنده: مرکز فقه و حقوق اسلامی</span>
                           <span className="font-bold text-emerald-400">اتصال امن پروتکل شاپرک</span>
                         </div>
                       </div>

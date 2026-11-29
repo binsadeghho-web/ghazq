@@ -195,7 +195,7 @@ export const SynergyWallSection: React.FC = () => {
     if (!currentUser || !newExpTitle.trim() || !newExpSummary.trim()) return;
 
     const randCode = Math.floor(100 + Math.random() * 899);
-    const pseudonym = `${currentUser.roleTitle || 'پژوهشگر فقه و قضا'} - کد عضویتی ${randCode}`;
+    const pseudonym = `${currentUser.roleTitle || 'پژوهشگر مرکز فقه و حقوق اسلامی'} - کد عضویتی ${randCode}`;
 
     const lessonsList = newExpLessons
       .split('\n')

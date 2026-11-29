@@ -85,7 +85,7 @@ const DETAILED_SHOWCASE_META: Record<
   courses_active: {
     label: 'دوره‌ها و کارگاه‌های علمی فعال',
     defaultKicker: 'آموزش عالی',
-    defaultTitle: 'دوره‌ها و نشست‌های تخصصی فقه و قضا',
+    defaultTitle: 'دوره‌ها و نشست‌های تخصصی مرکز فقه و حقوق اسلامی',
     defaultSubtitle: 'کارگاه‌های مهارت‌افزایی و آرشیو صوتی جلسات',
     defaultCta: 'گالری دوره‌ها',
   },

@@ -13,7 +13,7 @@ export const MizanImpactSection: React.FC = () => {
       label: 'دانش‌آموختگان و قضات عضو',
       value: mizanConfig.impactAlumniCount || '۱,۰۴۲',
       unit: 'نفر نخبه قضایی',
-      source: mizanConfig.impactAlumniSource || 'دبیرخانه مجمع دانش‌آموختگان فقه و قضا - آبان ۱۴۰۳',
+      source: mizanConfig.impactAlumniSource || 'دبیرخانه مرکز فقه و حقوق اسلامی - آبان ۱۴۰۳',
       icon: Users,
       color: '#158561',
       bg: '#DDF5E9'

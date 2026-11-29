@@ -324,7 +324,7 @@ export const RulingEnhancementsToolbar: React.FC<RulingEnhancementsToolbarProps>
             <div className="p-4 sm:p-8 overflow-y-auto overscroll-y-contain flex-1 min-h-0 space-y-5 text-right font-serif">
               <div className="text-center border-b-2 border-slate-800 pb-4 space-y-1">
                 <div className="text-xs font-bold text-slate-500">
-                  مرکز تخصصی فقه و قضا — تالار نقد و تحلیل آراء قضایی
+                  مرکز فقه و حقوق اسلامی — تالار نقد و تحلیل آراء قضایی
                 </div>
                 <h2 className="text-lg font-black text-slate-900">{ruling.title}</h2>
                 <div className="text-xs text-slate-600 font-sans">

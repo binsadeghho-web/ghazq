@@ -68,7 +68,7 @@ const FALLBACK_HONORS: HonorAppointmentItem[] = [
     honoreeName: 'جناب آقای دکتر محمدمهدی حسینی',
     positionOrAchievement: 'دادستان عمومی و انقلاب مرکز استان · دوره نهم',
     description:
-      'مجمع دانش‌آموختگان فقه و قضا توفیق روزافزون ایشان را در احقاق حق و گسترش عدالت مسئلت می‌نماید.',
+      'مرکز فقه و حقوق اسلامی توفیق روزافزون ایشان را در احقاق حق و گسترش عدالت مسئلت می‌نماید.',
     dateOrLocation: 'آبان ۱۴۰۴ · قوه قضائیه',
     imageUrl: 'builtin:judicial_appointment',
     textPosition: 'bottom_right',
@@ -495,7 +495,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
             ? {
                 id: 'detailed_courses_active',
                 kicker: `آموزش عالی · ${toPersianNumbers(courses.length)} دوره`,
-                title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های تخصصی فقه و قضا',
+                title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و کارگاه‌های تخصصی مرکز فقه و حقوق اسلامی',
                 subtitle: activeCourses[0]?.title || 'دوره‌های مهارتی و آرشیو صوتی جلسات',
                 metaText: `${toPersianNumbers(myEnrolledCourses)} دوره ثبت‌نامی شما`,
                 ctaLabel: 'گالری دوره‌ها',
@@ -692,7 +692,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
         courses: {
           id: 'courses_deck',
           kicker: `آموزش عالی و کارگاه‌ها · ${toPersianNumbers(courses.length)} دوره`,
-          title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و نشست‌های تخصصی فقه و قضا',
+          title: crextioConfig.courseShowcaseTitle || 'دوره‌ها و نشست‌های تخصصی مرکز فقه و حقوق اسلامی',
           subtitle: activeCourses[0]?.title || 'کارگاه‌های مهارت‌افزایی و آرشیو صوتی جلسات',
           metaText: `${toPersianNumbers(myEnrolledCourses)} دوره ثبت‌نامی شما`,
           ctaLabel: 'گالری دوره‌ها',

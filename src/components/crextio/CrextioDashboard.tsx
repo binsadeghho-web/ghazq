@@ -596,7 +596,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                         <span aria-hidden="true" className="text-white/30">·</span>
                         <span className="truncate max-w-[260px] sm:max-w-none">
                           {crextioConfig.heroDomainLabel ||
-                            (isAlumni ? 'مجمع نخبگان دانش‌آموختگان فقه و قضا' : 'درگاه مدیریت و کارتابل خدمات')}
+                            (isAlumni ? 'مجمع دانش‌آموختگان مرکز فقه و حقوق اسلامی' : 'درگاه مدیریت و کارتابل خدمات')}
                         </span>
                         <span aria-hidden="true" className="hidden sm:inline text-white/30">·</span>
                         <span className="hidden sm:inline tabular-nums">

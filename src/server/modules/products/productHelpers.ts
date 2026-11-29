@@ -42,7 +42,7 @@ export const DEFAULT_DELIVERY_OPTIONS: ProductDeliveryOptionsMap = {
     enabled: true,
     fee: 0,
     label: 'تحویل حضوری در مجتمع',
-    notice: 'قم، خیابان معلم، مجتمع نخبگان فقه و قضا، طبقه دوم، دبیرخانه انتشارات (شنبه تا چهارشنبه ۸ الی ۱۴:۳۰)',
+    notice: 'قم، خیابان معلم، مجتمع مرکز فقه و حقوق اسلامی، طبقه دوم، دبیرخانه انتشارات (شنبه تا چهارشنبه ۸ الی ۱۴:۳۰)',
   },
   postal: {
     enabled: true,
@@ -89,7 +89,7 @@ export const DEFAULT_PRODUCTS_STORE_CONFIG: ProductsStoreConfig = {
     },
   ],
   bankCardNumber: '۶۰۳۷-۹۹۷۵-۹۵۰۰-۱۴۰۳',
-  bankAccountHolder: 'مرکز نخبگان فقه و قضا (بخش انتشارات)',
+  bankAccountHolder: 'مرکز فقه و حقوق اسلامی (بخش انتشارات)',
   bankSheba: 'IR450170000000112233445566',
   bankName: 'بانک ملی ایران',
   defaultDeliveryOptions: DEFAULT_DELIVERY_OPTIONS,

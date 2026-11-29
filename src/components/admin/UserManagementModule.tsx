@@ -1135,7 +1135,7 @@ const NewUserRegistrationModal: React.FC<NewUserModalProps> = ({ onClose, onRegi
         ...prev,
         role: 'supervisor',
         roleTitle: 'مسئول کارتابل و هماهنگی سامانه',
-        organization: 'سامانه فقه و قضا',
+        organization: 'مرکز فقه و حقوق اسلامی',
         judicialGrade: 0,
         courtBranch: 'دبیرخانه و دفتر نظارت مرکزی',
         graduationYear: '-',
@@ -1626,7 +1626,7 @@ const EditUserFullModal: React.FC<EditUserFullModalProps> = ({ user, onClose, on
         ...prev,
         role: 'supervisor',
         roleTitle: prev.roleTitle || 'مسئول کارتابل و هماهنگی سامانه',
-        organization: 'سامانه فقه و قضا',
+        organization: 'مرکز فقه و حقوق اسلامی',
         judicialGrade: 0,
         courtBranch: prev.courtBranch || 'دبیرخانه و دفتر نظارت مرکزی',
       }));

@@ -200,7 +200,7 @@ export const MizanLayout: React.FC = () => {
                   نسخه ۳
                 </span>
               </div>
-              <p className="text-[11px] text-[#698F81] line-clamp-1">پرتال رسمی دانش‌آموختگان فقه و قضا</p>
+              <p className="text-[11px] text-[#698F81] line-clamp-1">سامانه دانش‌آموختگان فقه و حقوق اسلامی</p>
             </div>
           </div>
         </div>

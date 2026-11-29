@@ -7,6 +7,7 @@ const LEGACY_PERSONAL_NAME_PATTERNS = [
 
 const STATIC_GENERIC_TITLES = new Set([
   'سامانه و ویترین خدمات دانش‌آموختگان فقه و قضا',
+  'سامانه و ویترین خدمات دانش‌آموختگان فقه و حقوق اسلامی',
 ]);
 
 /**
@@ -63,7 +64,7 @@ export function formatWelcomeBannerSubtitle(
   rawSubtitle: string | undefined | null,
   user: Pick<User, 'organization' | 'roleTitle'> | null | undefined
 ): string {
-  const org = user?.organization?.trim() || 'مجمع دانش‌آموختگان فقه و قضا';
+  const org = user?.organization?.trim() || 'مرکز فقه و حقوق اسلامی';
   const roleTitle = user?.roleTitle?.trim() || '';
   const dynamicDefault = `${org}${roleTitle ? ` · سمت: ${roleTitle}` : ''} · دسترسی سریع به کارتابل اداری، دوره‌های آموزشی، پژوهش و تالار آراء`;
 

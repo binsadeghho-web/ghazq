@@ -833,7 +833,7 @@ export const CourseAttendanceWaitlistCertModal: React.FC<CourseAttendanceWaitlis
                             </div>
                             <div>
                               <span className="text-[11px] font-black text-amber-800 dark:text-amber-400 block">
-                                گواهینامه رسمی پایان دوره تخصصی مرکز فقه و قضا
+                                گواهینامه رسمی پایان دوره تخصصی مرکز فقه و حقوق اسلامی
                               </span>
                               <h4 className="text-sm font-black text-slate-900 dark:text-white">
                                 {cert.courseTitle} — {cert.userName}

@@ -90,8 +90,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-slate-800 text-amber-400 flex items-center justify-center font-bold border border-slate-700/60 transition-transform group-active:scale-95 shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
-              <span className="text-xs sm:text-base font-bold text-slate-900 dark:text-white tracking-tight whitespace-nowrap truncate max-w-[140px] sm:max-w-none">
-                سامانه دانش‌آموختگان فقه و قضا
+              <span className="text-xs sm:text-base font-bold text-slate-900 dark:text-white tracking-tight whitespace-nowrap truncate max-w-[160px] sm:max-w-none">
+                سامانه دانش‌آموختگان فقه و حقوق اسلامی
               </span>
             </a>
           </div>

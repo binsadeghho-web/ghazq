@@ -286,7 +286,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
           <div className="flex items-center justify-between gap-2.5">
             <div className="min-w-0">
               <div className="text-[10px] font-black text-[#F3D078] truncate">
-                پرتال جامع فقه و قضا · {toPersianNumbers(customizedCards.length)} درگاه فعال
+                سامانه دانش‌آموختگان فقه و حقوق اسلامی · {toPersianNumbers(customizedCards.length)} درگاه فعال
               </div>
               <h1 className="text-base font-black text-white mt-0.5 truncate">
                 سلام، {currentUser?.fullName || 'همکار گرامی'}
@@ -395,7 +395,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                    داشبورد خدمات جامع {currentUser?.fullName || 'دانش‌آموختگان فقه و قضا'}
+                    داشبورد خدمات جامع {currentUser?.fullName || 'دانش‌آموختگان مرکز فقه و حقوق اسلامی'}
                   </h1>
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20 shrink-0">
                     <Sparkles className="w-3 h-3" />

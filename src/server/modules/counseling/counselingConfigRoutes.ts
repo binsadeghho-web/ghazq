@@ -99,7 +99,7 @@ export const DEFAULT_GENERAL_SHOWCASE_CONFIG: CounselingGeneralShowcaseConfig = 
       title: 'فراخوان دوره تربیت مشاور و مهارت‌های فرزندپروری آگاهانه',
       subtitle: 'ویژه خانواده‌های دانش‌آموختگان با گواهی معتبر',
       organizerType: 'internal',
-      organizerName: 'کلینیک مشاوره مرکز فقه و قضا',
+      organizerName: 'کلینیک مشاوره مرکز فقه و حقوق اسلامی',
       scheduleText: 'شروع دوره: نیمه دوم ماه جاری',
       description: 'دوره کاربردی ۶ جلسه‌ای با رویکرد تلفیقی روان‌شناسی تحولی و آموزه‌های تربیتی اسلام.',
       topics: [

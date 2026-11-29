@@ -3,7 +3,7 @@ import { CustomNavItemConfig, NavigationCustomizationConfig } from '../types';
 export const DEFAULT_VERTICAL_NAV_ITEMS: CustomNavItemConfig[] = [
   { id: 'dashboard', label: 'داشبورد جامع', subtext: 'نمای کلی و درگاه‌های دسترسی', visible: true },
   { id: 'cartable', label: 'خدمات اداری و آموزشی', subtext: 'کارتابل درخواست‌های شغلی و استعلام‌ها', visible: true },
-  { id: 'courses', label: 'دوره‌های تخصصی', subtext: 'آموزش‌های کاربردی فقه و قضا', visible: true },
+  { id: 'courses', label: 'دوره‌های تخصصی', subtext: 'آموزش‌های کاربردی مرکز فقه و حقوق اسلامی', visible: true },
   { id: 'products', label: 'کتاب و محصولات چند رسانه‌ای', subtext: 'کتب مرجع، نشست‌های علمی، درس‌گفتارها و فایل‌های دانلودی', visible: true },
   { id: 'counseling', label: 'خدمات روانشناختی و مشاوره', subtext: 'سلامت شغلی، تحکیم خانواده و سبک زندگی', visible: true },
   { id: 'specialized_counseling', label: 'مشاوره تخصصی شغلی قضا', subtext: 'هدایت شغلی-تحصیلی با قضات پیشکسوت دیوان عالی', visible: true },

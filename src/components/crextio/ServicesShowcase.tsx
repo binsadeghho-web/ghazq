@@ -19,7 +19,7 @@ export const ServicesShowcase: React.FC = () => {
 
   if (crextioConfig.showShowcaseSection === false) return null;
 
-  const title = crextioConfig.showcaseTitle || 'ویترین گزارش خدمات و دستاوردهای سامانه فقه و قضا';
+  const title = crextioConfig.showcaseTitle || 'ویترین گزارش خدمات و دستاوردهای سامانه دانش‌آموختگان فقه و حقوق اسلامی';
   const subtitle = crextioConfig.showcaseSubtitle || 'گزارش شفاف آمار فعالیت‌ها، خدمت‌رسانی به نخبگان و رضایت‌مندی اعضا';
   const alumniCount = crextioConfig.showcaseAlumniCount || '۱,۰۴۲';
   const coursesCount = crextioConfig.showcaseCoursesCount || '۴۸';

@@ -146,7 +146,7 @@ export const CustomizerShowcaseTabs: React.FC<CustomizerShowcaseTabsProps> = ({
                     updateCrextioConfig({ courseShowcaseBadge: e.target.value });
                     triggerSuccess();
                   }}
-                  placeholder="مثال: کارگاه‌های عالی فقه و قضا"
+                  placeholder="مثال: کارگاه‌های عالی مرکز فقه و حقوق اسلامی"
                   className="w-full px-4 py-2.5 rounded-2xl bg-white border border-stone-200 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-cyan-600"
                 />
               </div>

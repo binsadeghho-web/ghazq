@@ -395,8 +395,8 @@ export const Theme3Layout: React.FC = () => {
                     {!isDashboardView
                       ? navItems.find(n => n.id === activeNav)?.label ||
                         crextioConfig.brandMainTitle ||
-                        'سامانه فقه و قضا'
-                      : crextioConfig.brandMainTitle || 'سامانه فقه و قضا'}
+                        'مرکز فقه و حقوق اسلامی'
+                      : crextioConfig.brandMainTitle || 'مرکز فقه و حقوق اسلامی'}
                   </h1>
                   {isDashboardView && (
                     <span className="hidden sm:inline-block text-[10px] font-black px-2 py-0.5 rounded-md bg-[#071E17] text-[#F3D078] border border-[#F3D078]/35 shrink-0">
@@ -911,7 +911,7 @@ export const Theme3Layout: React.FC = () => {
         </main>
 
         <footer className="py-4 text-center text-xs text-stone-400 font-medium space-y-1">
-          <p>سامانه و ویترین جامع دانش‌آموختگان فقه و قضا · تمام حقوق محفوظ است ({toPersianNumbers('1403')})</p>
+          <p>سامانه دانش‌آموختگان مرکز فقه و حقوق اسلامی · تمام حقوق محفوظ است ({toPersianNumbers('1403')})</p>
         </footer>
       </div>
 

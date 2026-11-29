@@ -159,7 +159,7 @@ const MainLayout: React.FC = () => {
                         طراحی فاخر زمردی (ظاهر تم ۲)
                       </span>
                       <span className="text-xs text-stone-500 dark:text-stone-400 font-medium hidden md:inline">
-                        ویترین و سامانه تخصصی دانش‌آموختگان فقه و قضا
+                        ویترین و سامانه تخصصی دانش‌آموختگان مرکز فقه و حقوق اسلامی
                       </span>
                     </div>
 
