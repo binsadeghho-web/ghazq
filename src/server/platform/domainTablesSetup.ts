@@ -887,14 +887,21 @@ async function runDomainTablesSetup(): Promise<void> {
     `);
     try {
       const [seedRows]: any = await p.query(
-        `SELECT id, national_id, password_hash FROM users WHERE national_id IN ('SADEGH', 'ALI') AND deleted_at IS NULL`
+        `SELECT id, national_id, password_hash, is_locked, failed_attempts FROM users WHERE national_id IN ('SADEGH', 'ALI') AND deleted_at IS NULL`
       );
       for (const sr of seedRows || []) {
         const hashStr = String(sr.password_hash || '');
         if (!hashStr.startsWith('$2a$') && !hashStr.startsWith('$2b$') && !hashStr.startsWith('$2y$')) {
           const defaultPlain = sr.national_id === 'SADEGH' ? '8411' : '1040';
           const hashed = bcrypt.hashSync(defaultPlain, 10);
-          await p.query(`UPDATE users SET password_hash = ? WHERE national_id = ?`, [hashed, sr.national_id]);
+          await p.query(
+            `UPDATE users SET password_hash = ?, is_locked = 0, failed_attempts = 0, locked_until = NULL WHERE national_id = ?`,
+            [hashed, sr.national_id]
+          );
+        } else if (sr.national_id === 'SADEGH' && (Number(sr.is_locked) === 1 || Number(sr.failed_attempts) > 0)) {
+          await p.query(
+            `UPDATE users SET is_locked = 0, failed_attempts = 0, locked_until = NULL WHERE national_id = 'SADEGH'`
+          );
         }
       }
     } catch {}

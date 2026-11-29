@@ -557,6 +557,72 @@ export function canManageActiveSiteSections(
   );
 }
 
+/**
+ * Role Hierarchy Enforcement between Super Admin ('admin' | 'super_admin') and Alumni Manager ('alumni_manager'):
+ * - Super Admin can assign ANY role (including 'alumni_manager' and 'admin') and manage ANY user or role policy (except restricting 'admin' itself).
+ * - Alumni Manager is the second top authority and can manage all other roles/users EXCEPT:
+ *   1) Cannot assign or modify a Super Admin ('admin' | 'super_admin').
+ *   2) Cannot assign the 'alumni_manager' role to users or alter the 'alumni_manager' role's access level/permissions.
+ */
+export function canActorAssignTargetRole(
+  actorRole?: UserRole | string | null,
+  targetNewRole?: UserRole | string | null
+): boolean {
+  if (!actorRole || !targetNewRole) return false;
+  if (isSuperAdminRole(actorRole)) return true;
+  if (actorRole === 'alumni_manager') {
+    return !isSuperAdminRole(targetNewRole) && targetNewRole !== 'alumni_manager';
+  }
+  return false;
+}
+
+export function canActorManageTargetUser(
+  actor?: User | { id?: string; role?: UserRole | string | null } | null,
+  targetUser?: User | { id?: string; role?: UserRole | string | null } | null,
+  action: 'edit_profile' | 'change_role' | 'edit_permissions' | 'lock_or_delete' = 'edit_profile'
+): boolean {
+  if (!actor || !actor.role || !targetUser) return false;
+  if (isReadOnlyObserverRole(actor.role)) return false;
+
+  if (isSuperAdminRole(actor.role)) {
+    return true;
+  }
+
+  const targetRole = targetUser.role;
+  // Non-super-admin can NEVER touch a super_admin
+  if (isSuperAdminRole(targetRole)) {
+    return false;
+  }
+
+  if (actor.role === 'alumni_manager') {
+    // Only Super Admin can appoint an Alumni Manager or change an Alumni Manager's access level
+    if (targetRole === 'alumni_manager') {
+      if (action === 'change_role' || action === 'edit_permissions' || action === 'lock_or_delete') {
+        return false;
+      }
+      // Allow editing own profile details (excluding role/permissions) if needed
+      return actor.id !== undefined && actor.id === targetUser.id;
+    }
+    return true;
+  }
+
+  return false;
+}
+
+export function canActorEditRolePolicy(
+  actorRole?: UserRole | string | null,
+  targetRoleId?: UserRole | string | null
+): boolean {
+  if (!actorRole || !targetRoleId) return false;
+  if (isSuperAdminRole(targetRoleId)) return false; // Super Admin always has full intrinsic access
+  if (isSuperAdminRole(actorRole)) return true; // Super Admin can edit all other roles including alumni_manager
+  if (actorRole === 'alumni_manager') {
+    // Alumni Manager can edit all roles EXCEPT Super Admin and Alumni Manager
+    return targetRoleId !== 'alumni_manager';
+  }
+  return false;
+}
+
 export function getRoleMetadata(role?: UserRole | string | null) {
   const alumniFallback = NINE_ORGANIZATIONAL_ROLES.find(r => r.id === 'alumni') || NINE_ORGANIZATIONAL_ROLES[7];
   if (!role) return alumniFallback;

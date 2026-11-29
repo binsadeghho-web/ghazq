@@ -420,12 +420,12 @@ export function createRbacRouter(): Router {
         throw AppError.forbidden('فقط ادمین اصلی (سوپر ادمین) و مدیر دانش‌آموختگان مجاز به تنظیم سطوح دسترسی نقش‌ها هستند.');
       }
 
-      if (isAlumniManager && roleId !== 'alumni' && roleId !== 'customer') {
-        throw AppError.forbidden('مدیر دانش‌آموختگان صرفاً مجاز به تنظیم دسترسی بخش‌های «دانش‌آموختگان» و «کاربران مشتری» است. تغییر دسترسی مدیران در انحصار سوپر ادمین است.');
+      if (roleId === 'admin' || roleId === 'super_admin') {
+        throw AppError.badRequest('سطح دسترسی ادمین اصلی (سوپر ادمین) کامل است و قابل تغییر یا محدودسازی نمی‌باشد.');
       }
 
-      if (roleId === 'admin' || roleId === 'super_admin') {
-        throw AppError.badRequest('سطح دسترسی ادمین اصلی (سوپر ادمین) کامل است و قابل محدودسازی نمی‌باشد.');
+      if (isAlumniManager && roleId === 'alumni_manager') {
+        throw AppError.forbidden('تغییر میزان دسترسی «مدیر دانش‌آموختگان» منحصراً در اختیار ادمین اصلی (سوپر ادمین) است.');
       }
 
       await loadAndEnsureRolePolicies();
@@ -621,8 +621,8 @@ export function createRbacRouter(): Router {
         throw AppError.badRequest('انتخاب حداقل یک کاربر و نقش مقصد الزامی است.');
       }
 
-      if (!isSuperAdmin && role !== 'alumni' && role !== 'customer') {
-        throw AppError.forbidden('مدیر دانش‌آموختگان صرفاً مجاز به تخصیص نقش‌های «دانش‌آموخته» و «کاربر مشتری» است.');
+      if (!isSuperAdmin && (role === 'admin' || role === 'super_admin' || role === 'alumni_manager')) {
+        throw AppError.forbidden('تعیین نقش «ادمین اصلی» یا «مدیر دانش‌آموختگان» منحصراً در اختیار ادمین اصلی (سوپر ادمین) است.');
       }
 
       await loadAndEnsureRolePolicies();
@@ -634,8 +634,8 @@ export function createRbacRouter(): Router {
         const targetUser = await userRepository.findById(uid);
         if (!targetUser) continue;
 
-        // Prevent non-super-admin from modifying a super admin
-        if (!isSuperAdmin && (targetUser.role === 'admin' || targetUser.role === 'super_admin')) {
+        // Prevent non-super-admin from modifying a super admin or alumni manager
+        if (!isSuperAdmin && (targetUser.role === 'admin' || targetUser.role === 'super_admin' || targetUser.role === 'alumni_manager')) {
           continue;
         }
 

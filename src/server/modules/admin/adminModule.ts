@@ -24,20 +24,44 @@ import {
 function assertCanManageTargetUser(
   actor: AuthContext,
   targetRole?: UserRole | string | null,
-  requestedNewRole?: UserRole | string | null
+  requestedNewRole?: UserRole | string | null,
+  options?: { isChangingPermissions?: boolean; isSelf?: boolean }
 ): void {
   if (isSuperAdminRole(actor.role)) {
     return;
   }
   if (targetRole && isSuperAdminRole(targetRole)) {
     throw AppError.forbidden(
-      'تنها سوپر ادمین مجاز به حذف، مسدودسازی یا تغییر مشخصات و دسترسی‌های مدیر کل سامانه است.'
+      'تنها ادمین اصلی (سوپر ادمین) مجاز به حذف، مسدودسازی یا تغییر مشخصات و سطح دسترسی ادمین اصلی است.'
     );
   }
   if (requestedNewRole && isSuperAdminRole(requestedNewRole)) {
     throw AppError.forbidden(
-      'شما مجاز به ایجاد یا ارتقای حساب کاربری به نقش مدیر کل سامانه (سوپر ادمین) نیستید.'
+      'مدیر دانش‌آموختگان و سایر نقش‌ها مجاز به ایجاد یا ارتقای حساب کاربری به نقش ادمین اصلی (سوپر ادمین) نیستند.'
     );
+  }
+  // Only Super Admin can appoint an Alumni Manager or change an Alumni Manager's role / access permissions
+  if (requestedNewRole === 'alumni_manager' && targetRole !== 'alumni_manager') {
+    throw AppError.forbidden(
+      'تعیین و انتصاب «مدیر دانش‌آموختگان» منحصراً در اختیار ادمین اصلی (سوپر ادمین) است.'
+    );
+  }
+  if (targetRole === 'alumni_manager') {
+    if (requestedNewRole && requestedNewRole !== 'alumni_manager') {
+      throw AppError.forbidden(
+        'تغییر نقش «مدیر دانش‌آموختگان» منحصراً در اختیار ادمین اصلی (سوپر ادمین) است.'
+      );
+    }
+    if (options?.isChangingPermissions) {
+      throw AppError.forbidden(
+        'تغییر میزان دسترسی «مدیر دانش‌آموختگان» منحصراً در اختیار ادمین اصلی (سوپر ادمین) است.'
+      );
+    }
+    if (!options?.isSelf) {
+      throw AppError.forbidden(
+        'مدیریت حساب سایر مدیران دانش‌آموختگان منحصراً در اختیار ادمین اصلی (سوپر ادمین) است.'
+      );
+    }
   }
 }
 
@@ -204,7 +228,10 @@ export class AdminService {
     if (!targetUser) {
       throw AppError.notFound('کاربر');
     }
-    assertCanManageTargetUser(authCtx, targetUser.role, updates.role);
+    assertCanManageTargetUser(authCtx, targetUser.role, updates.role, {
+      isChangingPermissions: updates.sectionPermissions !== undefined || updates.permissions !== undefined,
+      isSelf: authCtx.userId === targetUser.id,
+    });
 
     const resolvedVersion = (baseVersion !== undefined && baseVersion !== null && !isNaN(Number(baseVersion)))
       ? Number(baseVersion)
