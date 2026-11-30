@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback, useEffect, lazy, Suspense } from 
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import {
   Users,
@@ -507,6 +508,8 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                         ))}
                       </div>
                     )}
+
+                    <PWAInstallButton variant="dashboard" />
                   </div>
                 </div>
               </CrextioCard>
@@ -620,31 +623,34 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                         </span>
                       </div>
 
-                      {isAdmin && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {showStatsSlot && (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <PWAInstallButton variant="dashboard" />
+                        {isAdmin && (
+                          <>
+                            {showStatsSlot && (
+                              <button
+                                type="button"
+                                onClick={() => setIsHeroStatsModalOpen(true)}
+                                className="px-2.5 py-1.5 min-h-[30px] rounded-xl bg-[#F3D078]/15 hover:bg-[#F3D078]/25 text-[#F3D078] border border-[#F3D078]/35 text-[10.5px] font-black flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                <Sliders className="w-3 h-3" />
+                                <span>مدیریت آمار بنر</span>
+                              </button>
+                            )}
                             <button
                               type="button"
-                              onClick={() => setIsHeroStatsModalOpen(true)}
-                              className="px-2.5 py-1.5 min-h-[30px] rounded-xl bg-[#F3D078]/15 hover:bg-[#F3D078]/25 text-[#F3D078] border border-[#F3D078]/35 text-[10.5px] font-black flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                              onClick={() => {
+                                setStudioInitialTab('hero_quick');
+                                setIsStudioOpen(true);
+                              }}
+                              className="px-2.5 py-1.5 min-h-[30px] rounded-xl bg-white/10 hover:bg-white/18 text-white border border-white/15 text-[10.5px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                             >
-                              <Sliders className="w-3 h-3" />
-                              <span>مدیریت آمار بنر</span>
+                              <Palette className="w-3 h-3 text-[#F3D078]" />
+                              <span>آمار / دسترسی سریع</span>
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStudioInitialTab('hero_quick');
-                              setIsStudioOpen(true);
-                            }}
-                            className="px-2.5 py-1.5 min-h-[30px] rounded-xl bg-white/10 hover:bg-white/18 text-white border border-white/15 text-[10.5px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            <Palette className="w-3 h-3 text-[#F3D078]" />
-                            <span>آمار / دسترسی سریع</span>
-                          </button>
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     {/* Middle Split: Headline + Quick Actions + Tabular Unboxed Stats */}

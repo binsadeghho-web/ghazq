@@ -4,6 +4,7 @@ import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { NavTabId } from '../../types';
 import { ModernDashboardCard } from '../ModernDashboardCard';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { calculateProfileCompletion } from '../../utils/profileCompletion';
 import { DashboardWidgetsSuite } from './DashboardWidgetsSuite';
@@ -385,6 +386,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
                 ترتیب منو
               </motion.button>
             )}
+            <PWAInstallButton variant="dashboard" />
           </div>
         </div>
       </motion.div>
@@ -452,6 +454,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap text-xs">
+            <PWAInstallButton variant="dashboard" />
             {showAdminCard && (
               <>
                 <div

@@ -20,6 +20,7 @@ import {
   Clock3,
 } from 'lucide-react';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import { DEFAULT_SHOWCASE_IMAGES, handleImageErrorFallback } from '../../data/showcaseImages';
 import type { CrextioHeroStatItem, Theme3BoxScale, User } from '../../types';
 import type { Theme3StudioTab } from './Theme3StudioPanel';
@@ -308,16 +309,19 @@ export const Theme3HeroAndLedger: React.FC<Theme3HeroAndLedgerProps> = ({
                 )}
               </div>
 
-              {/* Editorial Welcome Headline */}
-              <div className="space-y-1">
-                <h1 className={`${headlineClass} font-black text-white tracking-tight text-balance`}>
-                  {welcomeTitle}
-                </h1>
-                {currentUser?.organization && !isHeroCompact && (
-                  <p className={`${isHeroExpanded ? 'text-[13px]' : 'text-xs'} font-medium truncate opacity-85`} style={{ color: palette.heroSubText }}>
-                    {currentUser.organization}
-                  </p>
-                )}
+              {/* Editorial Welcome Headline + Compact Rainbow PWA Install Badge */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="space-y-1 min-w-0 flex-1">
+                  <h1 className={`${headlineClass} font-black text-white tracking-tight text-balance`}>
+                    {welcomeTitle}
+                  </h1>
+                  {currentUser?.organization && !isHeroCompact && (
+                    <p className={`${isHeroExpanded ? 'text-[13px]' : 'text-xs'} font-medium truncate opacity-85`} style={{ color: palette.heroSubText }}>
+                      {currentUser.organization}
+                    </p>
+                  )}
+                </div>
+                <PWAInstallButton variant="dashboard" />
               </div>
 
               {/* Quick Action Buttons */}

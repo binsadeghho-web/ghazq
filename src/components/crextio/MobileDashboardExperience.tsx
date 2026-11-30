@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import { resolveMobileConfig } from '../../context/ThemeContext';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
@@ -1234,16 +1235,19 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                   )}
                 </div>
 
-                {/* Editorial Welcome Headline */}
-                <div className="space-y-1">
-                  <h1 className="text-[19px] leading-[1.4] font-black text-white tracking-tight text-balance">
-                    {welcomeTitle}
-                  </h1>
-                  {currentUser?.organization && (
-                    <p className="text-[11px] text-emerald-100/75 font-medium truncate">
-                      {currentUser.organization}
-                    </p>
-                  )}
+                {/* Editorial Welcome Headline + Compact Rainbow PWA Install Badge */}
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <h1 className="text-[19px] leading-[1.4] font-black text-white tracking-tight text-balance">
+                      {welcomeTitle}
+                    </h1>
+                    {currentUser?.organization && (
+                      <p className="text-[11px] text-emerald-100/75 font-medium truncate">
+                        {currentUser.organization}
+                      </p>
+                    )}
+                  </div>
+                  <PWAInstallButton variant="dashboard" />
                 </div>
 
                 {/* Quick Action Buttons — Disabled by default on Mobile, controlled via Mobile Studio */}

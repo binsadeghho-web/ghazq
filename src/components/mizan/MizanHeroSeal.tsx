@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import {
   Sparkles,
   Award,
@@ -100,6 +101,8 @@ export const MizanHeroSeal: React.FC<MizanHeroSealProps> = ({ onNavigate, onOpen
             <span className="text-xs text-[#ACE7CC]/80 font-medium hidden sm:inline">
               دوره فارغ‌التحصیلی: {toPersianNumbers(currentUser?.graduationYear || '۱۳۹۵')}
             </span>
+
+            <PWAInstallButton variant="dashboard" />
           </div>
 
           {/* عنوان خوش‌آمدگویی و زیرعنوان */}

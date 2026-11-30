@@ -14,21 +14,64 @@ import {
   Check,
   Sparkles,
   MonitorDown,
+  ExternalLink,
 } from 'lucide-react';
 import { usePWA } from '../../context/PWAContext';
 
 export interface PWAInstallButtonProps {
-  variant?: 'header' | 'compact' | 'menu' | 'login' | 'banner';
+  variant?: 'header' | 'compact' | 'dashboard' | 'menu' | 'login';
   className?: string;
   onAfterClick?: () => void;
 }
+
+/**
+ * Custom bespoke compact PWA install emblem icon (device + downward install arrow + spark)
+ */
+const PWAInstallEmblemIcon: React.FC<{ className?: string }> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    {/* App Frame */}
+    <rect
+      x="3.5"
+      y="3.5"
+      width="17"
+      height="17"
+      rx="5"
+      fill="rgba(255,255,255,0.18)"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    />
+    {/* Install Down Arrow */}
+    <path
+      d="M12 7.5V14.5M12 14.5L9.2 11.7M12 14.5L14.8 11.7"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* Base Tray */}
+    <path
+      d="M8.5 16.8H15.5"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+    />
+    {/* Corner Spark */}
+    <circle cx="18.5" cy="5.5" r="2.1" fill="#FEF08A" />
+  </svg>
+);
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'header',
   className = '',
   onAfterClick,
 }) => {
-  const { isInstalled, canNativePrompt, deviceInfo, isInstalling, triggerInstall, openGuide } = usePWA();
+  const { isInstalled, canNativePrompt, isInstalling, triggerInstall, openGuide } = usePWA();
 
   if (isInstalled) {
     return null;
@@ -45,82 +88,129 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
   if (variant === 'login') {
     return (
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={isInstalling}
-        className={`w-full py-2.5 px-3.5 rounded-2xl bg-gradient-to-l from-[#071E17] via-[#0E3226] to-[#113D30] hover:from-[#0B2A20] hover:to-[#164A3A] text-[#F3D078] border border-[#D4AF37]/45 text-xs font-black flex items-center justify-between gap-2.5 shadow-sm transition-all cursor-pointer active:scale-[0.99] whitespace-nowrap ${className}`}
-      >
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="w-7 h-7 rounded-xl bg-[#F3D078]/15 border border-[#F3D078]/30 flex items-center justify-center shrink-0">
-            {deviceInfo.isMobile ? (
-              <Smartphone className="w-4 h-4 text-[#F3D078]" />
-            ) : (
-              <MonitorDown className="w-4 h-4 text-[#F3D078]" />
-            )}
+      <div className={`relative group ${className}`}>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-0.5 rounded-2xl pwa-prism-bg pwa-halo-breathe blur-[6px]"
+        />
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={isInstalling}
+          className="pwa-prism-bg pwa-heartbeat relative w-full py-2.5 px-3.5 rounded-2xl text-white border border-white/50 text-xs font-black flex items-center justify-between gap-2.5 shadow-lg overflow-hidden cursor-pointer whitespace-nowrap"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/30 to-transparent luxury-sheen"
+          />
+          <span className="relative z-10 flex items-center gap-2 min-w-0">
+            <span className="w-7 h-7 rounded-xl bg-black/20 border border-white/35 flex items-center justify-center shrink-0">
+              <PWAInstallEmblemIcon className="w-4 h-4 text-white" />
+            </span>
+            <span className="truncate drop-shadow-xs">نصب نرم‌افزار روی گوشی و لپ‌تاپ</span>
           </span>
-          <span className="truncate">نصب بر روی گوشی و لپ‌تاپ</span>
-        </span>
-        <span className="px-2 py-0.5 rounded-lg bg-[#F3D078] text-[#071E17] text-[10px] font-black shrink-0 flex items-center gap-1">
-          <Download className="w-3 h-3" />
-          <span>{canNativePrompt ? 'نصب فوری' : 'دریافت نسخه'}</span>
-        </span>
-      </button>
+          <span className="relative z-10 px-2.5 py-1 rounded-xl bg-white text-[#071E17] text-[10.5px] font-black shrink-0 flex items-center gap-1 shadow-xs">
+            <Download className="w-3 h-3" />
+            <span>نصب</span>
+          </span>
+        </button>
+      </div>
     );
   }
 
   if (variant === 'menu') {
     return (
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={isInstalling}
-        className={`w-full py-2.5 px-3 rounded-xl bg-gradient-to-l from-[#071E17] to-[#0E3226] hover:from-[#0C2C22] hover:to-[#154535] text-[#F3D078] border border-[#D4AF37]/40 text-xs font-black flex items-center justify-between gap-2 transition-all cursor-pointer whitespace-nowrap ${className}`}
-      >
-        <span className="flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-[#F3D078] shrink-0" />
-          <span>نصب بر روی گوشی و لپ‌تاپ</span>
-        </span>
-        <span className="px-2 py-0.5 rounded-md bg-[#F3D078]/20 text-[#F8DF9C] text-[10px] font-bold">
-          {canNativePrompt ? 'نصب' : 'راهنما'}
-        </span>
-      </button>
+      <div className={`relative group ${className}`}>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-0.5 rounded-xl pwa-prism-bg pwa-halo-breathe blur-[5px]"
+        />
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={isInstalling}
+          className="pwa-prism-bg relative w-full py-2.5 px-3 rounded-xl text-white border border-white/45 text-xs font-black flex items-center justify-between gap-2 shadow-md overflow-hidden cursor-pointer whitespace-nowrap"
+        >
+          <span className="relative z-10 flex items-center gap-2">
+            <PWAInstallEmblemIcon className="w-4 h-4 text-white shrink-0" />
+            <span className="drop-shadow-xs">نصب بر روی گوشی و لپ‌تاپ</span>
+          </span>
+          <span className="relative z-10 px-2 py-0.5 rounded-md bg-white text-[#071E17] text-[10px] font-black shadow-2xs">
+            نصب
+          </span>
+        </button>
+      </div>
     );
   }
 
-  if (variant === 'compact') {
+  if (variant === 'dashboard') {
     return (
+      <div className={`relative inline-flex group shrink-0 ${className}`}>
+        {/* Rainbow Glowing Aura that breathes/beats */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1 rounded-2xl pwa-prism-bg pwa-halo-breathe blur-[7px]"
+        />
+        <button
+          type="button"
+          onClick={handleClick}
+          disabled={isInstalling}
+          title="نصب اپلیکیشن سامانه بر روی گوشی و لپ‌تاپ"
+          aria-label="نصب اپلیکیشن بر روی گوشی و لپ‌تاپ"
+          className="pwa-prism-bg pwa-heartbeat relative inline-flex items-center gap-2 px-3 py-1.5 min-h-[42px] rounded-2xl text-white border border-white/55 shadow-[0_8px_24px_-4px_rgba(37,99,235,0.45)] overflow-hidden cursor-pointer whitespace-nowrap shrink-0"
+        >
+          {/* Glossy Light Sweep */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 w-12 bg-gradient-to-r from-transparent via-white/35 to-transparent luxury-sheen"
+          />
+
+          {/* Custom App Emblem */}
+          <span className="relative z-10 w-7 h-7 rounded-xl bg-black/22 border border-white/40 flex items-center justify-center shrink-0 shadow-inner">
+            <PWAInstallEmblemIcon className="w-4 h-4 text-white" />
+          </span>
+
+          {/* Crisp Compact Label with «نصب» prominently written */}
+          <span className="relative z-10 flex flex-col items-start leading-tight text-right">
+            <span className="flex items-center gap-1.5 text-xs font-black tracking-tight drop-shadow-xs">
+              <span>نصب</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-yellow-200 animate-ping" aria-hidden="true" />
+            </span>
+            <span className="text-[9.5px] font-bold text-white/95 drop-shadow-xs">
+              گوشی و لپ‌تاپ
+            </span>
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  // 'header' or 'compact': Super compact special rainbow icon badge with «نصب» written clearly on it
+  return (
+    <div className={`relative inline-flex group shrink-0 ${className}`}>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-0.5 rounded-xl pwa-prism-bg pwa-halo-breathe blur-[5px]"
+      />
       <button
         type="button"
         onClick={handleClick}
         disabled={isInstalling}
         title="نصب اپلیکیشن سامانه بر روی گوشی و لپ‌تاپ"
-        className={`inline-flex items-center gap-1.5 px-2.5 py-2 min-h-[40px] rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] border border-[#D4AF37]/40 text-[11px] font-black transition-all cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${className}`}
+        aria-label="نصب اپلیکیشن"
+        className="pwa-prism-bg pwa-heartbeat relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] sm:min-h-[40px] rounded-xl text-white border border-white/50 text-xs font-black shadow-md overflow-hidden cursor-pointer whitespace-nowrap shrink-0"
       >
-        <Download className="w-3.5 h-3.5 shrink-0" />
-        <span>نصب</span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/35 to-transparent luxury-sheen"
+        />
+        <PWAInstallEmblemIcon className="relative z-10 w-4 h-4 text-white shrink-0 drop-shadow-xs" />
+        <span className="relative z-10 font-black tracking-tight drop-shadow-xs">نصب</span>
+        <span className="relative z-10 hidden xl:inline text-[10px] font-bold text-white/95 bg-black/20 px-1.5 py-0.5 rounded-md border border-white/25">
+          گوشی / لپ‌تاپ
+        </span>
       </button>
-    );
-  }
-
-  // Default 'header' variant — clean across mobile/tablet/desktop
-  return (
-    <button
-      type="button"
-      onClick={handleClick}
-      disabled={isInstalling}
-      title="نصب اپلیکیشن سامانه بر روی گوشی و لپ‌تاپ"
-      className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[40px] rounded-xl bg-gradient-to-l from-[#071E17] to-[#0F382B] hover:from-[#0B2B21] hover:to-[#164A39] text-[#F3D078] border border-[#D4AF37]/45 text-[11px] sm:text-xs font-black shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${className}`}
-    >
-      {deviceInfo.isMobile ? (
-        <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F3D078] shrink-0" />
-      ) : (
-        <MonitorDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F3D078] shrink-0" />
-      )}
-      <span className="hidden xl:inline">نصب روی گوشی و لپ‌تاپ</span>
-      <span className="hidden sm:inline xl:hidden">نصب اپلیکیشن</span>
-      <span className="sm:hidden">نصب</span>
-    </button>
+    </div>
   );
 };
 
@@ -146,9 +236,12 @@ export const PWAInstallGuideModal: React.FC = () => {
     }
   }, [isGuideOpen, deviceInfo.isMobile]);
 
+  const currentHref = typeof window !== 'undefined' ? window.location.href : '/';
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+
   const handleCopyOrigin = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.origin);
+      await navigator.clipboard.writeText(currentOrigin);
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2500);
     } catch {
@@ -235,11 +328,39 @@ export const PWAInstallGuideModal: React.FC = () => {
                     type="button"
                     disabled={isInstalling}
                     onClick={triggerInstall}
-                    className="px-4 py-2.5 min-h-[42px] rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] text-xs font-black flex items-center justify-center gap-1.5 shadow-sm transition-all shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                    className="pwa-prism-bg px-4 py-2.5 min-h-[42px] rounded-xl text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-md transition-all shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-50"
                   >
                     <Download className="w-4 h-4" />
                     <span>{isInstalling ? 'در حال نصب...' : 'نصب مستقیم نرم‌افزار'}</span>
                   </button>
+                </div>
+              )}
+
+              {/* Embedded Frame Helpful Banner with direct standalone-tab anchor & Copy URL */}
+              {deviceInfo.isInIframe && (
+                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300/90 space-y-2.5 text-xs text-amber-950">
+                  <p className="leading-relaxed font-semibold text-[11.5px]">
+                    شما در حال مشاهده سامانه داخل قاب پیش‌نمایش هستید؛ به همین دلیل مرورگر آیکون نصب کنار نوار آدرس را مخفی می‌کند. برای فعال شدن نصب مستقیم مرورگر، سامانه را در یک برگه مستقل باز کنید:
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={currentHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] text-[11px] font-black transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>باز کردن در پنجره مستقیم مرورگر</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyOrigin}
+                      className="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
+                    >
+                      {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedUrl ? 'لینک کپی شد' : 'کپی لینک سامانه'}</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -437,23 +558,6 @@ export const PWAInstallGuideModal: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
-
-              {/* Embedded Frame Helpful Note + Copy URL */}
-              {deviceInfo.isInIframe && (
-                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] text-amber-950">
-                  <p className="leading-relaxed">
-                    در حال مشاهده سامانه داخل قاب پیش‌نمایش هستید؛ برای ظاهر شدن پنجره نصب مرورگر، نشانی سامانه را مستقیماً در برگه جدید مرورگر باز کنید.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleCopyOrigin}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 font-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap"
-                  >
-                    {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedUrl ? 'لینک کپی شد' : 'کپی لینک سامانه'}</span>
-                  </button>
                 </div>
               )}
             </div>
