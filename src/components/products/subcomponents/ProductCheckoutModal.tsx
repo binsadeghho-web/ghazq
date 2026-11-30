@@ -27,7 +27,14 @@ import {
   AlertCircle,
   Download,
   Lock,
+  Eye,
+  Copy,
+  Check,
+  Receipt,
+  FileText,
 } from 'lucide-react';
+import { ProductPdfPreviewModal } from './ProductPdfPreviewModal';
+import { ProductTransactionVoucherModal } from './ProductTransactionVoucherModal';
 
 interface ProductCheckoutModalProps {
   product: Product | null;
@@ -68,19 +75,41 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [completedOrder, setCompletedOrder] = useState<ProductOrder | null>(null);
   const [unlockedProduct, setUnlockedProduct] = useState<Product | null>(null);
+  const [pdfPreviewTarget, setPdfPreviewTarget] = useState<{ url: string; title: string } | null>(null);
+  const [voucherOpen, setVoucherOpen] = useState(false);
+  const [copiedMainLink, setCopiedMainLink] = useState(false);
   const receiptInputRef = useRef<HTMLInputElement>(null);
 
+  const wasOpenRef = useRef(false);
+  const prevProductIdRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!product) return;
+    if (!product) {
+      wasOpenRef.current = false;
+      prevProductIdRef.current = null;
+      return;
+    }
+
+    const isOpeningFresh = !wasOpenRef.current || prevProductIdRef.current !== product.id;
+    if (!isOpeningFresh) {
+      return;
+    }
+
+    wasOpenRef.current = true;
+    prevProductIdRef.current = product.id;
+
     setStep(1);
     setErrorMsg(null);
     setCompletedOrder(null);
     setUnlockedProduct(null);
     setReceiptFileUrl('');
     setReceiptFileName('');
+    setPdfPreviewTarget(null);
+    setVoucherOpen(false);
 
-    const defaultFmt: 'digital' | 'physical' =
-      product.supportsDigital !== false ? 'digital' : 'physical';
+    const hasDig = product.supportsDigital !== false;
+    const hasPhys = Boolean(product.supportsPhysical);
+    const defaultFmt: 'digital' | 'physical' = hasDig ? 'digital' : hasPhys ? 'physical' : 'digital';
     setPurchaseFormat(defaultFmt);
 
     const effDelivery = getEffectiveDeliveryOptions(product, storeConfig.defaultDeliveryOptions);
@@ -102,6 +131,7 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
 
   const hasDigital = product.supportsDigital !== false;
   const hasPhysical = Boolean(product.supportsPhysical);
+  const physicalOutOfStock = hasPhysical && Math.max(0, Number(product.stock ?? 0)) <= 0;
   const effDelivery = getEffectiveDeliveryOptions(product, storeConfig.defaultDeliveryOptions);
   const activeGateways = (storeConfig.gateways || []).filter(g => g.isActive);
   const paymentPolicy = product.allowedPaymentMethod || 'both';
@@ -140,6 +170,10 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
 
   const handleNextToStep2 = () => {
     setErrorMsg(null);
+    if (purchaseFormat === 'physical' && physicalOutOfStock) {
+      setErrorMsg('موجودی نسخه فیزیکی این اثر در حال حاضر به اتمام رسیده است. می‌توانید نسخه دیجیتال را انتخاب کنید.');
+      return;
+    }
     if (purchaseFormat === 'physical' && (deliveryMethod === 'postal' || deliveryMethod === 'courier')) {
       if (shippingAddress.trim().length < 6) {
         setErrorMsg('برای ارسال پستی یا پیک، وارد کردن نشانی دقیق دریافت‌کننده الزامی است.');
@@ -291,11 +325,14 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
                     {hasPhysical && (
                       <button
                         type="button"
-                        onClick={() => setPurchaseFormat('physical')}
-                        className={`text-right p-4 rounded-2xl border-2 transition-all cursor-pointer ${
-                          purchaseFormat === 'physical'
-                            ? 'border-amber-500 bg-amber-500/10'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950'
+                        disabled={physicalOutOfStock}
+                        onClick={() => !physicalOutOfStock && setPurchaseFormat('physical')}
+                        className={`text-right p-4 rounded-2xl border-2 transition-all ${
+                          physicalOutOfStock
+                            ? 'opacity-60 cursor-not-allowed border-rose-200 dark:border-rose-900/40 bg-rose-50/40 dark:bg-rose-950/20'
+                            : purchaseFormat === 'physical'
+                            ? 'cursor-pointer border-amber-500 bg-amber-500/10'
+                            : 'cursor-pointer border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1.5">
@@ -303,8 +340,16 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
                             <Package className="w-4 h-4 text-amber-500" />
                             <span>نسخه فیزیکی</span>
                           </span>
-                          <span className="text-[10px] text-slate-500 tabular-nums">
-                            موجودی: {toPersianNumbers(product.stock ?? 0)}
+                          <span
+                            className={`text-[10px] font-bold tabular-nums px-2 py-0.5 rounded-md ${
+                              physicalOutOfStock
+                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {physicalOutOfStock
+                              ? 'ناموجود در انبار'
+                              : `موجودی: ${toPersianNumbers(product.stock ?? 0)}`}
                           </span>
                         </div>
                         <span className="text-[11px] text-slate-500 block">
@@ -600,6 +645,16 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
                         : 'در انتظار تایید فیش بانکی'}
                     </strong>
                   </div>
+                  <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setVoucherOpen(true)}
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-amber-400" />
+                      <span>مشاهده و چاپ سند رسمی تراکنش</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Unlocked Download Links Panel */}
@@ -612,46 +667,98 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
                       </div>
                       <div className="space-y-2">
                         {hasUnlockedMainLink && finalProduct.downloadLink && (
-                          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/25 flex items-center justify-between gap-2">
+                          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <span className="font-bold text-slate-900 dark:text-white truncate">
-                              فایل اصلی: {finalProduct.title}
+                              فایل اصلی (PDF / سند): {finalProduct.title}
                             </span>
-                            <button
-                              type="button"
-                              disabled={downloadingSessionId === '__main__'}
-                              onClick={() => handleDownloadFile('__main__', finalProduct.downloadLink!, finalProduct.title)}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>{downloadingSessionId === '__main__' ? 'در حال دریافت...' : 'دانلود فایل'}</span>
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPdfPreviewTarget({
+                                    url: finalProduct.downloadLink!,
+                                    title: finalProduct.title,
+                                  })
+                                }
+                                className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>مشاهده PDF</span>
+                              </button>
+                              {/^https?:\/\//i.test(finalProduct.downloadLink) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(finalProduct.downloadLink!);
+                                    setCopiedMainLink(true);
+                                    setTimeout(() => setCopiedMainLink(false), 2000);
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1 cursor-pointer"
+                                >
+                                  {copiedMainLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                                  <span>{copiedMainLink ? 'کپی شد' : 'کپی لینک'}</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={downloadingSessionId === '__main__'}
+                                onClick={() => handleDownloadFile('__main__', finalProduct.downloadLink!, finalProduct.title)}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{downloadingSessionId === '__main__' ? 'در حال دریافت...' : 'دانلود فایل'}</span>
+                              </button>
+                            </div>
                           </div>
                         )}
-                        {unlockedSessions.map((session, sIdx) => (
-                          <div
-                            key={session.id}
-                            className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/25 flex items-center justify-between gap-2"
-                          >
-                            <div className="min-w-0">
-                              <strong className="block text-slate-900 dark:text-white truncate">
-                                {toPersianNumbers(sIdx + 1)}. {session.title}
-                              </strong>
-                              <span className="text-[10px] text-slate-500">
-                                {MEDIA_TYPE_LABELS[session.mediaType]}
-                                {session.durationOrSize ? ` · ${toPersianNumbers(session.durationOrSize)}` : ''}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              disabled={downloadingSessionId === session.id}
-                              onClick={() => handleDownloadFile(session.id, session.downloadUrl, session.title)}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                        {unlockedSessions.map((session, sIdx) => {
+                          const canInlinePreview =
+                            session.mediaType === 'document' ||
+                            session.mediaType === 'file' ||
+                            /\.pdf($|\?)/i.test(session.downloadUrl);
+                          return (
+                            <div
+                              key={session.id}
+                              className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                             >
-                              <Download className="w-3.5 h-3.5" />
-                              <span>{downloadingSessionId === session.id ? 'در حال دریافت...' : 'دانلود'}</span>
-                            </button>
-                          </div>
-                        ))}
+                              <div className="min-w-0">
+                                <strong className="block text-slate-900 dark:text-white truncate">
+                                  {toPersianNumbers(sIdx + 1)}. {session.title}
+                                </strong>
+                                <span className="text-[10px] text-slate-500">
+                                  {MEDIA_TYPE_LABELS[session.mediaType]}
+                                  {session.durationOrSize ? ` · ${toPersianNumbers(session.durationOrSize)}` : ''}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {canInlinePreview && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPdfPreviewTarget({
+                                        url: session.downloadUrl,
+                                        title: session.title,
+                                      })
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>مشاهده</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={downloadingSessionId === session.id}
+                                  onClick={() => handleDownloadFile(session.id, session.downloadUrl, session.title)}
+                                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  <span>{downloadingSessionId === session.id ? 'در حال دریافت...' : 'دانلود'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   )
@@ -659,7 +766,7 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
                   <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-300 max-w-md mx-auto flex items-center gap-2 text-right">
                     <Lock className="w-4 h-4 shrink-0" />
                     <span>
-                      لینک‌های دانلود صوت، فیلم و فایل جلسات بلافاصله پس از تایید فیش بانکی توسط واحد مالی، در بخش «کتابخانه من» و صفحه همین محصول برای شما فعال خواهد شد.
+                      لینک‌های دانلود نسخه PDF، صوت و فایل جلسات بلافاصله پس از تایید فیش بانکی توسط واحد مالی، در بخش «سفارش‌ها و رهگیری» و صفحه همین محصول برای شما فعال خواهد شد.
                     </span>
                   </div>
                 )}
@@ -718,6 +825,24 @@ export const ProductCheckoutModal: React.FC<ProductCheckoutModalProps> = ({
           </div>
         </motion.div>
       </div>
+
+      {pdfPreviewTarget && (
+        <ProductPdfPreviewModal
+          isOpen={true}
+          url={pdfPreviewTarget.url}
+          title={pdfPreviewTarget.title}
+          onClose={() => setPdfPreviewTarget(null)}
+        />
+      )}
+
+      {voucherOpen && completedOrder && (
+        <ProductTransactionVoucherModal
+          order={completedOrder}
+          product={finalProduct}
+          storeConfig={storeConfig}
+          onClose={() => setVoucherOpen(false)}
+        />
+      )}
     </AnimatePresence>
   );
 };

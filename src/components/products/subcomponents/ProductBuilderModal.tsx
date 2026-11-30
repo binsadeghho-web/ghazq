@@ -30,6 +30,7 @@ import {
   Loader2,
   CheckCircle2,
   Sparkles,
+  FileText,
 } from 'lucide-react';
 
 export const PRESET_PRODUCT_COVERS = [
@@ -716,6 +717,71 @@ export const ProductBuilderModal: React.FC<ProductBuilderModalProps> = ({
               </div>
             </div>
 
+            {/* Primary PDF / Electronic Book & Direct Download Link Card */}
+            <div className="p-4 rounded-2xl border-2 border-emerald-500/35 bg-emerald-500/5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <FileText className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="font-black text-slate-900 dark:text-white block">
+                      فایل اصلی کتاب (نسخه PDF) و لینک مستقیم دانلود اثر
+                    </span>
+                    <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                      فایل PDF کتاب یا فایل اصلی اثر را آپلود کنید یا لینک دانلود مستقیم جایگذاری نمایید. بلافاصله پس از تایید خرید نسخه دیجیتال یا فیش، برای خریدار قابل مشاهده و دانلود خواهد بود.
+                    </span>
+                  </div>
+                </div>
+                {form.downloadLink.trim() && (
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-black shrink-0 self-start">
+                    فایل / لینک متصل است
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  type="text"
+                  value={form.downloadLink}
+                  onChange={e => setForm(prev => ({ ...prev, downloadLink: e.target.value }))}
+                  placeholder="آدرس فایل آپلودشده روی سرور یا لینک مستقیم دانلود PDF (مثلاً https://...)..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-[11px]"
+                />
+                <input
+                  ref={singleFileInputRef}
+                  type="file"
+                  accept=".pdf,application/pdf,audio/*,video/*,.doc,.docx,.zip"
+                  onChange={e => {
+                    const f = e.target.files?.[0];
+                    if (f) handleUploadProtectedMedia('single', f);
+                    e.target.value = '';
+                  }}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingMediaTarget === 'single'}
+                  onClick={() => singleFileInputRef.current?.click()}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+                >
+                  {uploadingMediaTarget === 'single' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <UploadCloud className="w-4 h-4" />
+                  )}
+                  <span>{uploadingMediaTarget === 'single' ? 'در حال آپلود PDF...' : 'آپلود فایل PDF / اثر'}</span>
+                </button>
+                {form.downloadLink.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setForm(prev => ({ ...prev, downloadLink: '' }))}
+                    className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold cursor-pointer shrink-0"
+                  >
+                    حذف لینک
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Multi-session Download Files (Audio / Video / Docs unlocked after registration/order confirmation) */}
             <div className="p-4 rounded-2xl border border-indigo-500/25 bg-indigo-500/5 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -951,42 +1017,6 @@ export const ProductBuilderModal: React.FC<ProductBuilderModalProps> = ({
                         onChange={e => setForm(prev => ({ ...prev, digitalFormatLabel: e.target.value }))}
                         className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-0.5">لینک فایل اصلی / آرشیو (اختیاری):</label>
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={form.downloadLink}
-                          onChange={e => setForm(prev => ({ ...prev, downloadLink: e.target.value }))}
-                          placeholder="https://... یا آپلود فایل"
-                          className="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
-                        />
-                        <input
-                          ref={singleFileInputRef}
-                          type="file"
-                          accept="audio/*,video/*,.pdf,.doc,.docx,.zip"
-                          onChange={e => {
-                            const f = e.target.files?.[0];
-                            if (f) handleUploadProtectedMedia('single', f);
-                            e.target.value = '';
-                          }}
-                          className="hidden"
-                        />
-                        <button
-                          type="button"
-                          disabled={uploadingMediaTarget === 'single'}
-                          onClick={() => singleFileInputRef.current?.click()}
-                          className="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 disabled:opacity-50"
-                        >
-                          {uploadingMediaTarget === 'single' ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <UploadCloud className="w-3.5 h-3.5 text-amber-400" />
-                          )}
-                          <span>آپلود</span>
-                        </button>
-                      </div>
                     </div>
                   </div>
                 )}

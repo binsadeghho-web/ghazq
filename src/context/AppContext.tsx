@@ -65,6 +65,7 @@ import { ProductsProvider, useProducts } from './ProductsContext';
 import { CounselingProvider, useCounseling } from './CounselingContext';
 import { WelfareProvider, useWelfare } from './WelfareContext';
 import { ResearchAndRulingsProvider, useResearchAndRulings } from './ResearchAndRulingsContext';
+import { SectionNotificationsProvider, useSectionNotifications } from './SectionNotificationsContext';
 
 // Export domain hooks for direct adoption
 export { useTheme } from './ThemeContext';
@@ -76,6 +77,7 @@ export { useProducts } from './ProductsContext';
 export { useCounseling } from './CounselingContext';
 export { useWelfare } from './WelfareContext';
 export { useResearchAndRulings } from './ResearchAndRulingsContext';
+export { useSectionNotifications } from './SectionNotificationsContext';
 
 export interface AppContextType {
   currentUser: User | null;
@@ -795,9 +797,11 @@ const AuthConsumerBridge: React.FC<{ children: React.ReactNode }> = ({ children 
           <CounselingProvider currentUser={currentUser}>
             <WelfareProvider currentUser={currentUser}>
               <ResearchAndRulingsProvider currentUser={currentUser}>
-                <AppContextBridge>
-                  {children}
-                </AppContextBridge>
+                <SectionNotificationsProvider>
+                  <AppContextBridge>
+                    {children}
+                  </AppContextBridge>
+                </SectionNotificationsProvider>
               </ResearchAndRulingsProvider>
             </WelfareProvider>
           </CounselingProvider>

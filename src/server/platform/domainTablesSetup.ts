@@ -37,7 +37,7 @@ async function runDomainTablesSetup(): Promise<void> {
            )) AS tbl_cnt,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'consumables' AND column_name = 'allowed_delivery_methods') AS col1,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'consumable_orders' AND column_name = 'delivery_method') AS col2,
-           (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'welfare_requests' AND column_name = 'metadata') AS col3,
+           (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'welfare_requests' AND column_name IN ('metadata', 'rules_acknowledged', 'version', 'updated_at')) AS col3,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'research_mentorships' AND column_name = 'attachments') AS col4,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'counseling_requests' AND column_name = 'attachments') AS col5,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'welfare_installment_requests' AND column_name = 'attachments') AS col6`
@@ -48,7 +48,7 @@ async function runDomainTablesSetup(): Promise<void> {
         Number(row.tbl_cnt) >= 15 &&
         Number(row.col1) >= 1 &&
         Number(row.col2) >= 1 &&
-        Number(row.col3) >= 1 &&
+        Number(row.col3) >= 4 &&
         Number(row.col4) >= 1 &&
         Number(row.col5) >= 1 &&
         Number(row.col6) >= 1
@@ -1167,8 +1167,11 @@ async function runDomainTablesSetup(): Promise<void> {
     try { await p.query(`ALTER TABLE consumable_orders ADD COLUMN delivery_method VARCHAR(32) NOT NULL DEFAULT 'post';`); } catch {}
     const welfareReqAlters = [
       `MODIFY COLUMN type VARCHAR(64) NOT NULL DEFAULT 'loan'`,
+      `ADD COLUMN rules_acknowledged TINYINT(1) NOT NULL DEFAULT 1`,
       `ADD COLUMN admin_note TEXT NULL`,
       `ADD COLUMN metadata JSON NULL`,
+      `ADD COLUMN version INT NOT NULL DEFAULT 1`,
+      `ADD COLUMN updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)`,
     ];
     for (const clause of welfareReqAlters) {
       try { await p.query(`ALTER TABLE welfare_requests ${clause};`); } catch {}

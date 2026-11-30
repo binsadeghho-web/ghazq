@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { AppSectionId } from '../../types';
 import { canViewSection, useRbacPolicies, isOrganizationalRole, canManageActiveSiteSections } from '../../utils/rbacPolicy';
 import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
@@ -80,6 +81,7 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
     crextioConfig,
     siteActiveSections,
   } = useApp();
+  const { getNavAlertCount, totalUnreadCount, markSectionSeen } = useSectionNotifications();
   const { rolePolicies } = useRbacPolicies();
   const pendingCartable = cartableRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length;
   const isStaff = isOrganizationalRole(currentUser?.role) && !isAlumniPreview;
@@ -345,6 +347,9 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
 
           <div className="relative z-10 w-7 h-7 rounded-xl bg-[#F3D078]/18 border border-[#F3D078]/45 text-[#F3D078] flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
             <LayoutGrid className="w-4 h-4 stroke-[2.2]" />
+            {totalUnreadCount > 0 && (
+              <SectionAlertBadge count={totalUnreadCount} variant="icon-corner" />
+            )}
           </div>
 
           <div className="relative z-10 flex items-center gap-2 whitespace-nowrap">
@@ -495,6 +500,7 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
                       const Icon = card.icon;
                       const isActive = activeNav.toLowerCase() === card.id.toLowerCase();
                       const isHovered = hoveredCardId === card.id;
+                      const cardAlertCount = getNavAlertCount(card.id);
 
                       return (
                         <motion.div
@@ -512,6 +518,7 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
                           onMouseEnter={() => setHoveredCardId(card.id)}
                           onMouseLeave={() => setHoveredCardId(null)}
                           onClick={() => {
+                            markSectionSeen(card.id);
                             onNavigate(card.id);
                             setIsOpen(false);
                           }}
@@ -543,24 +550,32 @@ export const CrextioServicesMegaMenu: React.FC<CrextioServicesMegaMenuProps> = (
 
                           <div className="relative z-10 space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
-                              <div
-                                className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0 border group-hover:scale-110 group-hover:-rotate-3"
-                                style={{
-                                  backgroundColor: isActive || isHovered ? card.accent : `${card.accent}14`,
-                                  color: isActive || isHovered ? '#FFFFFF' : card.accent,
-                                  borderColor: isActive || isHovered ? card.accent : `${card.accent}35`,
-                                  boxShadow: isHovered ? `0 8px 18px -6px ${card.accent}66` : undefined,
-                                }}
-                              >
-                                <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+                              <div className="relative shrink-0">
+                                <div
+                                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center transition-all duration-300 border group-hover:scale-110 group-hover:-rotate-3"
+                                  style={{
+                                    backgroundColor: isActive || isHovered ? card.accent : `${card.accent}14`,
+                                    color: isActive || isHovered ? '#FFFFFF' : card.accent,
+                                    borderColor: isActive || isHovered ? card.accent : `${card.accent}35`,
+                                    boxShadow: isHovered ? `0 8px 18px -6px ${card.accent}66` : undefined,
+                                  }}
+                                >
+                                  <Icon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
+                                </div>
+                                <SectionAlertBadge count={cardAlertCount} variant="icon-corner" />
                               </div>
 
-                              <span
-                                className="hidden sm:inline-block text-[10px] font-black truncate max-w-[125px]"
-                                style={{ color: card.accent }}
-                              >
-                                {card.badge}
-                              </span>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                {cardAlertCount > 0 && (
+                                  <SectionAlertBadge count={cardAlertCount} variant="inline-pill" />
+                                )}
+                                <span
+                                  className="hidden sm:inline-block text-[10px] font-black truncate max-w-[125px]"
+                                  style={{ color: card.accent }}
+                                >
+                                  {card.badge}
+                                </span>
+                              </div>
                             </div>
 
                             <div>

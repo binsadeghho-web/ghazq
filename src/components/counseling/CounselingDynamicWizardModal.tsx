@@ -44,6 +44,7 @@ interface CounselingDynamicWizardModalProps {
   wizardSteps: DynamicWizardStep[];
   fieldsList: CounselingFieldItem[];
   preselectedField?: CounselingFieldItem | null;
+  preselectedConsultant?: Consultant | null;
   consultants: Consultant[];
   showConsultantsSelection: boolean;
   showFieldsSelectionStep?: boolean;
@@ -79,6 +80,7 @@ export const CounselingDynamicWizardModal: React.FC<CounselingDynamicWizardModal
   wizardSteps,
   fieldsList,
   preselectedField,
+  preselectedConsultant,
   consultants,
   showConsultantsSelection,
   showFieldsSelectionStep = true,
@@ -159,8 +161,8 @@ export const CounselingDynamicWizardModal: React.FC<CounselingDynamicWizardModal
       return;
     }
 
-    const currentPreselectedId = preselectedField?.id || null;
-    const isFreshOpen = !wasOpenRef.current || lastPreselectedIdRef.current !== currentPreselectedId;
+    const currentPreselectedKey = `${preselectedField?.id || ''}:${preselectedConsultant?.id || ''}`;
+    const isFreshOpen = !wasOpenRef.current || lastPreselectedIdRef.current !== currentPreselectedKey;
 
     const initDefaults: Record<string, any> = {};
     for (const st of activeSteps) {
@@ -175,12 +177,12 @@ export const CounselingDynamicWizardModal: React.FC<CounselingDynamicWizardModal
 
     if (isFreshOpen) {
       wasOpenRef.current = true;
-      lastPreselectedIdRef.current = currentPreselectedId;
+      lastPreselectedIdRef.current = currentPreselectedKey;
       setErrorMsg('');
       setIsSubmitted(false);
       setShowTariffPopup(false);
       setUserPhone(currentUser?.phone || '');
-      setPreferredConsultantId('');
+      setPreferredConsultantId(preselectedConsultant?.id || '');
       setResponses(initDefaults);
       setAttachments([]);
 
@@ -209,6 +211,7 @@ export const CounselingDynamicWizardModal: React.FC<CounselingDynamicWizardModal
   }, [
     isOpen,
     preselectedField,
+    preselectedConsultant,
     activeFieldsList,
     activeSteps,
     currentUser,
@@ -819,6 +822,29 @@ export const CounselingDynamicWizardModal: React.FC<CounselingDynamicWizardModal
 
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto overscroll-y-contain flex-1 min-h-0 space-y-4 sm:space-y-5 text-xs">
+          {!isSubmitted && preferredConsultantId && (
+            <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold">
+                <UserCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                <span>
+                  مشاور انتخاب‌شده:{' '}
+                  <strong className="font-black">
+                    {activeConsultants.find(c => c.id === preferredConsultantId)?.name ||
+                      preselectedConsultant?.name ||
+                      'مشاور منتخب'}
+                  </strong>
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreferredConsultantId('')}
+                className="text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer shrink-0"
+              >
+                تغییر
+              </button>
+            </div>
+          )}
+
           {errorMsg && (
             <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -827,24 +853,61 @@ export const CounselingDynamicWizardModal: React.FC<CounselingDynamicWizardModal
           )}
 
           {isSubmitted ? (
-            <div className="py-8 text-center space-y-5">
+            <div className="py-5 sm:py-6 text-center space-y-5">
               <div className="w-16 h-16 rounded-3xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-500/30">
                 <CheckCircle2 className="w-9 h-9" />
               </div>
-              <div className="space-y-2 max-w-md mx-auto">
-                <h4 className="text-base font-black text-slate-900 dark:text-white">
+              <div className="space-y-1.5 max-w-md mx-auto">
+                <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                   {submissionSuccessTitle}
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-bold leading-relaxed whitespace-pre-line">
                   {submissionSuccessMessage}
                 </p>
               </div>
+
+              {/* Structured Confirmation Receipt Card */}
+              <div className="max-w-md mx-auto p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-right space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800">
+                  <span className="text-slate-500 font-bold">وضعیت فعلی درخواست:</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-500/35 font-black">
+                    ثبت شد · در صف بررسی و تعیین وقت دقیق
+                  </span>
+                </div>
+                {selectedFieldTitle && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500">موضوع / زمینه انتخابی:</span>
+                    <strong className="text-slate-900 dark:text-white font-black">{selectedFieldTitle}</strong>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">مشاور انتخابی:</span>
+                  <strong className="text-slate-900 dark:text-white font-bold">
+                    {activeConsultants.find(c => c.id === preferredConsultantId)?.name || 'انتخاب هوشمند توسط پذیرش مرکز'}
+                  </strong>
+                </div>
+                {responses.counselingTimePreference && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-500">زمان ترجیحی شما:</span>
+                    <strong className="text-emerald-700 dark:text-emerald-400 font-bold">
+                      {String(responses.counselingTimePreference)}
+                    </strong>
+                  </div>
+                )}
+                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                  پس از تایید نهایی و ثبت ساعت جلسه توسط پذیرش، کارت وضعیت به «تایید و زمان‌بندی شد» تغییر یافته و از طریق هشدار داشبورد به شما اطلاع‌رسانی می‌شود.
+                </div>
+              </div>
+
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  if (onDoneSuccess) onDoneSuccess();
+                  onClose();
+                }}
                 className="px-6 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs cursor-pointer shadow-md"
               >
-                بستن و مشاهده سوابق درخواست‌ها
+                مشاهده و پیگیری وضعیت رزرو در سوابق
               </button>
             </div>
           ) : isFieldStep ? (

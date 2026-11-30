@@ -38,7 +38,12 @@ import {
   Headphones,
   ExternalLink,
   AlertTriangle,
+  FileText,
+  UploadCloud,
+  Eye as EyeIcon,
 } from 'lucide-react';
+import { ProductPdfPreviewModal } from './ProductPdfPreviewModal';
+import { ProductTransactionVoucherModal } from './ProductTransactionVoucherModal';
 
 interface ProductAdminDetailModalProps {
   product: Product | null;
@@ -74,6 +79,8 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
 }) => {
   const [activeTab, setActiveTab] = useState<AdminDetailTab>('orders');
   const [statusFilter, setStatusFilter] = useState<OrderStatusFilter>('all');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState<'all' | 'online_gateway' | 'bank_receipt'>('all');
+  const [formatFilter, setFormatFilter] = useState<'all' | 'physical' | 'digital'>('all');
   const [orderSearch, setOrderSearch] = useState('');
 
   // Order review states
@@ -87,6 +94,8 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
     isPdf: boolean;
     rawUrl: string;
   } | null>(null);
+  const [voucherOrder, setVoucherOrder] = useState<ProductOrder | null>(null);
+  const [pdfPreviewTarget, setPdfPreviewTarget] = useState<{ url: string; title: string } | null>(null);
 
   // Promotional & stock quick editor state
   const [promoForm, setPromoForm] = useState({
@@ -107,7 +116,11 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
     supportsPhysical: true,
     digitalPrice: 0,
     physicalPrice: 0,
+    downloadLink: '',
   });
+
+  const [uploadingMainPdf, setUploadingMainPdf] = useState(false);
+  const mainPdfInputRef = React.useRef<HTMLInputElement>(null);
 
   const [savingPromo, setSavingPromo] = useState(false);
   const [savingInventory, setSavingInventory] = useState(false);
@@ -133,6 +146,7 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
       supportsPhysical: Boolean(product.supportsPhysical),
       digitalPrice: Math.max(0, Number(product.digitalPrice ?? product.price ?? 0)),
       physicalPrice: Math.max(0, Number(product.physicalPrice ?? product.price ?? 0)),
+      downloadLink: product.downloadLink || '',
     });
   }, [product]);
 
@@ -188,6 +202,10 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
   const filteredProductOrders = useMemo(() => {
     return productOrders.filter(o => {
       if (statusFilter !== 'all' && o.paymentStatus !== statusFilter) return false;
+      if (paymentMethodFilter !== 'all' && o.paymentMethod !== paymentMethodFilter) return false;
+      if (formatFilter !== 'all' && (o.purchaseFormat === 'physical' ? 'physical' : 'digital') !== formatFilter) {
+        return false;
+      }
       if (!orderSearch.trim()) return true;
       const q = orderSearch.trim().toLowerCase();
       return (
@@ -198,7 +216,7 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
         (o.postalTrackingCode || '').toLowerCase().includes(q)
       );
     });
-  }, [productOrders, statusFilter, orderSearch]);
+  }, [productOrders, statusFilter, paymentMethodFilter, formatFilter, orderSearch]);
 
   if (!product) return null;
 
@@ -311,13 +329,30 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
         supportsPhysical: inventoryForm.supportsPhysical,
         digitalPrice: Math.max(0, Number(inventoryForm.digitalPrice || 0)),
         physicalPrice: Math.max(0, Number(inventoryForm.physicalPrice || 0)),
+        downloadLink: inventoryForm.downloadLink.trim() || undefined,
         version: product.version,
       });
-      onNotify('موجودی انبار و تنظیمات قیمت با موفقیت در پایگاه‌داده ذخیره شد.');
+      onNotify('موجودی انبار، قیمت‌ها و فایل/لینک دانلود اثر با موفقیت در پایگاه‌داده ذخیره شد.');
     } catch (err: any) {
       onNotify(err?.message || 'خطا در به‌روزرسانی موجودی و قیمت', 'error');
     } finally {
       setSavingInventory(false);
+    }
+  };
+
+  const handleUploadInlinePdf = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setUploadingMainPdf(true);
+      const uploaded = await api.uploadFile(file, 'product_media');
+      setInventoryForm(prev => ({ ...prev, downloadLink: uploaded.url }));
+      onNotify('فایل PDF / فایل اصلی آپلود شد؛ برای ثبت نهایی دکمه «ذخیره موجودی، قیمت و لینک» را بزنید.');
+    } catch (err: any) {
+      onNotify(err?.message || 'خطا در آپلود فایل محصول', 'error');
+    } finally {
+      setUploadingMainPdf(false);
+      if (mainPdfInputRef.current) mainPdfInputRef.current.value = '';
     }
   };
 
@@ -601,40 +636,89 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
           {activeTab === 'orders' && (
             <div className="space-y-4">
               {/* Filter & Search Bar */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold overflow-x-auto">
-                  {(
-                    [
-                      { key: 'all', label: `همه (${toPersianNumbers(orderStats.total)})` },
-                      { key: 'pending_review', label: `در انتظار تایید (${toPersianNumbers(orderStats.pending)})` },
-                      { key: 'confirmed', label: `تاییدشده (${toPersianNumbers(orderStats.confirmed)})` },
-                      { key: 'rejected', label: `ردشده (${toPersianNumbers(orderStats.rejected)})` },
-                    ] as Array<{ key: OrderStatusFilter; label: string }>
-                  ).map(btn => (
-                    <button
-                      key={btn.key}
-                      type="button"
-                      onClick={() => setStatusFilter(btn.key)}
-                      className={`px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition-colors ${
-                        statusFilter === btn.key
-                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-black'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {btn.label}
-                    </button>
-                  ))}
+              <div className="space-y-2.5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold overflow-x-auto">
+                    {(
+                      [
+                        { key: 'all', label: `همه (${toPersianNumbers(orderStats.total)})` },
+                        { key: 'pending_review', label: `در انتظار تایید (${toPersianNumbers(orderStats.pending)})` },
+                        { key: 'confirmed', label: `تاییدشده (${toPersianNumbers(orderStats.confirmed)})` },
+                        { key: 'rejected', label: `ردشده (${toPersianNumbers(orderStats.rejected)})` },
+                      ] as Array<{ key: OrderStatusFilter; label: string }>
+                    ).map(btn => (
+                      <button
+                        key={btn.key}
+                        type="button"
+                        onClick={() => setStatusFilter(btn.key)}
+                        className={`px-3 py-1.5 rounded-lg whitespace-nowrap cursor-pointer transition-colors ${
+                          statusFilter === btn.key
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs font-black'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative w-full md:w-80">
+                    <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      value={orderSearch}
+                      onChange={e => setOrderSearch(e.target.value)}
+                      placeholder="جستجو نام خریدار، کدملی، موبایل، کد رهگیری..."
+                      className="w-full pr-9 pl-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
                 </div>
 
-                <div className="relative w-full md:w-80">
-                  <Search className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={orderSearch}
-                    onChange={e => setOrderSearch(e.target.value)}
-                    placeholder="جستجو نام خریدار، کدملی، موبایل، کد رهگیری..."
-                    className="w-full pr-9 pl-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-                  />
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    {(
+                      [
+                        { key: 'all', label: 'همه روش‌های پرداخت' },
+                        { key: 'bank_receipt', label: 'فیش بانکی' },
+                        { key: 'online_gateway', label: 'درگاه آنلاین' },
+                      ] as const
+                    ).map(btn => (
+                      <button
+                        key={btn.key}
+                        type="button"
+                        onClick={() => setPaymentMethodFilter(btn.key)}
+                        className={`px-2.5 py-1 rounded-lg cursor-pointer ${
+                          paymentMethodFilter === btn.key
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-black shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                    {(
+                      [
+                        { key: 'all', label: 'هر دو نسخه' },
+                        { key: 'physical', label: 'نسخه فیزیکی' },
+                        { key: 'digital', label: 'نسخه دیجیتال' },
+                      ] as const
+                    ).map(btn => (
+                      <button
+                        key={btn.key}
+                        type="button"
+                        onClick={() => setFormatFilter(btn.key)}
+                        className={`px-2.5 py-1 rounded-lg cursor-pointer ${
+                          formatFilter === btn.key
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-black shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -752,45 +836,56 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
                           </div>
 
                           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/70 dark:border-slate-800 space-y-2">
-                            <span className="text-[11px] text-slate-500 block">مدارک و مستندات خریدار</span>
-                            {order.receiptFileUrl ? (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={loadingDocId === order.id}
-                                  onClick={() => handlePreviewReceipt(order)}
-                                  className="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-800 dark:text-amber-300 font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                                >
-                                  {loadingDocId === order.id ? (
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  ) : (
-                                    <FileImage className="w-3.5 h-3.5" />
-                                  )}
-                                  <span>مشاهده فیش / مدرک</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleDownloadDocument(
-                                      order.receiptFileUrl!,
-                                      `receipt-${order.trackingCode}`
-                                    )
-                                  }
-                                  className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1 cursor-pointer hover:bg-slate-100"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                  <span>دانلود</span>
-                                </button>
-                              </div>
-                            ) : order.paymentMethod === 'online_gateway' ? (
-                              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">
-                                پرداخت موفق آنلاین ({order.gatewayName || 'درگاه شتاب'}) — تایید خودکار تراکنش
-                              </div>
-                            ) : (
-                              <div className="text-[11px] text-slate-400">
-                                مدرکی برای این سفارش پیوست نشده است.
-                              </div>
-                            )}
+                            <span className="text-[11px] text-slate-500 block">مدارک و مستندات پرداخت / درگاه</span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setVoucherOrder(order)}
+                                className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <FileText className="w-3.5 h-3.5 text-amber-400" />
+                                <span>
+                                  {order.paymentMethod === 'online_gateway'
+                                    ? 'سند رسمی درگاه'
+                                    : 'سند و صورت‌حساب'}
+                                </span>
+                              </button>
+
+                              {order.receiptFileUrl && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={loadingDocId === order.id}
+                                    onClick={() => handlePreviewReceipt(order)}
+                                    className="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-800 dark:text-amber-300 font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                  >
+                                    {loadingDocId === order.id ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <FileImage className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>مشاهده فیش</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDownloadDocument(
+                                        order.receiptFileUrl!,
+                                        `receipt-${order.trackingCode}`
+                                      )
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1 cursor-pointer hover:bg-slate-100"
+                                  >
+                                    <Download className="w-3.5 h-3.5" />
+                                    <span>دانلود</span>
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                            <div className="text-[10px] text-slate-500 tabular-nums">
+                              پایه: {formatTomans(order.baseAmount ?? order.amountPaid)}
+                              {order.shippingFee && order.shippingFee > 0 ? ` + ارسال: ${formatTomans(order.shippingFee)}` : ''}
+                            </div>
                           </div>
                         </div>
 
@@ -1101,6 +1196,70 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
                 </div>
               </div>
 
+              {/* Inline Primary PDF & Direct Download Link Editor */}
+              <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/30 space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-black text-slate-900 dark:text-white">
+                    <FileText className="w-4 h-4 text-emerald-600" />
+                    <span>مدیریت فایل PDF اصلی و لینک مستقیم دانلود کتاب / اثر</span>
+                  </div>
+                  {inventoryForm.downloadLink.trim() && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPdfPreviewTarget({
+                          url: inventoryForm.downloadLink.trim(),
+                          title: product.title,
+                        })
+                      }
+                      className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <EyeIcon className="w-3.5 h-3.5" />
+                      <span>پیش‌نمایش فایل فعلی</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="text"
+                    value={inventoryForm.downloadLink}
+                    onChange={e => setInventoryForm(prev => ({ ...prev, downloadLink: e.target.value }))}
+                    placeholder="لینک مستقیم دانلود یا مسیر فایل آپلودی روی سرور..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-[11px]"
+                  />
+                  <input
+                    ref={mainPdfInputRef}
+                    type="file"
+                    accept=".pdf,application/pdf,audio/*,video/*,.doc,.docx,.zip"
+                    onChange={handleUploadInlinePdf}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingMainPdf}
+                    onClick={() => mainPdfInputRef.current?.click()}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+                  >
+                    {uploadingMainPdf ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-3.5 h-3.5" />
+                    )}
+                    <span>{uploadingMainPdf ? 'در حال آپلود...' : 'آپلود PDF جدید'}</span>
+                  </button>
+                  {inventoryForm.downloadLink.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => setInventoryForm(prev => ({ ...prev, downloadLink: '' }))}
+                      className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 font-bold cursor-pointer shrink-0"
+                    >
+                      حذف لینک
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* Attached Media Sessions Summary */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between">
@@ -1120,16 +1279,16 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
                   </button>
                 </div>
 
-                {sessions.length === 0 && !product.downloadLink ? (
+                {sessions.length === 0 && !inventoryForm.downloadLink ? (
                   <p className="text-slate-500 text-[11px]">
                     هنوز فایل صوتی، ویدئویی یا پی‌دی‌اف دانلودی برای این محصول پیوست نشده است.
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
-                    {product.downloadLink && (
+                    {inventoryForm.downloadLink && (
                       <div className="py-2 flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-800 dark:text-slate-200">فایل اصلی محصول (کتاب / بسته)</span>
-                        <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">آپلودشده و آماده</span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200">فایل اصلی محصول (کتاب PDF / بسته)</span>
+                        <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">آپلودشده / متصل</span>
                       </div>
                     )}
                     {sessions.map((s, idx) => (
@@ -1157,7 +1316,7 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
                   className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {savingInventory ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  <span>ذخیره موجودی و قیمت‌ها</span>
+                  <span>ذخیره موجودی، قیمت و لینک فایل</span>
                 </button>
               </div>
             </form>
@@ -1212,6 +1371,23 @@ export const ProductAdminDetailModal: React.FC<ProductAdminDetailModalProps> = (
             </div>
           </div>
         </div>
+      )}
+      {voucherOrder && (
+        <ProductTransactionVoucherModal
+          order={voucherOrder}
+          product={product}
+          storeConfig={storeConfig}
+          onClose={() => setVoucherOrder(null)}
+        />
+      )}
+
+      {pdfPreviewTarget && (
+        <ProductPdfPreviewModal
+          isOpen={true}
+          url={pdfPreviewTarget.url}
+          title={pdfPreviewTarget.title}
+          onClose={() => setPdfPreviewTarget(null)}
+        />
       )}
     </div>
   );

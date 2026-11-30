@@ -304,6 +304,152 @@ export async function ensureRichComprehensiveTestContent(): Promise<void> {
       }
     }
 
+    // Ensure Counseling Workshops pillar always has at least 3 diverse realistic workshops
+    const [wsCntRows]: any = await p.query(
+      `SELECT COUNT(*) AS cnt FROM courses WHERE course_scope = 'counseling_workshop' AND is_deleted = 0 AND deleted_at IS NULL`
+    );
+    if (Number(wsCntRows?.[0]?.cnt || 0) < 3) {
+      const extraWorkshops = [
+        {
+          title: 'کارگاه مهارت‌های ارتباطی، تربیت فرزند و تحکیم بنیان خانواده طلاب و قضات',
+          instructor: 'حجت‌الاسلام دکتر محمدصادق رضایی',
+          instructorTitle: 'دکتری تخصصی مشاوره خانواده و مدرس مرکز',
+          category: 'خانواده و مهارت‌های ارتباطی',
+          level: 'عمومی و کاربردی (ویژه اعضا)',
+          hours: 10,
+          sessionsCount: 5,
+          capacity: 35,
+          enrolledCount: 19,
+          schedule: 'سه‌شنبه‌ها ساعت ۱۷:۰۰ الی ۱۹:۰۰',
+          startDate: '۱۴۰۵/۰۳/۰۸',
+          endDate: '۱۴۰۵/۰۴/۰۶',
+          holdingTime: '۱۷:۰۰ الی ۱۹:۰۰',
+          holdingFormat: 'in_person',
+          venueAddress: 'قم، بلوار امین، تالار اندیشه مرکز مشاوره و سلامت خانواده، طبقه دوم',
+          meetingLink: '',
+          meetingAccessGuide: 'حضور ۱۵ دقیقه پیش از شروع کارگاه به همراه کارت عضویت مجمع الزامی است.',
+          price: 0,
+          allowedPaymentMethod: 'both',
+          hasInstallments: 0,
+          installmentDetails: '',
+          installmentPlan: null,
+          hasCertificate: 1,
+          certificateDetails: 'گواهینامه حضور در کارگاه مهارت‌های تحکیم خانواده',
+          postEnrollmentMessage: 'ثبت‌نام شما در کارگاه حضوری تحکیم بنیان خانواده تایید شد. نشانی محل برگزاری و برنامه جلسات در همین پنجره قابل مشاهده است.',
+          offlineDownloadGuide: 'فایل خلاصه جلسات و کاربرگ‌های تمرین خانگی پس از پایان هر جلسه در این بخش بارگذاری می‌شود.',
+          description:
+            'آموزش الگوهای گفت‌وگوی سازنده زوجین، مدیریت تعارضات روزمره ناشی از مشغله‌های سنگین قضایی و علمی، و اصول تربیت عاطفی فرزندان در فضای معنوی و آرام.',
+          topics: JSON.stringify([
+            'مهارت گوش‌دادن فعال و بازسازی همدلی در کانون خانواده',
+            'مدیریت زمان و حضور کیفی والدین با مشاغل پرمشغله',
+            'سبک‌های فرزندپروری مقتدرانه و مهربانانه در دوره نوجوانی',
+          ]),
+          sessions: JSON.stringify([
+            { id: 'ws_s1', sessionNumber: 1, title: 'مبانی همدلی و ارتباط مؤثر زوجین', presenterMode: 'course_instructor', sessionDate: '۱۴۰۵/۰۳/۰۸', startTime: '۱۷:۰۰', durationMinutes: 120, holdingType: 'in_person' },
+            { id: 'ws_s2', sessionNumber: 2, title: 'تنظیم هیجان و مهارت حل تعارض بدون تنش', presenterMode: 'course_instructor', sessionDate: '۱۴۰۵/۰۳/۱۵', startTime: '۱۷:۰۰', durationMinutes: 120, holdingType: 'in_person' },
+            { id: 'ws_s3', sessionNumber: 3, title: 'اصول تربیت فرزند و تقویت اعتمادبه‌نفس', presenterMode: 'course_instructor', sessionDate: '۱۴۰۵/۰۳/۲۲', startTime: '۱۷:۰۰', durationMinutes: 120, holdingType: 'in_person' },
+          ]),
+          courseScope: 'counseling_workshop',
+          status: 'enrolling',
+        },
+        {
+          title: 'کارگاه تخصصی تکنیک‌های تنظیم تمرکز، بهداشت خواب و پیشگیری از فرسودگی ذهنی',
+          instructor: 'دکتر محسن شریعتی‌پناه',
+          instructorTitle: 'روان‌پزشک و پژوهشگر سلامت روان شغلی',
+          category: 'بهداشت روان و تمرکز',
+          level: 'تخصصی و عملی',
+          hours: 8,
+          sessionsCount: 4,
+          capacity: 50,
+          enrolledCount: 22,
+          schedule: 'چهارشنبه‌ها ساعت ۱۹:۰۰ الی ۲۱:۰۰',
+          startDate: '۱۴۰۵/۰۳/۱۲',
+          endDate: '۱۴۰۵/۰۴/۰۲',
+          holdingTime: '۱۹:۰۰ الی ۲۱:۰۰',
+          holdingFormat: 'online',
+          venueAddress: 'برگزاری تماماً برخط در سامانه نشست امن مرکز',
+          meetingLink: 'https://meet.judiciary-academic.ir/focus-sleep-workshop',
+          meetingAccessGuide: '۱۰ دقیقه قبل از شروع نشست برخط، روی دکمه ورود به جلسه کلیک کرده و نام خود را به فارسی وارد نمایید.',
+          price: 490000,
+          allowedPaymentMethod: 'both',
+          hasInstallments: 0,
+          installmentDetails: '',
+          installmentPlan: null,
+          hasCertificate: 1,
+          certificateDetails: 'گواهینامه معتبر کارگاه بهداشت شناختی و پیشگیری از فرسودگی',
+          postEnrollmentMessage: 'عضویت شما تایید گردید. لینک اتاق مجازی کارگاه و فایل‌های تمرینی در دسترس شماست.',
+          offlineDownloadGuide: 'جزوات تمرینی و فایل راهنمای کارگاه پس از هر جلسه در بخش فایل‌های کارگاه منتشر می‌شود.',
+          description:
+            'کارگاه عملی ویژه قضات، پژوهشگران و اساتید برای بازیابی توان تمرکز عمیق در مطالعه پرونده‌های حجیم، اصلاح چرخه خواب و رهایی از خستگی مزمن ذهنی.',
+          topics: JSON.stringify([
+            'چرخه عصبی خستگی تصمیم‌گیری و روش‌های بازیابی انرژی ذهنی',
+            'تنظیم الگوی خواب عمیق برای مشاغل فکری و شب‌خوانی‌های قضایی',
+            'تمرین‌های کوتاه تنفس آگاهانه و بازیابی تمرکز بین جلسات',
+          ]),
+          sessions: JSON.stringify([
+            { id: 'ws2_s1', sessionNumber: 1, title: 'شناخت فرسودگی تصمیم‌گیری و علائم هشدار', presenterMode: 'course_instructor', sessionDate: '۱۴۰۵/۰۳/۱۲', startTime: '۱۹:۰۰', durationMinutes: 120, holdingType: 'online', meetingLink: 'https://meet.judiciary-academic.ir/focus-sleep-workshop' },
+            { id: 'ws2_s2', sessionNumber: 2, title: 'بهداشت خواب علمی و تغذیه عصبی', presenterMode: 'course_instructor', sessionDate: '۱۴۰۵/۰۳/۱۹', startTime: '۱۹:۰۰', durationMinutes: 120, holdingType: 'online', meetingLink: 'https://meet.judiciary-academic.ir/focus-sleep-workshop' },
+          ]),
+          courseScope: 'counseling_workshop',
+          status: 'enrolling',
+        },
+      ];
+
+      for (const w of extraWorkshops) {
+        const [dup]: any = await p.query(
+          `SELECT id FROM courses WHERE title = ? AND is_deleted = 0 LIMIT 1`,
+          [w.title]
+        );
+        if (dup && dup.length > 0) continue;
+
+        await p.query(
+          `INSERT INTO courses (
+            id, title, instructor, instructor_title, category, level, hours, sessions_count,
+            capacity, enrolled_count, schedule, start_date, end_date, holding_time,
+            holding_format, venue_address, meeting_link, meeting_access_guide, price,
+            allowed_payment_method, has_installments, installment_details, installment_plan,
+            has_certificate, certificate_details, post_enrollment_message, offline_download_guide,
+            description, topics, sessions, course_scope, status,
+            visible_to_customer, waitlist_enabled, is_deleted, version
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0, 1)`,
+          [
+            toIdBuffer(generateUUIDv7()),
+            w.title,
+            w.instructor,
+            w.instructorTitle,
+            w.category,
+            w.level,
+            w.hours,
+            w.sessionsCount,
+            w.capacity,
+            w.enrolledCount,
+            w.schedule,
+            w.startDate,
+            w.endDate,
+            w.holdingTime,
+            w.holdingFormat,
+            w.venueAddress,
+            w.meetingLink,
+            w.meetingAccessGuide,
+            w.price,
+            w.allowedPaymentMethod,
+            w.hasInstallments,
+            w.installmentDetails,
+            w.installmentPlan,
+            w.hasCertificate,
+            w.certificateDetails,
+            w.postEnrollmentMessage,
+            w.offlineDownloadGuide,
+            w.description,
+            w.topics,
+            w.sessions,
+            w.courseScope,
+            w.status,
+          ]
+        );
+      }
+    }
+
     // =========================================================================
     // 2. PRODUCTS (Books, Multimedia Software, Audio Lecture Series)
     // =========================================================================
@@ -474,6 +620,212 @@ export async function ensureRichComprehensiveTestContent(): Promise<void> {
           ]
         );
       }
+    }
+
+    // 2.B Ensure every active product has a real downloadable PDF / primary media file & sample product orders exist
+    try {
+      const productMediaDir = storageConfig.categories.product_media.path;
+      const productReceiptDir = storageConfig.categories.product_receipt.path;
+      if (!fs.existsSync(productMediaDir)) fs.mkdirSync(productMediaDir, { recursive: true });
+      if (!fs.existsSync(productReceiptDir)) fs.mkdirSync(productReceiptDir, { recursive: true });
+
+      const buildMinimalPdfBuffer = (docTitleAscii: string, docSubtitleAscii: string): Buffer => {
+        const cleanTitle = docTitleAscii.replace(/[()\\]/g, ' ');
+        const cleanSub = docSubtitleAscii.replace(/[()\\]/g, ' ');
+        const contentStream = `BT\n/F1 18 Tf\n56 760 Td\n(${cleanTitle}) Tj\n0 -28 Td\n/F1 12 Tf\n(${cleanSub}) Tj\n0 -24 Td\n(Islamic Jurisprudence & Law Research Complex - Digital Edition) Tj\n0 -22 Td\n(Official Verified PDF Release - Licensed for Registered Member) Tj\nET\n`;
+        const objs = [
+          '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+          '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+          '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+          `4 0 obj\n<< /Length ${Buffer.byteLength(contentStream, 'utf8')} >>\nstream\n${contentStream}endstream\nendobj\n`,
+          '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+        ];
+        let pdf = '%PDF-1.4\n';
+        const offsets: number[] = [0];
+        for (const obj of objs) {
+          offsets.push(Buffer.byteLength(pdf, 'utf8'));
+          pdf += obj;
+        }
+        const xrefStart = Buffer.byteLength(pdf, 'utf8');
+        pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i < offsets.length; i++) {
+          pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        }
+        pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+        return Buffer.from(pdf, 'utf8');
+      };
+
+      const [activeProdRows]: any = await p.query(
+        `SELECT id, title, format, digital_price, physical_price, price, download_link, media_sessions
+         FROM products WHERE (is_deleted = 0 OR is_deleted IS NULL) AND deleted_at IS NULL
+         ORDER BY display_order ASC`
+      );
+
+      for (let i = 0; i < (activeProdRows || []).length; i++) {
+        const pr = activeProdRows[i];
+        const hasMainLink = Boolean(pr.download_link && String(pr.download_link).trim().length > 0);
+        if (!hasMainLink) {
+          const pdfFileName = `seed-product-doc-${i + 1}.pdf`;
+          const pdfDiskPath = path.join(productMediaDir, pdfFileName);
+          if (!fs.existsSync(pdfDiskPath)) {
+            fs.writeFileSync(
+              pdfDiskPath,
+              buildMinimalPdfBuffer(
+                `Publication Release #${i + 1}`,
+                `Format: ${String(pr.format || 'book').toUpperCase()} - Full Electronic Text & Handout`
+              )
+            );
+          }
+          const pdfUrl = `/api/storage/private/product_media/${pdfFileName}`;
+          let sessionsArr: any[] = [];
+          try {
+            sessionsArr =
+              typeof pr.media_sessions === 'string'
+                ? JSON.parse(pr.media_sessions || '[]')
+                : Array.isArray(pr.media_sessions)
+                ? pr.media_sessions
+                : [];
+          } catch {
+            sessionsArr = [];
+          }
+          if (sessionsArr.length === 0) {
+            sessionsArr = [
+              {
+                id: `seed_doc_${i + 1}`,
+                title: 'نسخه کامل الکترونیک و جزوه تایپ‌شده (PDF)',
+                mediaType: 'document',
+                downloadUrl: pdfUrl,
+                durationOrSize: '۲.۴ مگابایت',
+              },
+            ];
+          }
+          await p.query(
+            `UPDATE products SET download_link = ?, media_sessions = ?, version = version + 1 WHERE id = ?`,
+            [pdfUrl, JSON.stringify(sessionsArr), pr.id]
+          );
+        }
+      }
+
+      const [bankOrderCntRows]: any = await p.query(
+        `SELECT COUNT(*) AS cnt FROM product_orders WHERE payment_method = 'bank_receipt' AND deleted_at IS NULL`
+      );
+      if (Number(bankOrderCntRows?.[0]?.cnt || 0) === 0 && activeProdRows && activeProdRows.length > 0) {
+        const makeReceiptSvg = (trxCode: string, buyerName: string, amountTomans: number, bankName: string) =>
+          `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <rect width="600" height="360" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" rx="16"/>
+  <rect width="600" height="62" fill="#0f172a" rx="16"/>
+  <text x="560" y="38" font-family="Tahoma, sans-serif" font-size="16" font-weight="bold" fill="#f59e0b" text-anchor="end">رسید رسمی تراکنش بانکی — بخش انتشارات</text>
+  <text x="560" y="108" font-family="Tahoma, sans-serif" font-size="14" fill="#334155" text-anchor="end">واریزکننده: ${buyerName}</text>
+  <text x="560" y="144" font-family="Tahoma, sans-serif" font-size="14" fill="#334155" text-anchor="end">بانک مبدأ: ${bankName}</text>
+  <text x="560" y="180" font-family="Tahoma, sans-serif" font-size="15" font-weight="bold" fill="#059669" text-anchor="end">مبلغ واریزی: ${amountTomans.toLocaleString('fa-IR')} تومان</text>
+  <text x="560" y="216" font-family="Tahoma, sans-serif" font-size="13" fill="#475569" text-anchor="end">شماره پیگیری: ${trxCode}</text>
+  <rect x="40" y="255" width="520" height="68" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1"/>
+  <text x="530" y="295" font-family="Tahoma, sans-serif" font-size="13" fill="#065f46" text-anchor="end">مقصد: حساب رسمی مرکز فقه و حقوق اسلامی (۶۰۳۷-۹۹۷۵-۹۵۰۰-۱۴۰۳)</text>
+</svg>`;
+
+        const prod1 = activeProdRows[0];
+        const prod2 = activeProdRows[1] || prod1;
+        const prod3 = activeProdRows[2] || prod1;
+
+        const rFileConfirmed = 'seed-product-receipt-confirmed.svg';
+        const rFilePending = 'seed-product-receipt-pending.svg';
+        fs.writeFileSync(
+          path.join(productReceiptDir, rFileConfirmed),
+          makeReceiptSvg(
+            'PRD-8841201',
+            user1111?.full_name || 'کاربر ۱۱۱۱',
+            Number(prod2.physical_price || prod2.price || 580000) + 65000,
+            'بانک ملت (کارت‌به‌کارت)'
+          ),
+          'utf8'
+        );
+        fs.writeFileSync(
+          path.join(productReceiptDir, rFilePending),
+          makeReceiptSvg(
+            'PRD-8841905',
+            user1313?.full_name || 'کاربر ۱۳۱۳',
+            Number(prod3.physical_price || prod3.price || 420000) + 65000,
+            'بانک ملی ایران (پایا)'
+          ),
+          'utf8'
+        );
+
+        // Order A: Confirmed digital PDF book via Online Gateway for user 1313
+        const ord1Amt = Number(prod1.digital_price || prod1.price || 290000);
+        await p.query(
+          `INSERT INTO product_orders (
+            id, product_id, product_title, product_format, purchase_format, delivery_method,
+            user_id, user_name, user_phone, user_national_id, user_role_title,
+            base_amount, shipping_fee, amount_paid, payment_method, gateway_id, gateway_name,
+            payment_status, tracking_code, receipt_bank_name, shipping_status, version
+          ) VALUES (?, ?, ?, ?, 'digital', 'digital_instant', ?, ?, ?, ?, 'دانش‌آموخته پژوهشگر', ?, 0, ?, 'online_gateway', 'gw_zarinpal', 'درگاه امن زرین‌پال (شتاب)', 'confirmed', 'PRD-8840103', 'درگاه امن زرین‌پال (شتاب)', 'تحویل دیجیتال فعال (دانلود آنی PDF)', 1)`,
+          [
+            toIdBuffer(generateUUIDv7()),
+            prod1.id,
+            prod1.title,
+            prod1.format || 'book',
+            user1313Buf,
+            user1313?.full_name || 'کاربر ۱۳۱۳',
+            '09121313130',
+            user1313?.national_id || '1313',
+            ord1Amt,
+            ord1Amt,
+          ]
+        );
+
+        // Order B: Confirmed physical book via Bank Receipt for user 1111
+        const ord2Base = Number(prod2.physical_price || prod2.price || 580000);
+        await p.query(
+          `INSERT INTO product_orders (
+            id, product_id, product_title, product_format, purchase_format, delivery_method,
+            user_id, user_name, user_phone, user_national_id, user_role_title,
+            base_amount, shipping_fee, amount_paid, payment_method,
+            payment_status, tracking_code, receipt_file_url, receipt_bank_name,
+            shipping_address, shipping_notice, shipping_status, postal_tracking_code,
+            admin_note, reviewed_by, reviewed_at, version
+          ) VALUES (?, ?, ?, ?, 'physical', 'postal', ?, ?, ?, ?, 'دانش‌آموخته قضایی', ?, 65000, ?, 'bank_receipt', 'confirmed', 'PRD-8841201', ?, 'بانک ملت (کارت‌به‌کارت)', 'تهران، خیابان انقلاب، پلاک ۲۴، واحد ۳', 'ارسال با پست پیشتاز', 'تحویل داده شده به پست پیشتاز', '۱۸۵۲۰۰۹۴۱۲۰۰۴۸۱۲۰۱', 'فیش بانکی تایید و مرسوله ارسال شد.', 'مدیریت سامانه', CURRENT_TIMESTAMP(3), 1)`,
+          [
+            toIdBuffer(generateUUIDv7()),
+            prod2.id,
+            prod2.title,
+            prod2.format || 'book',
+            user1111Buf,
+            user1111?.full_name || 'کاربر ۱۱۱۱',
+            '09121111110',
+            user1111?.national_id || '1111',
+            ord2Base,
+            ord2Base + 65000,
+            `/api/storage/private/product_receipts/${rFileConfirmed}`,
+          ]
+        );
+
+        // Order C: Pending review physical book via Bank Receipt for user 1313
+        const ord3Base = Number(prod3.physical_price || prod3.price || 420000);
+        await p.query(
+          `INSERT INTO product_orders (
+            id, product_id, product_title, product_format, purchase_format, delivery_method,
+            user_id, user_name, user_phone, user_national_id, user_role_title,
+            base_amount, shipping_fee, amount_paid, payment_method,
+            payment_status, tracking_code, receipt_file_url, receipt_bank_name,
+            shipping_address, shipping_notice, shipping_status, version
+          ) VALUES (?, ?, ?, ?, 'physical', 'postal', ?, ?, ?, ?, 'دانش‌آموخته پژوهشگر', ?, 65000, ?, 'bank_receipt', 'pending_review', 'PRD-8841905', ?, 'بانک ملی ایران (پایا)', 'قم، بلوار امین، کوچه ۱۲، پلاک ۱۸', 'ارسال با پست پیشتاز', 'در انتظار بررسی فیش بانکی', 1)`,
+          [
+            toIdBuffer(generateUUIDv7()),
+            prod3.id,
+            prod3.title,
+            prod3.format || 'book',
+            user1313Buf,
+            user1313?.full_name || 'کاربر ۱۳۱۳',
+            '09121313130',
+            user1313?.national_id || '1313',
+            ord3Base,
+            ord3Base + 65000,
+            `/api/storage/private/product_receipts/${rFilePending}`,
+          ]
+        );
+      }
+    } catch (prodExtrasErr: any) {
+      logger.warn(`Sample product PDFs/orders seeding warning: ${prodExtrasErr?.message || prodExtrasErr}`);
     }
 
     // =========================================================================

@@ -251,44 +251,58 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
         sessions: [],
         offlineDownloadGuide: '',
         offlineDownloadFiles: [],
-        category: 'فقه القضاء و فناوری',
-        level: 'تخصصی عالی (سطح ۴ و دکتری)',
-        hours: 20,
-        capacity: 40,
-        schedule: 'پنج‌شنبه‌ها از ساعت ۰۹:۰۰ الی ۱۲:۰۰',
-        holdingTime: 'پنج‌شنبه‌ها ساعت ۰۹:۰۰ الی ۱۲:۰۰',
-        startDate: '۱۴۰۳/۰۹/۰۱',
-        endDate: '۱۴۰۳/۱۰/۲۰',
-        holdingFormat: 'online',
-        venueAddress: 'قم، مجتمع مرکز فقه و حقوق اسلامی',
-        meetingLink: 'https://lms.feqh-ghaza.ir/room/new-course',
+        category: isWorkshop ? 'مهارت‌های روان‌شناختی و تاب‌آوری' : 'فقه القضاء و فناوری',
+        level: isWorkshop ? 'کارگاه کاربردی تخصصی' : 'تخصصی عالی (سطح ۴ و دکتری)',
+        hours: isWorkshop ? 12 : 20,
+        capacity: isWorkshop ? 30 : 40,
+        schedule: isWorkshop ? 'چهارشنبه‌ها ساعت ۱۶:۰۰ الی ۱۸:۳۰' : 'پنج‌شنبه‌ها از ساعت ۰۹:۰۰ الی ۱۲:۰۰',
+        holdingTime: isWorkshop ? 'چهارشنبه‌ها ساعت ۱۶:۰۰ الی ۱۸:۳۰' : 'پنج‌شنبه‌ها ساعت ۰۹:۰۰ الی ۱۲:۰۰',
+        startDate: '۱۴۰۵/۰۲/۲۰',
+        endDate: '۱۴۰۵/۰۳/۲۰',
+        holdingFormat: isWorkshop ? 'hybrid' : 'online',
+        venueAddress: isWorkshop
+          ? 'قم، مرکز مشاوره و سلامت روان مجتمع، تالار جلسات'
+          : 'قم، مجتمع مرکز فقه و حقوق اسلامی',
+        meetingLink: isWorkshop
+          ? 'https://meet.judiciary-academic.ir/workshop-room'
+          : 'https://lms.feqh-ghaza.ir/room/new-course',
         meetingAccessGuide: 'ورود با نام کاربری کد ملی و کلمه عبور اختصاصی پیامک‌شده.',
         hasCoverImage: false,
         coverImage: '',
         allowedPaymentMethod: 'both',
-        price: 750000,
+        price: isWorkshop ? 450000 : 750000,
         hasInstallments: false,
         installmentDetails: 'امکان پرداخت در ۲ قسط ۵۰ درصدی.',
-        installmentPlan: buildDefaultInstallmentPlan(750000),
+        installmentPlan: buildDefaultInstallmentPlan(isWorkshop ? 450000 : 750000),
         hasCertificate: true,
-        certificateDetails: 'گواهی پایان دوره رسمی ممهور به تمبر و مهر مرکز نخبگان.',
-        hasPrerequisites: true,
-        prerequisites: 'دانش‌آموختگان سطح ۳ و ۴ حوزوی، قضات محاکم یا وکلای دادگستری.',
-        description: 'تحلیل تطبیقی و کاربردی مسائل مستحدثه با رویکرد فقهی و حقوقی معاصر.',
+        certificateDetails: isWorkshop
+          ? 'گواهینامه معتبر تکمیل کارگاه آموزشی از مرکز مشاوره.'
+          : 'گواهی پایان دوره رسمی ممهور به تمبر و مهر مرکز نخبگان.',
+        hasPrerequisites: !isWorkshop,
+        prerequisites: isWorkshop
+          ? 'آزاد برای تمامی دانش‌آموختگان و خانواده محترم ایشان.'
+          : 'دانش‌آموختگان سطح ۳ و ۴ حوزوی، قضات محاکم یا وکلای دادگستری.',
+        description: isWorkshop
+          ? 'کارگاه عملی و تعاملی مهارت‌افزایی، مدیریت استرس شغلی و ارتقای سلامت روان در محیط کار و خانواده.'
+          : 'تحلیل تطبیقی و کاربردی مسائل مستحدثه با رویکرد فقهی و حقوقی معاصر.',
         necessity: '',
         managerNotes: '',
-        targetAudiences: ['طلاب سطوح عالی و خارج', 'قضات دادگستری', 'وکلای پایه یک'],
+        targetAudiences: isWorkshop
+          ? ['دانش‌آموختگان مرکز', 'قضات و کارآموزان قضایی', 'خانواده دانش‌آموختگان']
+          : ['طلاب سطوح عالی و خارج', 'قضات دادگستری', 'وکلای پایه یک'],
         customFields: [],
         hiddenFields: [],
-        topics: ['مبانی نظری و فقهی', 'بررسی رویه قضایی و آرای وحدت رویه مرتبط'],
+        topics: isWorkshop
+          ? ['شناخت مبانی و مهارت‌های کاربردی', 'تمرین‌های عملی و پرسش و پاسخ با مشاور']
+          : ['مبانی نظری و فقهی', 'بررسی رویه قضایی و آرای وحدت رویه مرتبط'],
         newTopicInput: '',
-        customTags: ['گواهی رسمی ممهور'],
+        customTags: ['گواهی رسمی'],
         newTagInput: '',
         status: 'enrolling',
         archiveAccess: 'enrolled_only',
       });
     }
-  }, [courseToEdit, isOpen]);
+  }, [courseToEdit, isOpen, isWorkshop]);
 
   if (!isOpen) return null;
 
@@ -457,19 +471,19 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
             {/* 1. Basic Identity */}
             <div className="space-y-3">
               <h4 className="text-xs font-black text-emerald-600 dark:text-emerald-400 border-b border-slate-200 dark:border-slate-800 pb-1">
-                ۱. مشخصات هویتی و عنوان دوره:
+                ۱. مشخصات هویتی و عنوان {unitNoun}:
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    عنوان کامل دوره:
+                    عنوان کامل {unitNoun}:
                   </label>
                   <input
                     type="text"
                     required
                     value={builderForm.title}
                     onChange={e => setBuilderForm({ ...builderForm, title: e.target.value })}
-                    placeholder="مثال: کارگاه جامع داوری تجاری بین‌الملل"
+                    placeholder={isWorkshop ? 'مثال: کارگاه عملی تاب‌آوری شغلی و تعادل کار و خانواده' : 'مثال: کارگاه جامع داوری تجاری بین‌الملل'}
                     className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
@@ -495,7 +509,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
                 <h4 className="text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                   <ImageIcon className="w-4 h-4" />
-                  <span>۲. مدیریت تصویر و بنر دوره (ذخیره روی دیسک سرور):</span>
+                  <span>۲. مدیریت تصویر و بنر {unitNoun} (ذخیره روی دیسک سرور):</span>
                 </h4>
                 <label className="flex items-center gap-2 cursor-pointer text-xs">
                   <input
@@ -504,7 +518,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
                     onChange={e => setBuilderForm({ ...builderForm, hasCoverImage: e.target.checked })}
                     className="rounded text-emerald-600"
                   />
-                  <span className="font-bold">دوره دارای تصویر بنر باشد</span>
+                  <span className="font-bold">{unitNoun} دارای تصویر بنر باشد</span>
                 </label>
               </div>
 
@@ -523,7 +537,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
                       onClick={() => {
                         const previewSrc = coverPreviewLocal || builderForm.coverImage;
                         if (previewSrc) {
-                          onImagePreview({ url: previewSrc, title: 'پیش‌نمایش بنر دوره' });
+                          onImagePreview({ url: previewSrc, title: `پیش‌نمایش بنر ${unitNoun}` });
                         }
                       }}
                       className="w-32 h-20 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-900 cursor-pointer relative group flex items-center justify-center"
@@ -533,7 +547,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
                         <>
                           <img
                             src={coverPreviewLocal || builderForm.coverImage}
-                            alt="بنر دوره"
+                            alt={`بنر ${unitNoun}`}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform"
                           />
                           <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -597,7 +611,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
             {/* 3. Payment Method Policy Selector */}
             <div className="space-y-3">
               <h4 className="text-xs font-black text-emerald-600 dark:text-emerald-400 border-b border-slate-200 dark:border-slate-800 pb-1">
-                ۳. سیاست شیوه پرداخت شهریه (تعیین توسط مسئول دوره):
+                ۳. سیاست شیوه پرداخت شهریه (تعیین توسط مسئول {unitNoun}):
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -684,7 +698,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    طول دوره (ساعت آموزشی):
+                    طول {unitNoun} (ساعت آموزشی):
                   </label>
                   <input
                     type="number"
@@ -740,7 +754,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
             {/* 5. Tuition & Options */}
             <div className="space-y-3">
               <h4 className="text-xs font-black text-emerald-600 dark:text-emerald-400 border-b border-slate-200 dark:border-slate-800 pb-1">
-                ۵. شهریه و امکانات دوره:
+                ۵. شهریه و امکانات {unitNoun}:
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -758,7 +772,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    وضعیت دوره در سامانه:
+                    وضعیت {unitNoun} در سامانه:
                   </label>
                   <select
                     value={builderForm.status}
@@ -826,7 +840,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  توضیحات و اهداف دوره:
+                  توضیحات و اهداف {unitNoun}:
                 </label>
                 <textarea
                   rows={3}
@@ -838,7 +852,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  سرفصل‌های آموزشی دوره:
+                  سرفصل‌های آموزشی {unitNoun}:
                 </label>
                 <div className="flex gap-2 mb-2">
                   <input
@@ -903,7 +917,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
                 {/* Custom Tags Builder Input */}
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    تگ‌ها و برچسب‌های سفارشی دوره:
+                    تگ‌ها و برچسب‌های سفارشی {unitNoun}:
                   </label>
                   <div className="flex gap-2 mb-2">
                     <input
@@ -1023,7 +1037,7 @@ export const CourseBuilderModal: React.FC<CourseBuilderModalProps> = ({
               disabled={isSubmitting || uploadingCover}
               className="px-6 py-2.5 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-black shadow-md shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
             >
-              {isSubmitting ? 'در حال ثبت...' : courseToEdit ? 'ذخیره تغییرات دوره' : 'ثبت و انتشار دوره'}
+              {isSubmitting ? 'در حال ثبت...' : courseToEdit ? `ذخیره تغییرات ${unitNoun}` : `ثبت و انتشار ${unitNoun}`}
             </button>
           </div>
         </motion.div>

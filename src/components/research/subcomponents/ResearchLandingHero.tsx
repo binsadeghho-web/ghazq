@@ -19,7 +19,12 @@ import {
   ResearchPillarCardConfig,
   ResearchPortalConfig,
 } from '../../../types';
-import { resolveShowcaseImageUrl } from '../../../data/showcaseImages';
+import {
+  DEFAULT_SHOWCASE_IMAGES,
+  handleImageErrorFallback,
+  resolveShowcaseImageUrl,
+} from '../../../data/showcaseImages';
+import { toPersianNumbers } from '../../../utils/persianNumbers';
 
 interface ResearchLandingHeroProps {
   config: ResearchPortalConfig;
@@ -152,6 +157,8 @@ export const ResearchLandingHero: React.FC<ResearchLandingHeroProps> = ({
           <img
             src={heroBgSrc}
             alt={config.sectionTitle}
+            referrerPolicy="no-referrer"
+            onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.research_promo)}
             className="w-full h-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#071E17] via-[#071E17]/88 to-[#071E17]/60" />
@@ -191,7 +198,7 @@ export const ResearchLandingHero: React.FC<ResearchLandingHeroProps> = ({
               className="px-4 py-2.5 min-h-[42px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/35 text-xs font-black flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Layers className="w-4 h-4 shrink-0 text-emerald-300" />
-              <span>پیگیری درخواست‌های من ({myRequestsCount})</span>
+              <span>پیگیری درخواست‌های من ({toPersianNumbers(myRequestsCount)})</span>
             </button>
           </div>
         </div>
@@ -307,17 +314,17 @@ export const ResearchLandingHero: React.FC<ResearchLandingHeroProps> = ({
       </div>
 
       {/* Contact Center Strip */}
-      <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/70 p-5 sm:p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-4 mb-4">
+      <div className="rounded-3xl border border-[#E2DAC3] dark:border-slate-800 bg-[#FAF8F2] dark:bg-slate-900/70 p-5 sm:p-6 shadow-2xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E2DAC3]/80 dark:border-slate-800 pb-4 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#071E17] text-[#F3D078] flex items-center justify-center shrink-0">
               <Phone className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm font-black text-[#071E17] dark:text-white">
                 {config.contactCenterTitle}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-stone-600 dark:text-slate-400">
                 پاسخگویی مستقیم کارشناسان دبیرخانه پژوهش در ساعات اداری
               </p>
             </div>
@@ -326,17 +333,17 @@ export const ResearchLandingHero: React.FC<ResearchLandingHeroProps> = ({
           <button
             type="button"
             onClick={onOpenGuidance}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer self-start md:self-auto whitespace-nowrap"
+            className="px-3.5 py-2 rounded-xl border border-[#E2DAC3] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-[#FCFCF9] dark:hover:bg-slate-700 text-stone-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer self-start md:self-auto whitespace-nowrap"
           >
-            <Info className="w-3.5 h-3.5 text-amber-500" />
+            <Info className="w-3.5 h-3.5 text-[#A87923]" />
             <span>توضیحات</span>
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">شماره تماس مستقیم مرکز:</span>
-            <div className="font-mono tabular-nums font-black text-sm text-slate-900 dark:text-white">
+          <div className="p-3.5 rounded-2xl bg-[#FCFCF9] dark:bg-slate-900 border border-[#E2DAC3]/80 dark:border-slate-800 space-y-1">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 block">شماره تماس مستقیم مرکز:</span>
+            <div className="font-mono tabular-nums font-black text-sm text-[#071E17] dark:text-white">
               {config.contactPhone}
             </div>
             {config.contactExtension && (
@@ -346,32 +353,32 @@ export const ResearchLandingHero: React.FC<ResearchLandingHeroProps> = ({
             )}
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <MessageSquare className="w-3.5 h-3.5 text-sky-500" />
+          <div className="p-3.5 rounded-2xl bg-[#FCFCF9] dark:bg-slate-900 border border-[#E2DAC3]/80 dark:border-slate-800 space-y-1">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 flex items-center gap-1">
+              <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
               <span>همراه / پیام‌رسان دبیرخانه:</span>
             </span>
-            <div className="font-bold text-slate-900 dark:text-white leading-relaxed">
+            <div className="font-bold text-stone-900 dark:text-white leading-relaxed">
               {config.contactMobileOrMessenger || 'ثبت نشده'}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-amber-500" />
+          <div className="p-3.5 rounded-2xl bg-[#FCFCF9] dark:bg-slate-900 border border-[#E2DAC3]/80 dark:border-slate-800 space-y-1">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-[#A87923]" />
               <span>ساعات پاسخگویی:</span>
             </span>
-            <div className="font-semibold text-slate-800 dark:text-slate-200 leading-relaxed">
+            <div className="font-semibold text-stone-800 dark:text-slate-200 leading-relaxed">
               {config.contactHours || 'شنبه تا چهارشنبه ۸:۳۰ الی ۱۴:۳۰'}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-rose-500" />
+          <div className="p-3.5 rounded-2xl bg-[#FCFCF9] dark:bg-slate-900 border border-[#E2DAC3]/80 dark:border-slate-800 space-y-1">
+            <span className="text-[11px] text-stone-500 dark:text-slate-400 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 text-rose-600" />
               <span>نشانی دبیرخانه:</span>
             </span>
-            <div className="font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
+            <div className="font-medium text-stone-700 dark:text-slate-300 leading-relaxed">
               {config.contactAddress || 'قم، مجتمع علمی مرکز فقه و حقوق اسلامی'}
             </div>
           </div>

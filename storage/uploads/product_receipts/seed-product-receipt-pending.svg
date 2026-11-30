@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360">
+  <rect width="600" height="360" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" rx="16"/>
+  <rect width="600" height="62" fill="#0f172a" rx="16"/>
+  <text x="560" y="38" font-family="Tahoma, sans-serif" font-size="16" font-weight="bold" fill="#f59e0b" text-anchor="end">رسید رسمی تراکنش بانکی — بخش انتشارات</text>
+  <text x="560" y="108" font-family="Tahoma, sans-serif" font-size="14" fill="#334155" text-anchor="end">واریزکننده: تست 2 کاربر</text>
+  <text x="560" y="144" font-family="Tahoma, sans-serif" font-size="14" fill="#334155" text-anchor="end">بانک مبدأ: بانک ملی ایران (پایا)</text>
+  <text x="560" y="180" font-family="Tahoma, sans-serif" font-size="15" font-weight="bold" fill="#059669" text-anchor="end">مبلغ واریزی: ۱٬۰۴۵٬۰۰۰ تومان</text>
+  <text x="560" y="216" font-family="Tahoma, sans-serif" font-size="13" fill="#475569" text-anchor="end">شماره پیگیری: PRD-8841905</text>
+  <rect x="40" y="255" width="520" height="68" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1"/>
+  <text x="530" y="295" font-family="Tahoma, sans-serif" font-size="13" fill="#065f46" text-anchor="end">مقصد: حساب رسمی مرکز فقه و حقوق اسلامی (۶۰۳۷-۹۹۷۵-۹۵۰۰-۱۴۰۳)</text>
+</svg>

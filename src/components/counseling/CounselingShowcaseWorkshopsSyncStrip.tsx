@@ -16,6 +16,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { CounselingWorkshopItem } from '../../types';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { resolveCourseCoverUrl, handleImageErrorFallback, DEFAULT_SHOWCASE_IMAGES } from '../../data/showcaseImages';
 
 interface CounselingShowcaseWorkshopsSyncStripProps {
   isAdminMode?: boolean;
@@ -60,7 +61,7 @@ export const CounselingShowcaseWorkshopsSyncStrip: React.FC<
 
   return (
     <section
-      className="rounded-2xl sm:rounded-3xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-l from-emerald-50/70 via-white to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30 p-4 sm:p-5 space-y-4 shadow-xs"
+      className="rounded-2xl sm:rounded-3xl border border-[#E2DAC3] dark:border-emerald-900/50 bg-gradient-to-l from-[#FAF8F2] via-[#FCFCF9] to-emerald-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30 p-4 sm:p-5 space-y-4 shadow-xs"
       dir="rtl"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-emerald-900/10 dark:border-white/10">
@@ -129,10 +130,13 @@ export const CounselingShowcaseWorkshopsSyncStrip: React.FC<
                   <div className="relative h-32 w-full bg-gradient-to-br from-[#071E17] via-[#0F382B] to-[#1A4B3B] overflow-hidden">
                     {hasBanner ? (
                       <img
-                        src={ws.bannerUrl}
+                        src={resolveCourseCoverUrl(ws.bannerUrl, 4)}
                         alt={ws.title}
                         referrerPolicy="no-referrer"
-                        onError={() => setImgFailed(prev => ({ ...prev, [ws.id]: true }))}
+                        onError={e => {
+                          setImgFailed(prev => ({ ...prev, [ws.id]: true }));
+                          handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.counseling_general_showcase);
+                        }}
                         className="w-full h-full object-cover"
                       />
                     ) : (

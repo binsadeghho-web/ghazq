@@ -3,6 +3,9 @@ import { ResearchMentorship } from '../../../types';
 export interface ResearchStatusMeta {
   key: string;
   label: string;
+  stageLabel: string;
+  shortDescription: string;
+  stepIndex: number;
   dotColorClass: string;
   textColorClass: string;
   surfaceClass: string;
@@ -16,9 +19,13 @@ export function getResearchStatusMeta(rawStatus?: string): ResearchStatusMeta {
       return {
         key: 'in_review',
         label: 'در حال بررسی کارشناسی',
-        dotColorClass: 'bg-sky-500',
-        textColorClass: 'text-sky-700 dark:text-sky-300',
-        surfaceClass: 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800/60',
+        stageLabel: 'مرحله ۲ از ۴ · بررسی علمی شورا',
+        shortDescription:
+          'پرونده شما در کارگروه تخصصی معاونت پژوهش در دست ارزیابی و تطبیق موضوعی است. نتیجه و راهبر معین از همین صفحه اعلام خواهد شد.',
+        stepIndex: 2,
+        dotColorClass: 'bg-sky-600',
+        textColorClass: 'text-sky-900 dark:text-sky-200',
+        surfaceClass: 'bg-sky-100/85 dark:bg-sky-950/60 border-sky-300 dark:border-sky-800/70',
         isLockedForUser: true,
       };
     case 'approved':
@@ -26,28 +33,40 @@ export function getResearchStatusMeta(rawStatus?: string): ResearchStatusMeta {
       return {
         key: 'approved',
         label: 'تایید نهایی درخواست',
-        dotColorClass: 'bg-emerald-500',
-        textColorClass: 'text-emerald-700 dark:text-emerald-300',
-        surfaceClass: 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60',
+        stageLabel: 'مرحله ۳ از ۴ · تایید و انتصاب راهبر',
+        shortDescription:
+          'درخواست شما به تصویب رسیده و استاد راهنما/دبیر اجرایی برای پیگیری مراحل بعدی و نقشه راه مشخص شده است.',
+        stepIndex: 3,
+        dotColorClass: 'bg-emerald-600',
+        textColorClass: 'text-emerald-950 dark:text-emerald-200',
+        surfaceClass: 'bg-emerald-100/85 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800/70',
         isLockedForUser: true,
       };
     case 'rejected':
     case 'suspended':
       return {
         key: 'rejected',
-        label: 'رد درخواست',
-        dotColorClass: 'bg-rose-500',
-        textColorClass: 'text-rose-700 dark:text-rose-300',
-        surfaceClass: 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60',
+        label: 'رد / نیازمند بازنگری',
+        stageLabel: 'توقف در مرحله کارشناسی',
+        shortDescription:
+          'این درخواست در ارزیابی شورا تایید نشده است. لطفاً یادداشت مسئول پژوهش یا گفت‌وگوی پرونده را بررسی فرمایید.',
+        stepIndex: 2,
+        dotColorClass: 'bg-rose-600',
+        textColorClass: 'text-rose-950 dark:text-rose-200',
+        surfaceClass: 'bg-rose-100/85 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800/70',
         isLockedForUser: true,
       };
     case 'completed':
       return {
         key: 'completed',
         label: 'تکمیل‌شده',
-        dotColorClass: 'bg-indigo-500',
-        textColorClass: 'text-indigo-700 dark:text-indigo-300',
-        surfaceClass: 'bg-indigo-50/90 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800/60',
+        stageLabel: 'مرحله ۴ از ۴ · خاتمه موفق',
+        shortDescription:
+          'تمامی مراحل علمی و اجرایی این پرونده با موفقیت به پایان رسیده و در سوابق پژوهشی شما ثبت شده است.',
+        stepIndex: 4,
+        dotColorClass: 'bg-indigo-600',
+        textColorClass: 'text-indigo-950 dark:text-indigo-200',
+        surfaceClass: 'bg-indigo-100/85 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800/70',
         isLockedForUser: true,
       };
     case 'pending':
@@ -55,9 +74,13 @@ export function getResearchStatusMeta(rawStatus?: string): ResearchStatusMeta {
       return {
         key: 'pending',
         label: 'در انتظار بررسی',
-        dotColorClass: 'bg-amber-500',
-        textColorClass: 'text-amber-700 dark:text-amber-300',
-        surfaceClass: 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60',
+        stageLabel: 'مرحله ۱ از ۴ · صف بررسی اولیه',
+        shortDescription:
+          'درخواست شما با موفقیت ثبت شده و هم‌اکنون «در انتظار بررسی» توسط کارشناسان پژوهش است. تا پیش از ورود به مرحله کارشناسی می‌توانید آن را ویرایش یا حذف کنید.',
+        stepIndex: 1,
+        dotColorClass: 'bg-amber-600',
+        textColorClass: 'text-amber-950 dark:text-amber-200',
+        surfaceClass: 'bg-amber-100/90 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700/80',
         isLockedForUser: false,
       };
   }

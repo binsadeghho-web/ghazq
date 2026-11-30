@@ -35,6 +35,10 @@ import { GeneralCounselingTariffsTab } from './GeneralCounselingTariffsTab';
 import { PsychologicalTestsTab } from './PsychologicalTestsTab';
 import { CounselingCalendarAndDossierSuite } from './CounselingCalendarAndDossierSuite';
 import { CounselingShowcaseWorkshopsSyncStrip } from './CounselingShowcaseWorkshopsSyncStrip';
+import {
+  CounselingActiveSummaryBanner,
+  CounselingStatusLifecycleBar,
+} from './CounselingBookingStatusUI';
 import { ModuleFallback } from '../common/ModuleFallback';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { useRbacPolicies, canManageAllInSection, isReadOnlyObserverRole } from '../../utils/rbacPolicy';
@@ -443,16 +447,16 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
           onClick={() => setActivePillar('workshops')}
           className={`relative overflow-hidden text-right p-4 sm:p-5 rounded-3xl border backdrop-blur-xl transition-all flex items-center justify-between gap-4 cursor-pointer ${
             activePillar === 'workshops'
-              ? 'bg-gradient-to-l from-indigo-900 via-teal-900 to-slate-900 text-white border-teal-400/50 shadow-[0_18px_38px_-16px_rgba(20,184,166,0.5)]'
-              : 'bg-white/75 dark:bg-slate-900/65 text-slate-800 dark:text-slate-200 border-white/70 dark:border-white/10 hover:border-teal-400/50 shadow-sm'
+              ? 'bg-gradient-to-l from-[#071E17] via-[#0E3226] to-[#08221A] text-white border-[#F3D078]/50 shadow-[0_18px_38px_-16px_rgba(7,30,23,0.6)]'
+              : 'bg-white/80 dark:bg-slate-900/65 text-slate-800 dark:text-slate-200 border-stone-200/80 dark:border-white/10 hover:border-emerald-500/40 shadow-sm'
           }`}
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
                 activePillar === 'workshops'
-                  ? 'bg-white/15 border-white/25 text-amber-300'
-                  : 'bg-teal-500/10 border-teal-500/20 text-teal-700 dark:text-teal-300'
+                  ? 'bg-[#F3D078]/15 border-[#F3D078]/35 text-[#F3D078]'
+                  : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300'
               }`}
             >
               <GraduationCap className="w-6 h-6" />
@@ -460,7 +464,7 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
             <div className="min-w-0">
               <span
                 className={`text-[11px] font-bold block ${
-                  activePillar === 'workshops' ? 'text-teal-200' : 'text-teal-700 dark:text-teal-400'
+                  activePillar === 'workshops' ? 'text-[#F3D078]' : 'text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 بخش دوم · آموزش و مهارت‌افزایی
@@ -470,17 +474,17 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
               </h2>
               <p
                 className={`text-[11px] mt-0.5 truncate ${
-                  activePillar === 'workshops' ? 'text-slate-200' : 'text-slate-500 dark:text-slate-400'
+                  activePillar === 'workshops' ? 'text-emerald-100/80' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                ثبت‌نام کارگاه‌ها، جلسات آنلاین و حضوری، اقساط، گواهی و آرشیو
+                ثبت‌نام کارگاه‌ها، لینک برخط، نشانی حضوری، فایل‌ها و گواهی
               </p>
             </div>
           </div>
           <span
             className={`px-3 py-1 rounded-xl text-[11px] font-black shrink-0 whitespace-nowrap tabular-nums ${
               activePillar === 'workshops'
-                ? 'bg-white/15 text-white border border-white/20'
+                ? 'bg-[#F3D078]/15 text-[#F3D078] border border-[#F3D078]/30'
                 : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
             }`}
           >
@@ -572,6 +576,15 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
               <span className="hidden sm:inline">{generalConfig.tabHistoryLabel || 'سوابق مشاوره'} ({toPersianNumbers(myGeneralRequests.length)})</span>
             </button>
           </div>
+
+          {/* Top Active / Scheduled Appointment Banner */}
+          {myGeneralRequests.length > 0 && activeTab !== 'my_history' && (
+            <CounselingActiveSummaryBanner
+              requests={myGeneralRequests}
+              variant="general"
+              onOpenHistory={() => setActiveTab('my_history')}
+            />
+          )}
 
           {/* Tab 1: Landing Hero + Fields + Animated CTA */}
           {activeTab === 'request' && (
@@ -697,73 +710,107 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className="space-y-3 sm:space-y-4">
-                  {myGeneralRequests.map(req => (
-                    <div
-                      key={req.id}
-                      className="bg-white/95 sm:bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl rounded-[22px] sm:rounded-3xl p-4 sm:p-5 border border-stone-200/80 sm:border-white/60 dark:border-slate-800 space-y-3 sm:space-y-4 shadow-2xs sm:shadow-sm"
-                    >
-                      <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5 sm:pb-3">
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
-                            {req.selectedFieldTitle || req.categoryTitle}
-                          </h3>
-                          <span className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                            {req.meetingMode === 'حضوری' ? (
-                              <Building className="w-3.5 h-3.5 text-amber-600" />
-                            ) : req.meetingMode === 'تلفنی' ? (
-                              <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                            ) : (
-                              <Video className="w-3.5 h-3.5 text-blue-600" />
-                            )}
-                            <span>{req.meetingMode}</span>
+                <div className="space-y-4">
+                  {myGeneralRequests.map(req => {
+                    const isScheduled = req.status === 'scheduled';
+                    const isCompleted = req.status === 'attended' || req.status === 'completed';
+                    const isCancelled = req.status === 'cancelled';
+
+                    return (
+                      <div
+                        key={req.id}
+                        className={`bg-white dark:bg-slate-900 rounded-[22px] sm:rounded-3xl p-4 sm:p-6 space-y-4 shadow-sm ${
+                          isScheduled
+                            ? 'border-2 border-blue-500/50 ring-2 ring-blue-500/10'
+                            : isCompleted
+                            ? 'border-2 border-emerald-500/40'
+                            : isCancelled
+                            ? 'border border-rose-300 dark:border-rose-900/60 opacity-90'
+                            : 'border border-amber-400/50 dark:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+                          <div className="min-w-0 space-y-1">
+                            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+                              {req.selectedFieldTitle || req.categoryTitle}
+                            </h3>
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                              {req.meetingMode === 'حضوری' ? (
+                                <Building className="w-3.5 h-3.5 text-amber-600" />
+                              ) : req.meetingMode === 'تلفنی' ? (
+                                <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Video className="w-3.5 h-3.5 text-blue-600" />
+                              )}
+                              <span>شیوه برگزاری: {req.meetingMode}</span>
+                            </span>
+                          </div>
+                          <span
+                            className={`px-3 py-1.5 rounded-xl border text-xs font-black shrink-0 ${
+                              isScheduled
+                                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                                : isCompleted
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                : isCancelled
+                                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                                : 'bg-amber-500/15 text-amber-900 dark:text-amber-300 border-amber-500/40'
+                            }`}
+                          >
+                            {isScheduled
+                              ? 'تایید و زمان‌بندی شد'
+                              : isCompleted
+                              ? 'برگزارشده'
+                              : isCancelled
+                              ? 'لغوشده'
+                              : 'در انتظار بررسی و هماهنگی'}
                           </span>
                         </div>
-                        <span
-                          className={`text-[11px] font-black shrink-0 ${
-                            req.status === 'scheduled'
-                              ? 'text-blue-700 dark:text-blue-300'
-                              : req.status === 'attended' || req.status === 'completed'
-                              ? 'text-emerald-700 dark:text-emerald-300'
-                              : req.status === 'cancelled'
-                              ? 'text-rose-700 dark:text-rose-300'
-                              : 'text-amber-700 dark:text-amber-300'
+
+                        {/* 4-Stage Visual Progression Bar */}
+                        <CounselingStatusLifecycleBar status={req.status} />
+
+                        <div
+                          className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs p-3 sm:p-4 rounded-2xl border ${
+                            isScheduled || isCompleted
+                              ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300/70 dark:border-emerald-800/60'
+                              : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70'
                           }`}
                         >
-                          {req.status === 'scheduled'
-                            ? 'هماهنگ‌شده'
-                            : req.status === 'attended' || req.status === 'completed'
-                            ? 'برگزارشده'
-                            : req.status === 'cancelled'
-                            ? 'لغوشده'
-                            : 'در حال بررسی'}
-                        </span>
-                      </div>
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-bold">
+                              روان‌شناس معین:
+                            </span>
+                            <span className="font-black text-slate-900 dark:text-white mt-0.5 block truncate">
+                              {req.preferredConsultantName || 'انتخاب توسط پذیرش مرکز'}
+                            </span>
+                          </div>
 
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
-                        <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40">
-                          <span className="text-slate-400 block text-[10px] sm:text-[11px]">روان‌شناس معین:</span>
-                          <span className="font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate">
-                            {req.preferredConsultantName || 'انتخاب توسط پذیرش'}
-                          </span>
-                        </div>
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-bold">
+                              تاریخ و ساعت قطعی:
+                            </span>
+                            <span
+                              className={`font-black mt-0.5 block tabular-nums truncate ${
+                                req.scheduledDate
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-amber-700 dark:text-amber-400'
+                              }`}
+                            >
+                              {req.scheduledDate
+                                ? `${toPersianNumbers(req.scheduledDate)} ${req.scheduledTime ? `— ساعت ${toPersianNumbers(req.scheduledTime)}` : ''}`
+                                : 'در انتظار تعیین وقت توسط پذیرش'}
+                            </span>
+                          </div>
 
-                        <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40">
-                          <span className="text-slate-400 block text-[10px] sm:text-[11px]">زمان برگزاری:</span>
-                          <span className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 block tabular-nums truncate">
-                            {req.scheduledDate
-                              ? `${toPersianNumbers(req.scheduledDate)} ${req.scheduledTime ? `— ${toPersianNumbers(req.scheduledTime)}` : ''}`
-                              : 'در انتظار زمان‌بندی'}
-                          </span>
+                          <div>
+                            <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-bold">
+                              محل یا لینک جلسه:
+                            </span>
+                            <span className="font-bold text-slate-800 dark:text-slate-200 mt-0.5 block break-all">
+                              {req.venueDetails || 'پس از تایید نوبت اطلاع‌رسانی می‌شود'}
+                            </span>
+                          </div>
                         </div>
-
-                        <div className="col-span-2 md:col-span-1 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40">
-                          <span className="text-slate-400 block text-[10px] sm:text-[11px]">محل یا لینک جلسه:</span>
-                          <span className="font-medium text-slate-700 dark:text-slate-300 mt-0.5 block break-all">
-                            {req.venueDetails || 'پس از تایید اطلاع‌رسانی می‌شود'}
-                          </span>
-                        </div>
-                      </div>
 
                       {(req.formResponses?.counselingLocation || req.formResponses?.counselingTimePreference) && (
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
@@ -828,7 +875,8 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
                         </div>
                       )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 

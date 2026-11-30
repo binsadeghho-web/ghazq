@@ -448,16 +448,16 @@ export const AdminCounselingGeneralSuite: React.FC<AdminCounselingGeneralSuitePr
           onClick={() => setAdminWorkspace('workshops')}
           className={`text-right p-4 sm:p-5 rounded-3xl border backdrop-blur-xl transition-all flex items-center justify-between gap-4 cursor-pointer ${
             adminWorkspace === 'workshops'
-              ? 'bg-gradient-to-l from-indigo-900 via-teal-900 to-slate-900 text-white border-teal-400/50 shadow-lg'
-              : 'bg-white/80 dark:bg-slate-900/75 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-teal-400/60'
+              ? 'bg-gradient-to-l from-[#071E17] via-[#0E3226] to-[#08221A] text-white border-[#F3D078]/50 shadow-lg'
+              : 'bg-white/85 dark:bg-slate-900/75 text-slate-800 dark:text-slate-200 border-stone-200/90 dark:border-slate-800 hover:border-emerald-500/50'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
                 adminWorkspace === 'workshops'
-                  ? 'bg-white/15 border-white/25 text-amber-300'
-                  : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                  ? 'bg-[#F3D078]/15 border-[#F3D078]/35 text-[#F3D078]'
+                  : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300'
               }`}
             >
               <GraduationCap className="w-5 h-5" />
@@ -465,7 +465,7 @@ export const AdminCounselingGeneralSuite: React.FC<AdminCounselingGeneralSuitePr
             <div className="min-w-0">
               <span
                 className={`text-[11px] font-bold block ${
-                  adminWorkspace === 'workshops' ? 'text-teal-200' : 'text-indigo-700 dark:text-indigo-400'
+                  adminWorkspace === 'workshops' ? 'text-[#F3D078]' : 'text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 پنل مدیریت ۲
@@ -475,10 +475,10 @@ export const AdminCounselingGeneralSuite: React.FC<AdminCounselingGeneralSuitePr
               </h2>
               <p
                 className={`text-[11px] mt-0.5 truncate ${
-                  adminWorkspace === 'workshops' ? 'text-slate-200' : 'text-slate-500 dark:text-slate-400'
+                  adminWorkspace === 'workshops' ? 'text-emerald-100/80' : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                تعریف کارگاه، جلسات، اساتید، تایید فیش، اقساط، تخفیف و گواهی
+                تعریف کارگاه، لینک جلسه و نشانی حضوری، تایید فیش، اقساط، فایل‌ها و گواهی
               </p>
             </div>
           </div>

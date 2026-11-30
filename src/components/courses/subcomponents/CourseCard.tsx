@@ -90,10 +90,10 @@ export const CourseCard: React.FC<CourseCardProps> = ({
       className="glass-card rounded-[26px] sm:rounded-3xl border border-slate-200 dark:border-white/10 overflow-hidden flex flex-col justify-between shadow-lg group transition-all cursor-pointer"
     >
       <div>
-        {/* Course Banner Image — Clicking opens Full Course Details Modal */}
+        {/* Course Banner Image — Clicking opens Full Details Modal */}
         <div
           className="relative h-40 sm:h-44 w-full bg-slate-900 overflow-hidden group/img"
-          title="کلیک جهت مشاهده کامل توضیحات، رزومه استاد و مشخصات دوره"
+          title={`کلیک جهت مشاهده کامل توضیحات، رزومه مدرس و مشخصات ${unitNoun}`}
         >
           <>
             <img
@@ -165,8 +165,8 @@ export const CourseCard: React.FC<CourseCardProps> = ({
         <div className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <h3
-              className="text-base font-black text-slate-900 dark:text-white line-clamp-2 leading-relaxed min-h-[46px] group-hover:text-emerald-600 transition-colors flex-1"
-              title="کلیک جهت مشاهده مشخصات جامع دوره"
+              className="text-base font-black text-slate-900 dark:text-white line-clamp-2 leading-relaxed min-h-[46px] group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors flex-1"
+              title={`کلیک جهت مشاهده مشخصات جامع ${unitNoun}`}
             >
               {course.title}
             </h3>
@@ -279,8 +279,8 @@ export const CourseCard: React.FC<CourseCardProps> = ({
             </span>
           </div>
         ) : (
-          <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-            مشاهده جزئیات دوره
+          <div className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+            مشاهده جزئیات {unitNoun}
           </div>
         )}
 
@@ -291,9 +291,9 @@ export const CourseCard: React.FC<CourseCardProps> = ({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => onOpenDedicatedAdmin(course)}
-              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-700/20 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#071E17] to-emerald-800 hover:brightness-110 text-[#F3D078] text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer"
             >
-              <Settings className="w-3.5 h-3.5 text-emerald-200" />
+              <Settings className="w-3.5 h-3.5 text-[#F3D078]" />
               <span>پنل مدیریت {unitNoun}</span>
             </motion.button>
           ) : isRemovedFromClass ? (
@@ -307,10 +307,10 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => onOpenAttendance(course)}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-stone-950 text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#071E17] hover:bg-emerald-900 text-[#F3D078] text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>ورود به کلاس</span>
+                <span>{unitNoun === 'کارگاه' ? 'لینک و فایل کارگاه' : 'ورود به کلاس'}</span>
               </motion.button>
             ) : isPendingReview ? (
               <span className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1">
@@ -380,7 +380,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                 type="button"
                 onClick={() => onOpenBuilder(course)}
                 className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                title="ویرایش مشخصات و فیلدهای دوره"
+                title={`ویرایش مشخصات و فیلدهای ${unitNoun}`}
               >
                 <SlidersHorizontal className="w-4 h-4" />
               </button>
@@ -389,7 +389,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                 type="button"
                 onClick={() => onStartDelete(course)}
                 className="p-2 rounded-xl text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                title="حذف منطقی دوره (نیازمند تایید پین پیامکی)"
+                title={`حذف منطقی ${unitNoun} (نیازمند تایید پین پیامکی)`}
               >
                 <Trash2 className="w-4 h-4" />
               </button>

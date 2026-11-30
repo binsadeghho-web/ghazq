@@ -2,9 +2,10 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { NavTabId } from '../../types';
 import { LayoutDashboard, Inbox, GraduationCap, Scale, Gift, LayoutGrid } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { getResolvedNavigationConfig } from '../../utils/navigationConfig';
 import { isSiteSectionEnabled } from '../../utils/siteActiveSections';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 
 interface MobileBottomNavProps {
   activeTab: NavTabId;
@@ -18,6 +19,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onOpenMobileMenu,
 }) => {
   const { cartableRequests, crextioConfig, siteActiveSections } = useApp();
+  const { getNavAlertCount, markSectionSeen } = useSectionNotifications();
   const pendingCount = cartableRequests.filter(r => r.status === 'pending' || r.status === 'need_info').length;
   const resolvedVertical = getResolvedNavigationConfig(crextioConfig.navigationConfig).verticalSidebar;
   const labelMap = new Map(resolvedVertical.map(item => [item.id, item.label]));
@@ -49,12 +51,17 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       {tabs.map(tab => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
+        const liveAlertCount = getNavAlertCount(tab.id);
+        const showRedAlert = liveAlertCount > 0;
         return (
           <motion.button
             key={tab.id}
             type="button"
             whileTap={{ scale: 0.92 }}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              markSectionSeen(tab.id);
+              setActiveTab(tab.id);
+            }}
             className={`relative flex flex-col items-center justify-center flex-1 min-h-[48px] min-w-[44px] py-1 rounded-2xl transition-colors cursor-pointer ${
               isActive
                 ? 'text-emerald-900 dark:text-emerald-200 font-black'
@@ -71,7 +78,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <div className="relative z-10 flex flex-col items-center">
               <div className="relative">
                 <Icon className={`w-[18px] h-[18px] ${isActive ? 'text-emerald-700 dark:text-amber-300 stroke-[2.3]' : ''}`} />
-                {tab.badgeCount && tab.badgeCount > 0 ? (
+                {showRedAlert ? (
+                  <SectionAlertBadge variant="dot" show={true} className="absolute -top-1 -left-1.5" />
+                ) : tab.badgeCount && tab.badgeCount > 0 ? (
                   <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900" />
                 ) : null}
               </div>

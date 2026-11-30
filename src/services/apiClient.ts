@@ -1256,6 +1256,10 @@ class ApiClient {
     return this.request<any[]>('/api/synergy');
   }
 
+  async getMySynergyPosts() {
+    return this.request<any[]>('/api/synergy/my-posts');
+  }
+
   async createSynergyPost(data: any) {
     return this.request<any>('/api/synergy', {
       method: 'POST',
@@ -1737,11 +1741,31 @@ class ApiClient {
   }
 
   async downloadPrivateFile(fileUrl: string, suggestedName?: string): Promise<void> {
-    const { blob, filename } = await this.fetchPrivateFileBlob(fileUrl);
+    const { blob, filename, contentType } = await this.fetchPrivateFileBlob(fileUrl);
     const objectUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = objectUrl;
-    link.download = suggestedName || filename;
+
+    let finalName = (suggestedName || filename || 'attachment').trim();
+    const hasExt = /\.[a-zA-Z0-9]{2,6}$/.test(finalName);
+    if (!hasExt) {
+      const urlExtMatch = filename.match(/(\.[a-zA-Z0-9]{2,6})$/);
+      if (urlExtMatch) {
+        finalName += urlExtMatch[1];
+      } else {
+        const mime = (contentType || blob.type || '').toLowerCase();
+        if (mime.includes('pdf')) finalName += '.pdf';
+        else if (mime.includes('svg')) finalName += '.svg';
+        else if (mime.includes('png')) finalName += '.png';
+        else if (mime.includes('jpeg') || mime.includes('jpg')) finalName += '.jpg';
+        else if (mime.includes('webp')) finalName += '.webp';
+        else if (mime.includes('mpeg') || mime.includes('mp3')) finalName += '.mp3';
+        else if (mime.includes('mp4')) finalName += '.mp4';
+        else if (mime.includes('zip')) finalName += '.zip';
+      }
+    }
+
+    link.download = finalName;
     document.body.appendChild(link);
     link.click();
     link.remove();

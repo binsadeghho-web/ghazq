@@ -22,6 +22,11 @@ import { api } from '../../services/apiClient';
 import { Consultant, CounselingRequest } from '../../types';
 import { CounselingFormBuilderTab } from './CounselingFormBuilderTab';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import {
+  DEFAULT_SHOWCASE_IMAGES,
+  resolveConsultantAvatarUrl,
+  handleImageErrorFallback,
+} from '../../data/showcaseImages';
 
 interface AdminSpecializedCounselingSuiteProps {
   onSwitchToStudentPreview: () => void;
@@ -34,6 +39,7 @@ export const AdminSpecializedCounselingSuite: React.FC<AdminSpecializedCounselin
     consultants,
     counselingRequests,
     specializedConfig,
+    updateSpecializedConfig,
     updateCounselingStatus,
     updateConsultant,
     addConsultant,
@@ -457,7 +463,7 @@ export const AdminSpecializedCounselingSuite: React.FC<AdminSpecializedCounselin
             <div>
               <h3 className="font-black text-sm text-slate-900 dark:text-white">کادر مشاوران تخصصی شغلی و تحصیلی</h3>
               <p className="text-slate-500 mt-0.5">
-                نمایش این فهرست برای دانش‌آموختگان از بخش «طراح فرم و تنظیمات» قابل روشن یا خاموش شدن است.
+                می‌توانید مشاوران را مدیریت کرده و نمایش آن‌ها را در صفحه اصلی یا تب مشاوران فعال/غیرفعال و ویرایش نمایید.
               </p>
             </div>
             <button
@@ -470,22 +476,89 @@ export const AdminSpecializedCounselingSuite: React.FC<AdminSpecializedCounselin
             </button>
           </div>
 
+          {/* Direct Admin Visibility & Title Controls for Landing Page Consultants Showcase */}
+          <div className="bg-[#FAF8F2] dark:bg-slate-900/90 p-4 rounded-2xl border border-[#E2DAC3] dark:border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-2 font-black text-slate-800 dark:text-slate-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={specializedConfig.showConsultantsOnLanding !== false}
+                  onChange={e => updateSpecializedConfig({ showConsultantsOnLanding: e.target.checked })}
+                  className="w-4 h-4 accent-emerald-700"
+                />
+                <span>نمایش کادر مشاوران در صفحه اصلی (پایین بخش زمینه‌های مشاوره)</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={specializedConfig.showAdvisorsToStudents !== false}
+                  onChange={e => updateSpecializedConfig({ showAdvisorsToStudents: e.target.checked })}
+                  className="w-4 h-4 accent-indigo-700"
+                />
+                <span>نمایش تب مجزای مشاوران تخصصی به دانش‌آموختگان</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#E2DAC3]/80 dark:border-slate-800">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  تیتر بخش مشاوران در صفحه اصلی:
+                </label>
+                <input
+                  type="text"
+                  defaultValue={specializedConfig.consultantsSectionTitle || 'مشاوران و راهبران تخصصی شغلی و تحصیلی'}
+                  onBlur={e => {
+                    const val = e.target.value.trim();
+                    if (val !== (specializedConfig.consultantsSectionTitle || '')) {
+                      updateSpecializedConfig({ consultantsSectionTitle: val });
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-[#E2DAC3] dark:border-slate-700 font-bold"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  توضیح زیرتیتر بخش مشاوران در صفحه اصلی:
+                </label>
+                <input
+                  type="text"
+                  defaultValue={
+                    specializedConfig.consultantsSectionSubtitle ||
+                    'معرفی کامل، سوابق علمی-اجرایی و امکان ثبت مستقیم درخواست مشاوره با مشاور منتخب'
+                  }
+                  onBlur={e => {
+                    const val = e.target.value.trim();
+                    if (val !== (specializedConfig.consultantsSectionSubtitle || '')) {
+                      updateSpecializedConfig({ consultantsSectionSubtitle: val });
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-[#E2DAC3] dark:border-slate-700"
+                />
+              </div>
+            </div>
+          </div>
+
           {specializedAdvisors.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-500">
               هنوز مشاوری در گروه تخصصی تعریف نشده است. از دکمه «افزودن مشاور تخصصی جدید» استفاده کنید.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {specializedAdvisors.map(c => (
+              {specializedAdvisors.map((c, cIdx) => (
                 <div
                   key={c.id}
                   className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4 shadow-2xs"
                 >
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">
-                      {c.avatarUrl && (
-                        <img src={c.avatarUrl} alt={c.name} className="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
-                      )}
+                      <img
+                        src={resolveConsultantAvatarUrl(c.avatarUrl, cIdx)}
+                        alt={c.name}
+                        referrerPolicy="no-referrer"
+                        onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
+                        className="w-12 h-12 rounded-2xl object-cover object-top border border-slate-200 shrink-0"
+                      />
                       <div className="min-w-0">
                         <h4 className="font-black text-sm text-slate-900 dark:text-white truncate">{c.name}</h4>
                         <p className="text-indigo-700 dark:text-indigo-400 font-bold truncate">{c.title}</p>

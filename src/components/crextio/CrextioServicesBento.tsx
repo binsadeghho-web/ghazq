@@ -1,7 +1,8 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { motion } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { CrextioBentoCardConfig, WelfareModuleKey } from '../../types';
 import { DEFAULT_BENTO_CARDS } from '../../data/mockData';
 import { CrextioBentoCustomizerModal } from './CrextioBentoCustomizerModal';
@@ -189,6 +190,7 @@ const InteractiveBentoTile: React.FC<{
   card: CrextioBentoCardConfig;
   index: number;
   badgeText: string;
+  alertCount?: number;
   palette: ServicePalette;
   sizeClass: string;
   Icon: any;
@@ -200,6 +202,7 @@ const InteractiveBentoTile: React.FC<{
   card,
   index,
   badgeText,
+  alertCount = 0,
   palette,
   sizeClass,
   Icon,
@@ -281,17 +284,23 @@ const InteractiveBentoTile: React.FC<{
       <div className="relative z-10 space-y-3.5">
         {/* Top Row: Animated Jewel Icon + Unboxed Clean Metadata */}
         <div className="flex items-center justify-between gap-2">
-          <div
-            className={`w-11 h-11 rounded-2xl border flex items-center justify-center transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 shrink-0 ${palette.iconBoxClass} ${palette.iconHoverClass}`}
-          >
-            <Icon className="w-5 h-5 stroke-[2.1]" />
+          <div className="relative shrink-0">
+            <div
+              className={`w-11 h-11 rounded-2xl border flex items-center justify-center transition-all duration-300 ease-out group-hover:scale-110 group-hover:-rotate-3 ${palette.iconBoxClass} ${palette.iconHoverClass}`}
+            >
+              <Icon className="w-5 h-5 stroke-[2.1]" />
+            </div>
+            <SectionAlertBadge count={alertCount} variant="icon-corner" />
           </div>
 
-          <span
-            className={`hidden sm:inline-block text-[11px] font-extrabold truncate max-w-[155px] tabular-nums ${palette.kickerTextClass}`}
-          >
-            {badgeText}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {alertCount > 0 && <SectionAlertBadge count={alertCount} variant="inline-pill" />}
+            <span
+              className={`hidden sm:inline-block text-[11px] font-extrabold truncate max-w-[155px] tabular-nums ${palette.kickerTextClass}`}
+            >
+              {badgeText}
+            </span>
+          </div>
         </div>
 
         {/* Title & Subtitle */}
@@ -413,6 +422,7 @@ export const CrextioServicesBento: React.FC<CrextioServicesBentoProps> = ({
   onNavigateDeep,
 }) => {
   const { crextioConfig, currentUser, cartableRequests, welfarePortalConfig, isAlumniPreview, siteActiveSections } = useApp();
+  const { getNavAlertCount, markSectionSeen } = useSectionNotifications();
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
 
   const isAdmin =
@@ -514,12 +524,16 @@ export const CrextioServicesBento: React.FC<CrextioServicesBentoProps> = ({
               card={card}
               index={idx}
               badgeText={badgeText}
+              alertCount={getNavAlertCount(card.id)}
               palette={palette}
               sizeClass={sizeClass}
               Icon={Icon}
               ctaLabel={crextioConfig.bentoCardCtaText || 'ورود به بخش'}
               welfarePortalConfig={welfarePortalConfig}
-              onNavigateTab={onNavigateTab}
+              onNavigateTab={(tab) => {
+                markSectionSeen(tab);
+                onNavigateTab(tab);
+              }}
               onNavigateDeep={onNavigateDeep}
             />
           );

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { resolveMobileConfig } from '../../context/ThemeContext';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
@@ -164,6 +165,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
     alumniProfileSettings,
     siteActiveSections,
   } = useApp();
+  const { getNavAlertCount, markSectionSeen } = useSectionNotifications();
   const { rolePolicies } = useRbacPolicies();
 
   const [banners, setBanners] = useState<any[]>([]);
@@ -1403,6 +1405,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
             <div className="flex items-start gap-2.5 overflow-x-auto snap-x snap-mandatory scrollbar-none -mx-3 px-3 pb-1.5">
               {permittedDock.slice(0, 9).map((item, dIdx) => {
                 const Icon = item.icon;
+                const dockAlertCount = getNavAlertCount(item.id);
                 const hasCountBadge = item.id === 'People' && totalActiveRequests > 0;
                 const tileToneMap: Record<string, string> = {
                   People: 'from-emerald-50 to-white border-emerald-200/80',
@@ -1424,18 +1427,23 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(dIdx * 0.03, 0.25), duration: 0.24 }}
                     whileTap={{ scale: 0.9 }}
-                    onClick={() => onNavigateTab?.(item.id)}
+                    onClick={() => {
+                      markSectionSeen(item.id);
+                      onNavigateTab?.(item.id);
+                    }}
                     className="snap-start shrink-0 w-[70px] flex flex-col items-center gap-1.5 cursor-pointer group focus:outline-none"
                   >
                     <div
                       className={`relative w-14 h-14 rounded-[20px] bg-gradient-to-br ${toneCls} border shadow-[0_10px_20px_-12px_rgba(7,30,23,0.22)] flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5`}
                     >
                       <Icon className={`w-6 h-6 stroke-[2.1] ${item.accentColor}`} />
-                      {hasCountBadge && (
+                      {dockAlertCount > 0 ? (
+                        <SectionAlertBadge count={dockAlertCount} variant="icon-corner" />
+                      ) : hasCountBadge ? (
                         <span className="absolute -top-1 -left-1 min-w-[20px] h-5 px-1 rounded-full bg-gradient-to-br from-[#071E17] to-[#113D30] text-[#F3D078] border border-[#F3D078]/40 text-[10px] font-black flex items-center justify-center tabular-nums shadow-xs">
                           {toPersianNumbers(totalActiveRequests)}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     <span className="text-[11px] font-bold text-stone-800 text-center leading-tight line-clamp-1 w-full">
                       {item.label}
@@ -1907,6 +1915,7 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
               {feedTabs.map(tab => {
                 const Icon = tab.icon;
                 const isSelected = resolvedFeedTab === tab.id;
+                const mobileTabAlertCount = getNavAlertCount(tab.id);
                 const hasLiveWorkshop =
                   combinedWorkshopsCount > 0 &&
                   isSiteSectionEnabled('counseling', siteActiveSections) &&
@@ -1946,11 +1955,16 @@ export const MobileDashboardExperience: React.FC<MobileDashboardExperienceProps>
                         />
                       </motion.span>
                     )}
-                    <Icon
-                      className={`relative z-10 w-3.5 h-3.5 ${
-                        isSelected ? 'text-[#F3D078]' : mobileTabColor[tab.id] || 'text-emerald-700'
-                      }`}
-                    />
+                    <span className="relative z-10 inline-flex">
+                      <Icon
+                        className={`w-3.5 h-3.5 ${
+                          isSelected ? 'text-[#F3D078]' : mobileTabColor[tab.id] || 'text-emerald-700'
+                        }`}
+                      />
+                      {mobileTabAlertCount > 0 && (
+                        <SectionAlertBadge variant="dot" show={true} className="absolute -top-1.5 -left-1.5" />
+                      )}
+                    </span>
                     <span className="relative z-10">{tab.label}</span>
                     {hasLiveWorkshop && (
                       <span

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
+import { SectionAlertBadge } from './common/SectionAlertBadge';
 
 export type CardAccentColor = 'emerald' | 'indigo' | 'amber' | 'rose' | 'cyan' | 'violet' | 'teal' | 'purple';
 
@@ -237,18 +238,23 @@ export const ModernDashboardCard: React.FC<ModernDashboardCardProps> = ({
               <div className="absolute inset-x-0 top-0 h-px bg-white/40 dark:bg-white/20 rounded-t-2xl pointer-events-none" />
               {icon}
             </div>
+            {(hasNotification || notificationCount > 0) && (
+              <SectionAlertBadge
+                count={notificationCount}
+                show={hasNotification || notificationCount > 0}
+                variant="icon-corner"
+              />
+            )}
           </div>
         )}
 
         <div className="flex items-center gap-2">
           {(hasNotification || notificationCount > 0) && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/40 text-[11px] font-black animate-pulse shadow-xs">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-              </span>
-              <span>{notificationCount > 0 ? `${notificationCount} درخواست باز` : 'اعلان جدید'}</span>
-            </div>
+            <SectionAlertBadge
+              count={notificationCount}
+              show={hasNotification || notificationCount > 0}
+              variant="inline-pill"
+            />
           )}
 
           {badgeText && (

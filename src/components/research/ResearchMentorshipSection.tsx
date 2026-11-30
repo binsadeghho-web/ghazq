@@ -16,6 +16,7 @@ import { ResearchUserRequestsPanel } from './subcomponents/ResearchUserRequestsP
 import { ResearchAdminReviewPanel } from './subcomponents/ResearchAdminReviewPanel';
 import { ResearchConfigEditorModal } from './subcomponents/ResearchConfigEditorModal';
 import { getResearchStatusMeta } from './subcomponents/researchUiHelpers';
+import { toPersianNumbers } from '../../utils/persianNumbers';
 
 export const ResearchMentorshipSection: React.FC = () => {
   const {
@@ -48,6 +49,7 @@ export const ResearchMentorshipSection: React.FC = () => {
   const myRequestsRef = useRef<HTMLDivElement | null>(null);
 
   const myRequests = researchMentorships.filter(r => r.applicantId === currentUser?.id);
+  const myPendingCount = myRequests.filter(r => getResearchStatusMeta(r.status).key === 'pending').length;
   const pendingOrReviewCount = researchMentorships.filter(r => {
     const key = getResearchStatusMeta(r.status).key;
     return key === 'pending' || key === 'in_review';
@@ -135,18 +137,31 @@ export const ResearchMentorshipSection: React.FC = () => {
       </motion.div>
 
       {/* DESKTOP Top Section Header */}
-      <div className="hidden sm:flex glass-card rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-white/10 flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="hidden sm:flex bg-[#FCFCF9] dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-[#E2DAC3] dark:border-white/10 shadow-2xs flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400">
-            <Compass className="w-4 h-4 shrink-0" />
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#8E651C] dark:text-amber-400">
+            <Compass className="w-4 h-4 shrink-0 text-[#A87923]" />
             <span>معاونت پژوهش مرکز فقه و حقوق اسلامی</span>
-            <span className="text-slate-400">·</span>
-            <span className="text-slate-500 dark:text-slate-400">پایان‌نامه‌ها · مقالات و انتشار · نشست‌های علمی</span>
+            <span className="text-stone-300 dark:text-slate-600" aria-hidden="true">·</span>
+            <span className="text-stone-600 dark:text-slate-400">پایان‌نامه‌ها · مقالات و انتشار · نشست‌های علمی</span>
+            {myPendingCount > 0 && (
+              <>
+                <span className="text-stone-300 dark:text-slate-600" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={scrollToMyRequests}
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/80 text-amber-950 dark:text-amber-200 text-[11px] font-black tabular-nums cursor-pointer"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" />
+                  <span>{toPersianNumbers(myPendingCount)} در انتظار بررسی</span>
+                </button>
+              </>
+            )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-[#071E17] dark:text-white tracking-tight">
             {researchPortalConfig.sectionTitle}
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-stone-600 dark:text-slate-400">
             {researchPortalConfig.sectionSubtitle}
           </p>
         </div>
@@ -155,9 +170,9 @@ export const ResearchMentorshipSection: React.FC = () => {
           <button
             type="button"
             onClick={() => setGuidanceOpen(true)}
-            className="px-3.5 py-2.5 min-h-[42px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2.5 min-h-[42px] rounded-xl border border-[#E2DAC3] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-[#FAF8F2] dark:hover:bg-slate-700 text-stone-800 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Info className="w-4 h-4 text-amber-500" />
+            <Info className="w-4 h-4 text-[#A87923]" />
             <span>توضیحات</span>
           </button>
 
@@ -174,7 +189,7 @@ export const ResearchMentorshipSection: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfigEditorOpen(true)}
-              className="px-3.5 py-2.5 min-h-[42px] rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2.5 min-h-[42px] rounded-xl border border-[#E2DAC3] dark:border-amber-700/60 bg-[#FAF8F2] dark:bg-amber-950/40 hover:bg-amber-50 text-[#8E651C] dark:text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Settings className="w-4 h-4" />
               <span>تنظیمات بخش</span>
@@ -185,7 +200,7 @@ export const ResearchMentorshipSection: React.FC = () => {
 
       {/* Official Admin View Switcher (keeps regular users on one pure unified page!) */}
       {isOfficial && (
-        <div className="flex items-center justify-between gap-2 p-1.5 bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200/90 dark:border-white/10 text-xs overflow-x-auto scrollbar-none shadow-xs">
+        <div className="flex items-center justify-between gap-2 p-1.5 bg-[#FCFCF9] dark:bg-slate-900/80 rounded-2xl border border-[#E2DAC3] dark:border-white/10 text-xs overflow-x-auto scrollbar-none shadow-2xs">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -193,11 +208,11 @@ export const ResearchMentorshipSection: React.FC = () => {
               className={`px-3.5 min-h-[40px] py-2 rounded-xl font-bold whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer ${
                 !showAdminPanel
                   ? 'bg-[#071E17] text-[#F3D078] shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  : 'text-stone-600 dark:text-slate-400 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
-              <Compass className="w-4 h-4 text-amber-500" />
-              <span>صفحه اصلی پژوهش و پیگیری ({myRequests.length})</span>
+              <Compass className="w-4 h-4 text-[#A87923]" />
+              <span>صفحه اصلی پژوهش و پیگیری ({toPersianNumbers(myRequests.length)})</span>
             </button>
 
             <button
@@ -205,12 +220,12 @@ export const ResearchMentorshipSection: React.FC = () => {
               onClick={() => setShowAdminPanel(true)}
               className={`px-3.5 min-h-[40px] py-2 rounded-xl font-black whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer ${
                 showAdminPanel
-                  ? 'bg-amber-500 text-slate-950 shadow-xs'
-                  : 'text-amber-700 dark:text-amber-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#A87923] text-white shadow-xs'
+                  : 'text-[#8E651C] dark:text-amber-400 hover:text-stone-900 dark:hover:text-white'
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>کارتابل مدیریت شورای پژوهش ({pendingOrReviewCount} فعال)</span>
+              <span>کارتابل مدیریت شورای پژوهش ({toPersianNumbers(pendingOrReviewCount)} فعال)</span>
             </button>
           </div>
         </div>

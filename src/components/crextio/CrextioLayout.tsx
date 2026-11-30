@@ -1,6 +1,7 @@
-import React, { useState, useRef, lazy, Suspense } from 'react';
+import React, { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { CrextioDashboard } from './CrextioDashboard';
 import { CrextioSubViews } from './CrextioSubViews';
 import { CrextioServicesMegaMenu } from './CrextioServicesMegaMenu';
@@ -77,6 +78,15 @@ interface CrextioLayoutProps {
 
 export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTheme }) => {
   const { currentUser, users, switchUserRole, logout, crextioConfig, updateCrextioConfig, productsStoreConfig, setDesignTheme, isAlumniPreview, setIsAlumniPreview, alumniProfileSettings, siteActiveSections } = useApp();
+  const {
+    allNotifications,
+    unreadNotifications,
+    totalUnreadCount,
+    getNavAlertCount,
+    markSectionSeen,
+    markAllSeen,
+    registerSectionNavigator,
+  } = useSectionNotifications();
   const { rolePolicies } = useRbacPolicies();
   const [activeNav, setActiveNav] = useState<string>('Dashboard');
   const [servicesSheetOpen, setServicesSheetOpen] = useState<boolean>(false);
@@ -94,7 +104,36 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
     subTab: undefined,
     nonce: 0,
   });
+
+  const navigateToCrextioNav = useCallback(
+    (nav: string) => {
+      if (nav !== 'Dashboard') {
+        markSectionSeen(nav);
+      }
+      setActiveNav(nav);
+    },
+    [markSectionSeen]
+  );
+
+  useEffect(() => {
+    return registerSectionNavigator((sectionId) => {
+      const map: Record<string, string> = {
+        cartable: 'People',
+        counseling: 'CounselingGeneral',
+        specialized_counseling: 'SpecializedCounseling',
+        courses: 'Courses',
+        synergy: 'Synergy',
+        research: 'Research',
+        products: 'Products',
+        welfare: 'Welfare',
+      };
+      const target = map[sectionId] || 'Dashboard';
+      navigateToCrextioNav(target);
+    });
+  }, [registerSectionNavigator, navigateToCrextioNav]);
+
   const handleNavigateDeep = (nav: string, subTab?: string) => {
+    markSectionSeen(nav);
     setActiveNav(nav);
     setSubTabNav({ nav, subTab, nonce: Date.now() });
   };
@@ -495,7 +534,9 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                   aria-label="اعلان‌ها"
                 >
                   <Bell className="w-4 h-4" />
-                  <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  {totalUnreadCount > 0 ? (
+                    <SectionAlertBadge count={totalUnreadCount} variant="icon-corner" />
+                  ) : null}
                 </button>
 
                 {/* Notifications Drawer Popover (Viewport-safe on 360px phones) */}
@@ -511,26 +552,66 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                           <Bell className="w-4 h-4 text-[#071E17]" />
                           <span className="text-xs font-black text-[#071E17]">اعلان‌ها و رویدادهای مجمع</span>
                         </div>
-                        <span className="text-[11px] font-extrabold text-[#0C4A38] shrink-0 tabular-nums">
-                          {toPersianNumbers('۴')} پیام تازه
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-[11px] font-extrabold text-[#0C4A38] tabular-nums">
+                            {toPersianNumbers(totalUnreadCount)} پیام تازه
+                          </span>
+                          {totalUnreadCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={markAllSeen}
+                              className="text-[10px] font-black text-emerald-700 hover:underline cursor-pointer"
+                            >
+                              همه خوانده شد
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                        {[
-                          { title: 'صدور گواهی پایه قضایی', desc: 'گواهی پایه ۹ قضایی شما با مهر دیجیتال تایید و آماده دریافت شد.', time: '۱۰ دقیقه پیش', unread: true },
-                          { title: 'همایش سراسری دانش‌آموختگان', desc: 'گردهمایی سالانه ۱,۰۰۰ قاضی و پژوهشگر در قم. ثبت‌نام از بخش رفاهیات.', time: '۲ ساعت پیش', unread: true },
-                          { title: 'نقد جدید در تالار آراء', desc: 'جناب استاد موسوی به رأی شماره ۹۴۳ پاسخ تحلیلی ثبت نمودند.', time: 'دیروز', unread: false },
-                          { title: 'عرضه کتاب خارج فقه القضا', desc: 'جلد پنجم موسوعه القضا با تخفیف ویژه اعضا بارگذاری شد.', time: '۳ روز پیش', unread: false },
-                        ].map((n, idx) => (
-                          <div key={idx} className={`p-2.5 rounded-2xl border text-xs transition-colors ${n.unread ? 'bg-[#F2F7F4] border-[#CFE0D6]' : 'bg-[#F7F4EC] border-[#E7E0CD] text-stone-600'}`}>
-                            <div className="flex items-center justify-between font-bold text-[#071E17]">
-                              <span>{n.title}</span>
-                              <span className="text-[10px] text-[#525E58] font-normal">{n.time}</span>
-                            </div>
-                            <p className="text-[11px] text-[#525E58] mt-1 leading-relaxed">{n.desc}</p>
+                        {allNotifications.length === 0 ? (
+                          <div className="py-8 text-center text-xs text-[#525E58]">
+                            اعلان جدیدی برای درخواست‌های شما ثبت نشده است.
                           </div>
-                        ))}
+                        ) : (
+                          allNotifications.slice(0, 12).map((n) => {
+                            const isUnread = unreadNotifications.some(u => u.signature === n.signature);
+                            const targetNavMap: Record<string, string> = {
+                              cartable: 'People',
+                              counseling: 'CounselingGeneral',
+                              specialized_counseling: 'SpecializedCounseling',
+                              courses: 'Courses',
+                              synergy: 'Synergy',
+                              research: 'Research',
+                              products: 'Products',
+                              welfare: 'Welfare',
+                            };
+                            return (
+                              <button
+                                key={n.signature}
+                                type="button"
+                                onClick={() => {
+                                  setNotificationsOpen(false);
+                                  navigateToCrextioNav(targetNavMap[n.sectionId] || 'Dashboard');
+                                }}
+                                className={`w-full text-right p-2.5 rounded-2xl border text-xs transition-colors cursor-pointer ${
+                                  isUnread
+                                    ? 'bg-rose-50/70 border-rose-200 hover:bg-rose-50'
+                                    : 'bg-[#F7F4EC] border-[#E7E0CD] text-stone-600 hover:bg-[#EFEADB]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2 font-bold text-[#071E17]">
+                                  <span className="flex items-center gap-1.5 min-w-0">
+                                    {isUnread && <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0" />}
+                                    <span className="truncate">{n.title}</span>
+                                  </span>
+                                  <span className="text-[10px] text-[#0C4A38] font-bold shrink-0">{n.sectionTitle}</span>
+                                </div>
+                                <p className="text-[11px] text-[#525E58] mt-1 leading-relaxed line-clamp-2">{n.message}</p>
+                              </button>
+                            );
+                          })
+                        )}
                       </div>
 
                       <button
@@ -726,7 +807,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                       type="button"
                       whileHover={{ y: -1.5 }}
                       whileTap={{ scale: 0.96 }}
-                      onClick={() => setActiveNav('Counseling')}
+                      onClick={() => navigateToCrextioNav('Counseling')}
                       className={`group relative flex items-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         isActive ? 'text-[#F3D078]' : 'text-[#3F4D46] hover:text-[#071E17]'
                       }`}
@@ -750,11 +831,16 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                           />
                         </motion.span>
                       )}
-                      <Icon
-                        className={`relative z-10 w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${
-                          isActive ? 'text-[#F3D078]' : iconAccent
-                        }`}
-                      />
+                      <span className="relative z-10 inline-flex">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${
+                            isActive ? 'text-[#F3D078]' : iconAccent
+                          }`}
+                        />
+                        {getNavAlertCount('Counseling') > 0 && (
+                          <SectionAlertBadge variant="dot" show={true} className="absolute -top-1.5 -left-1.5" />
+                        )}
+                      </span>
                       <span className="relative z-10">{item.label}</span>
                       <ChevronDown
                         className={`relative z-10 w-3.5 h-3.5 opacity-75 shrink-0 transition-transform duration-200 ${
@@ -777,14 +863,15 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                             <button
                               type="button"
                               onClick={() => {
-                                setActiveNav('CounselingGeneral');
+                                navigateToCrextioNav('CounselingGeneral');
                                 setCounselingDropdownOpen(false);
                               }}
                               className="w-full text-right p-2.5 rounded-xl hover:bg-gradient-to-l hover:from-rose-50/90 hover:to-white text-xs font-bold text-[#071E17] flex items-center justify-between gap-2 group cursor-pointer border border-transparent hover:border-rose-200/70 transition-all"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                                <div className="relative w-8 h-8 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center justify-center shrink-0 group-hover:bg-rose-600 group-hover:text-white transition-colors">
                                   <HeartHandshake className="w-4 h-4" />
+                                  <SectionAlertBadge count={getNavAlertCount('CounselingGeneral')} variant="icon-corner" />
                                 </div>
                                 <div className="min-w-0">
                                   <p className="font-black">خدمات روانشناختی و مشاوره</p>
@@ -799,14 +886,15 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                             <button
                               type="button"
                               onClick={() => {
-                                setActiveNav('SpecializedCounseling');
+                                navigateToCrextioNav('SpecializedCounseling');
                                 setCounselingDropdownOpen(false);
                               }}
                               className="w-full text-right p-2.5 rounded-xl hover:bg-gradient-to-l hover:from-amber-50/90 hover:to-white text-xs font-bold text-[#071E17] flex items-center justify-between gap-2 group cursor-pointer border border-transparent hover:border-amber-200/70 transition-all"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                                <div className="relative w-8 h-8 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
                                   <Scale className="w-4 h-4" />
+                                  <SectionAlertBadge count={getNavAlertCount('SpecializedCounseling')} variant="icon-corner" />
                                 </div>
                                 <div className="min-w-0">
                                   <p className="font-black">مشاوره تخصصی شغلی</p>
@@ -823,6 +911,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                 );
               }
 
+              const navAlertCount = getNavAlertCount(item.id);
               return (
                 <motion.button
                   key={item.id}
@@ -830,7 +919,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                   whileHover={{ y: -1.5 }}
                   whileTap={{ scale: 0.96 }}
                   onMouseEnter={() => setHoveredNavId(item.id)}
-                  onClick={() => setActiveNav(item.id)}
+                  onClick={() => navigateToCrextioNav(item.id)}
                   className={`group relative flex items-center gap-1.5 px-2.5 xl:px-3 py-2 min-h-[38px] rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive ? 'text-[#F3D078]' : 'text-[#3F4D46] hover:text-[#071E17]'
                   }`}
@@ -854,11 +943,16 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                       />
                     </motion.span>
                   )}
-                  <Icon
-                    className={`relative z-10 w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${
-                      isActive ? 'text-[#F3D078]' : iconAccent
-                    }`}
-                  />
+                  <span className="relative z-10 inline-flex">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6 ${
+                        isActive ? 'text-[#F3D078]' : iconAccent
+                      }`}
+                    />
+                    {navAlertCount > 0 && (
+                      <SectionAlertBadge variant="dot" show={true} className="absolute -top-1.5 -left-1.5" />
+                    )}
+                  </span>
                   <span className="relative z-10">{item.label}</span>
                 </motion.button>
               );
@@ -910,13 +1004,13 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
             <CrextioDashboard
               onNavigateTab={nav => {
                 setSubTabNav({ nav, subTab: undefined, nonce: 0 });
-                setActiveNav(nav);
+                navigateToCrextioNav(nav);
               }}
               onNavigateDeep={handleNavigateDeep}
               onOpenAllServices={() => setServicesSheetOpen(true)}
               onBookGeneralCounseling={() => {
                 setGeneralBookingAutoOpenNonce(n => n + 1);
-                setActiveNav('CounselingGeneral');
+                navigateToCrextioNav('CounselingGeneral');
               }}
             />
           ) : !isSiteSectionEnabled(activeNav, siteActiveSections) ? (
@@ -989,12 +1083,13 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
           const Icon = item.icon;
           const isActive = activeNav === item.id;
           const iconAccent = getNavIconAccent(item.id);
+          const mobileAlertCount = getNavAlertCount(item.id);
           return (
             <motion.button
               key={item.id}
               type="button"
               whileTap={{ scale: 0.9 }}
-              onClick={() => setActiveNav(item.id)}
+              onClick={() => navigateToCrextioNav(item.id)}
               className={`relative flex flex-col items-center justify-center flex-1 min-h-[52px] min-w-[44px] py-1 rounded-2xl transition-colors cursor-pointer ${
                 isActive ? 'text-[#F3D078] font-black' : 'text-stone-600 hover:text-stone-900'
               }`}
@@ -1012,11 +1107,16 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                 </motion.span>
               )}
               <div className="relative z-10 flex flex-col items-center">
-                <Icon
-                  className={`w-[19px] h-[19px] transition-transform duration-200 ${
-                    isActive ? 'text-[#F3D078] stroke-[2.4] -translate-y-0.5 scale-105' : `${iconAccent} stroke-[2]`
-                  }`}
-                />
+                <div className="relative">
+                  <Icon
+                    className={`w-[19px] h-[19px] transition-transform duration-200 ${
+                      isActive ? 'text-[#F3D078] stroke-[2.4] -translate-y-0.5 scale-105' : `${iconAccent} stroke-[2]`
+                    }`}
+                  />
+                  {mobileAlertCount > 0 && (
+                    <SectionAlertBadge variant="dot" show={true} className="absolute -top-1 -left-1.5" />
+                  )}
+                </div>
                 <span className="text-[10px] mt-0.5 whitespace-nowrap truncate max-w-[64px]">
                   {item.id === 'Courses' ? 'دوره‌ها' : item.id === 'People' ? 'کارتابل' : item.label}
                 </span>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { motion } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { resolveTheme3Config, useTheme } from '../../context/ThemeContext';
 import { getTheme3Palette, Theme3PaletteTokens } from './theme3Palettes';
 import { api } from '../../services/apiClient';
@@ -134,6 +135,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
     alumniProfileSettings,
     siteActiveSections,
   } = useApp();
+  const { getNavAlertCount, markSectionSeen } = useSectionNotifications();
   const { rolePolicies } = useRbacPolicies();
 
   const [banners, setBanners] = useState<any[]>([]);
@@ -1070,6 +1072,7 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
         <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-10 gap-3 bg-white/75 backdrop-blur-sm rounded-[26px] p-4 border border-[#DFD8C4]/85 shadow-[0_12px_30px_-22px_rgba(7,30,23,0.18)]">
           {permittedDock.slice(0, t3.showQuickDockMoreButton ? 9 : 10).map((item, dIdx) => {
             const Icon = item.icon;
+            const dockAlertCount = getNavAlertCount(item.id);
             const hasCountBadge = item.id === 'People' && totalActiveRequests > 0;
             const toneCls = tileToneMap[item.id] || 'from-stone-50 to-white border-stone-200/85';
             return (
@@ -1081,18 +1084,23 @@ export const Theme3DesktopDashboard: React.FC<Theme3DesktopDashboardProps> = ({
                 transition={{ delay: Math.min(dIdx * 0.025, 0.2), duration: 0.22 }}
                 whileHover={{ y: -3 }}
                 whileTap={{ scale: 0.94 }}
-                onClick={() => onNavigateTab?.(item.id)}
+                onClick={() => {
+                  markSectionSeen(item.id);
+                  onNavigateTab?.(item.id);
+                }}
                 className="flex flex-col items-center gap-2 cursor-pointer group focus:outline-none p-1.5 rounded-2xl hover:bg-[#FAF8F2] transition-colors"
               >
                 <div
                   className={`relative w-14 h-14 rounded-[20px] bg-gradient-to-br ${toneCls} border shadow-[0_10px_20px_-14px_rgba(7,30,23,0.22)] flex items-center justify-center transition-transform duration-200 group-hover:scale-105`}
                 >
                   <Icon className={`w-6 h-6 stroke-[2.1] ${item.accentColor}`} />
-                  {hasCountBadge && (
+                  {dockAlertCount > 0 ? (
+                    <SectionAlertBadge count={dockAlertCount} variant="icon-corner" />
+                  ) : hasCountBadge ? (
                     <span className="absolute -top-1 -left-1 min-w-[20px] h-5 px-1 rounded-full bg-gradient-to-br from-[#071E17] to-[#113D30] text-[#F3D078] border border-[#F3D078]/40 text-[10px] font-black flex items-center justify-center tabular-nums shadow-xs">
                       {toPersianNumbers(totalActiveRequests)}
                     </span>
-                  )}
+                  ) : null}
                 </div>
                 <span className="text-[11px] font-bold text-stone-800 text-center leading-tight line-clamp-1 w-full">
                   {item.label}

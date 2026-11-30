@@ -1520,6 +1520,9 @@ export interface SpecializedCounselingPortalConfig {
   descriptionModalTitle: string;
   descriptionModalBody: string;
   showAdvisorsToStudents: boolean;
+  showConsultantsOnLanding?: boolean;
+  consultantsSectionTitle?: string;
+  consultantsSectionSubtitle?: string;
   showFieldsSelectionStep?: boolean;
   wizardFieldStepTitle?: string;
   wizardFieldStepSubtitle?: string;

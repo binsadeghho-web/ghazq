@@ -24,6 +24,8 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { useSectionNotifications } from '../../context/AppContext';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import {
   DEFAULT_SHOWCASE_IMAGES,
   resolveShowcaseImageUrl,
@@ -141,6 +143,7 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
   onBookGeneralCounseling,
 }) => {
   const tabsScrollRef = useRef<HTMLDivElement>(null);
+  const { getNavAlertCount } = useSectionNotifications();
   const palette = incomingPalette || getTheme3Palette('emerald_gold');
 
   if (feedTabs.length === 0) return null;
@@ -310,6 +313,7 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
           {feedTabs.map(tab => {
             const Icon = tab.icon;
             const isSelected = resolvedFeedTab === tab.id;
+            const tabAlertCount = getNavAlertCount(tab.id);
             const hasLiveWorkshop =
               combinedWorkshopsCount > 0 && (tab.id === 'counseling' || tab.id === 'courses');
 
@@ -344,12 +348,17 @@ export const Theme3ServicesWorkbench: React.FC<Theme3ServicesWorkbenchProps> = (
                     />
                   </motion.span>
                 )}
-                <Icon
-                  style={isSelected ? { color: palette.primaryButtonText } : undefined}
-                  className={`relative z-10 w-4 h-4 ${
-                    isSelected ? '' : tabAccentColor[tab.id] || 'text-emerald-700'
-                  }`}
-                />
+                <span className="relative z-10 inline-flex">
+                  <Icon
+                    style={isSelected ? { color: palette.primaryButtonText } : undefined}
+                    className={`w-4 h-4 ${
+                      isSelected ? '' : tabAccentColor[tab.id] || 'text-emerald-700'
+                    }`}
+                  />
+                  {tabAlertCount > 0 && (
+                    <SectionAlertBadge variant="dot" show={true} className="absolute -top-1.5 -left-1.5" />
+                  )}
+                </span>
                 <span className="relative z-10">{tab.label}</span>
                 {hasLiveWorkshop && (
                   <span

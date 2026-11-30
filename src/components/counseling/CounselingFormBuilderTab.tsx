@@ -750,6 +750,62 @@ export const CounselingFormBuilderTab: React.FC<CounselingFormBuilderTabProps> =
             </div>
           </div>
 
+          {counselingType === 'specialized_career' && (
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 space-y-4 shadow-2xs">
+              <h3 className="font-black text-sm text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
+                نمایش کادر مشاوران تخصصی در صفحه اصلی (پایین زمینه‌های مشاوره)
+              </h3>
+              <div className="flex flex-wrap items-center gap-5">
+                <label className="flex items-center gap-2 font-black text-slate-800 dark:text-slate-100 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={isObserver}
+                    checked={(draft as any).showConsultantsOnLanding !== false}
+                    onChange={e => setDraft({ ...draft, showConsultantsOnLanding: e.target.checked } as any)}
+                    className="w-4 h-4 accent-emerald-700"
+                  />
+                  <span>نمایش کارت مشاوران و دکمه ثبت درخواست مستقیم در صفحه اصلی</span>
+                </label>
+
+                <label className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    disabled={isObserver}
+                    checked={(draft as any).showAdvisorsToStudents !== false}
+                    onChange={e => setDraft({ ...draft, showAdvisorsToStudents: e.target.checked } as any)}
+                    className="w-4 h-4 accent-indigo-700"
+                  />
+                  <span>فعال‌بودن تب و دسترسی مشاوران تخصصی برای دانش‌آموختگان</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold mb-1">عنوان بخش مشاوران در صفحه اصلی</label>
+                  <input
+                    type="text"
+                    disabled={isObserver}
+                    value={(draft as any).consultantsSectionTitle || ''}
+                    onChange={e => setDraft({ ...draft, consultantsSectionTitle: e.target.value } as any)}
+                    placeholder="مشاوران و راهبران تخصصی شغلی و تحصیلی"
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">زیرعنوان بخش مشاوران در صفحه اصلی</label>
+                  <input
+                    type="text"
+                    disabled={isObserver}
+                    value={(draft as any).consultantsSectionSubtitle || ''}
+                    onChange={e => setDraft({ ...draft, consultantsSectionSubtitle: e.target.value } as any)}
+                    placeholder="معرفی کامل، سوابق علمی-اجرایی و امکان ثبت مستقیم درخواست مشاوره"
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Custom Info Cards Editor */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/90 dark:border-slate-800 space-y-4 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">

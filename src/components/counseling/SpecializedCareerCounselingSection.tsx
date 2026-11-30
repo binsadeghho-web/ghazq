@@ -24,6 +24,10 @@ import { Consultant, CounselingFieldItem } from '../../types';
 import { AdminSpecializedCounselingSuite } from './AdminSpecializedCounselingSuite';
 import { CounselingLandingHero } from './CounselingLandingHero';
 import { CounselingDynamicWizardModal } from './CounselingDynamicWizardModal';
+import {
+  CounselingActiveSummaryBanner,
+  CounselingStatusLifecycleBar,
+} from './CounselingBookingStatusUI';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import {
   DEFAULT_SHOWCASE_IMAGES,
@@ -56,6 +60,7 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'landing' | 'my_history' | 'advisors'>('landing');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [preselectedField, setPreselectedField] = useState<CounselingFieldItem | null>(null);
+  const [preselectedConsultant, setPreselectedConsultant] = useState<Consultant | null>(null);
   const [descriptionModalOpen, setDescriptionModalOpen] = useState(false);
   const [selectedAdvisorModal, setSelectedAdvisorModal] = useState<Consultant | null>(null);
 
@@ -84,36 +89,37 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
     return <AdminSpecializedCounselingSuite onSwitchToStudentPreview={() => setPreviewStudentMode(true)} />;
   }
 
-  const startWizard = (field?: CounselingFieldItem) => {
+  const startWizard = (field?: CounselingFieldItem, consultant?: Consultant) => {
     setPreselectedField(field || null);
+    setPreselectedConsultant(consultant || null);
     setWizardOpen(true);
   };
 
   const getStatusBadge = (status: string) => {
     if (status === 'scheduled') {
       return (
-        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200">
-          هماهنگ‌شده
+        <span className="px-3 py-1.5 rounded-xl text-xs font-black bg-blue-600 text-white border border-blue-600 shadow-xs">
+          تایید و زمان‌بندی شد
         </span>
       );
     }
     if (status === 'attended' || status === 'completed') {
       return (
-        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200">
+        <span className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 text-white border border-emerald-600 shadow-xs">
           برگزارشده
         </span>
       );
     }
     if (status === 'cancelled') {
       return (
-        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200">
+        <span className="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
           لغوشده
         </span>
       );
     }
     return (
-      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200">
-        در حال بررسی
+      <span className="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-500/40">
+        در انتظار بررسی و هماهنگی
       </span>
     );
   };
@@ -267,35 +273,163 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
         )}
       </div>
 
-      {/* Tab 1: Clean Intro + Counseling Fields + CTA (NO immediate booking form) */}
-      {activeTab === 'landing' && (
-        <CounselingLandingHero
+      {/* Active / Approved Career Counseling Summary Banner */}
+      {mySpecializedRequests.length > 0 && activeTab !== 'my_history' && (
+        <CounselingActiveSummaryBanner
+          requests={mySpecializedRequests}
           variant="specialized"
-          badgeLabel={specializedConfig.heroBadgeLabel || 'بخش مشاوره تخصصی شغلی و تحصیلی'}
-          introTitle={specializedConfig.landingIntroTitle}
-          introBody={specializedConfig.landingIntroBody}
-          historyButtonLabel={specializedConfig.heroHistoryButtonLabel}
-          calloutBadgeLabel={specializedConfig.calloutBadgeLabel}
-          calloutTitle={specializedConfig.landingCalloutTitle}
-          calloutSubtitle={specializedConfig.landingCalloutSubtitle}
-          ctaButtonLabel={specializedConfig.ctaButtonLabel || 'در خواست مشاوره تخصصی شغلی/تحصیلی دارم'}
-          calloutSecondaryLinkLabel={specializedConfig.calloutSecondaryLinkLabel}
-          descriptionButtonLabel={specializedConfig.descriptionButtonLabel || 'توضیحات'}
-          fieldsShowcaseBadgeLabel={specializedConfig.fieldsShowcaseBadgeLabel}
-          fieldsSectionTitle={specializedConfig.fieldsSectionTitle || 'زمینه‌های مشاوره تخصصی'}
-          fieldsSectionSubtitle={specializedConfig.fieldsSectionSubtitle}
-          fieldsShowcaseHelperText={specializedConfig.fieldsShowcaseHelperText}
-          fieldsCardCtaLabel={specializedConfig.fieldsCardCtaLabel}
-          fieldsShowcaseEmptyText={specializedConfig.fieldsShowcaseEmptyText}
-          landingInfoCardsTitle={specializedConfig.landingInfoCardsTitle}
-          landingInfoCardsSubtitle={specializedConfig.landingInfoCardsSubtitle}
-          landingInfoCards={specializedConfig.landingInfoCards}
-          fields={specializedFields}
-          myRequestsCount={mySpecializedRequests.length}
-          onStartWizard={startWizard}
-          onOpenDescriptionModal={() => setDescriptionModalOpen(true)}
-          onViewHistory={() => setActiveTab('my_history')}
+          onOpenHistory={() => setActiveTab('my_history')}
         />
+      )}
+
+      {/* Tab 1: Clean Intro + Counseling Fields + CTA + Specialized Consultants Showcase */}
+      {activeTab === 'landing' && (
+        <div className="space-y-5 sm:space-y-7">
+          <CounselingLandingHero
+            variant="specialized"
+            badgeLabel={specializedConfig.heroBadgeLabel || 'بخش مشاوره تخصصی شغلی و تحصیلی'}
+            introTitle={specializedConfig.landingIntroTitle}
+            introBody={specializedConfig.landingIntroBody}
+            historyButtonLabel={specializedConfig.heroHistoryButtonLabel}
+            calloutBadgeLabel={specializedConfig.calloutBadgeLabel}
+            calloutTitle={specializedConfig.landingCalloutTitle}
+            calloutSubtitle={specializedConfig.landingCalloutSubtitle}
+            ctaButtonLabel={specializedConfig.ctaButtonLabel || 'در خواست مشاوره تخصصی شغلی/تحصیلی دارم'}
+            calloutSecondaryLinkLabel={specializedConfig.calloutSecondaryLinkLabel}
+            descriptionButtonLabel={specializedConfig.descriptionButtonLabel || 'توضیحات'}
+            fieldsShowcaseBadgeLabel={specializedConfig.fieldsShowcaseBadgeLabel}
+            fieldsSectionTitle={specializedConfig.fieldsSectionTitle || 'زمینه‌های مشاوره تخصصی'}
+            fieldsSectionSubtitle={specializedConfig.fieldsSectionSubtitle}
+            fieldsShowcaseHelperText={specializedConfig.fieldsShowcaseHelperText}
+            fieldsCardCtaLabel={specializedConfig.fieldsCardCtaLabel}
+            fieldsShowcaseEmptyText={specializedConfig.fieldsShowcaseEmptyText}
+            landingInfoCardsTitle={specializedConfig.landingInfoCardsTitle}
+            landingInfoCardsSubtitle={specializedConfig.landingInfoCardsSubtitle}
+            landingInfoCards={specializedConfig.landingInfoCards}
+            fields={specializedFields}
+            myRequestsCount={mySpecializedRequests.length}
+            onStartWizard={startWizard}
+            onOpenDescriptionModal={() => setDescriptionModalOpen(true)}
+            onViewHistory={() => setActiveTab('my_history')}
+          />
+
+          {/* Specialized Consultants Showcase below Counseling Fields */}
+          {specializedConfig.showAdvisorsToStudents !== false &&
+            specializedConfig.showConsultantsOnLanding !== false &&
+            specializedAdvisors.length > 0 && (
+              <section className="bg-gradient-to-b from-[#FAF8F2] to-white dark:from-slate-900 dark:to-slate-900/80 rounded-[26px] sm:rounded-3xl border border-[#E2DAC3] dark:border-slate-800 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E2DAC3]/80 dark:border-slate-800 pb-4">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-amber-800 dark:text-amber-400">
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>کادر اساتید و مشاوران منتخب مرکز</span>
+                    </span>
+                    <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                      {specializedConfig.consultantsSectionTitle || 'مشاوران و راهبران تخصصی شغلی و تحصیلی'}
+                    </h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {specializedConfig.consultantsSectionSubtitle ||
+                        'معرفی کامل، سوابق علمی-اجرایی و امکان ثبت مستقیم درخواست مشاوره با مشاور منتخب'}
+                    </p>
+                  </div>
+                  <span className="text-xs font-black text-emerald-900 dark:text-emerald-300 tabular-nums shrink-0">
+                    {toPersianNumbers(specializedAdvisors.length)} مشاور تخصصی فعال
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {specializedAdvisors.map((c, cIdx) => (
+                    <article
+                      key={c.id}
+                      className="bg-white dark:bg-slate-900 rounded-2xl border border-[#E2DAC3]/90 dark:border-slate-800 hover:border-emerald-500/60 p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition-all"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start gap-3">
+                          <img
+                            src={resolveConsultantAvatarUrl(c.avatarUrl, cIdx)}
+                            alt={c.name}
+                            referrerPolicy="no-referrer"
+                            onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
+                            className="w-16 h-16 rounded-2xl object-cover object-top border border-[#E2DAC3] dark:border-slate-700 shrink-0 shadow-xs"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <h3 className="text-sm sm:text-[15px] font-black text-slate-900 dark:text-white truncate">
+                              {c.name}
+                            </h3>
+                            <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-400 block truncate">
+                              {c.title}
+                            </span>
+                            {c.academicRank && (
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
+                                {c.academicRank}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <span className="inline-flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300">
+                            <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                            <span>{toPersianNumbers(c.experienceYears)} سال سابقه</span>
+                          </span>
+                          {c.availability && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                              <span className="truncate">{c.availability}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-relaxed">
+                            <span className="text-slate-500 dark:text-slate-400 font-medium">حوزه تخصصی: </span>
+                            <span>{c.specialty}</span>
+                          </div>
+                          {(c.bio || (Array.isArray(c.resumeDetails) && c.resumeDetails.length > 0)) && (
+                            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
+                              {c.bio || c.resumeDetails?.[0] || ''}
+                            </p>
+                          )}
+                          {Array.isArray(c.resumeDetails) && c.resumeDetails.length > 0 && (
+                            <ul className="space-y-1 pt-1">
+                              {c.resumeDetails.slice(0, 2).map((item, rIdx) => (
+                                <li
+                                  key={rIdx}
+                                  className="text-[11px] text-slate-700 dark:text-slate-300 flex items-start gap-1.5"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                                  <span className="line-clamp-1">{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startWizard(undefined, c)}
+                          className="flex-1 py-2.5 px-3 min-h-[42px] rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] text-xs font-black flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                          <span>ثبت درخواست مشاوره</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAdvisorModal(c)}
+                          className="py-2.5 px-3 min-h-[42px] rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                        >
+                          <Info className="w-3.5 h-3.5 text-amber-600" />
+                          <span>رزومه</span>
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+        </div>
       )}
 
       {/* Tab 2: My Specialized Requests History */}
@@ -321,103 +455,137 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="space-y-3 sm:space-y-4">
-              {mySpecializedRequests.map(req => (
-                <div
-                  key={req.id}
-                  className="bg-white dark:bg-slate-900 rounded-[22px] sm:rounded-3xl p-4 sm:p-5 border border-stone-200/80 sm:border-slate-200/90 dark:border-slate-800 space-y-3 sm:space-y-4 shadow-2xs"
-                >
-                  <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5 sm:pb-3">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">
-                        {req.selectedFieldTitle || req.categoryTitle}
-                      </h3>
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                        {req.meetingMode === 'حضوری' ? (
-                          <Building className="w-3.5 h-3.5 text-amber-600" />
-                        ) : req.meetingMode === 'تلفنی' ? (
-                          <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                        ) : (
-                          <Video className="w-3.5 h-3.5 text-blue-600" />
-                        )}
-                        <span>{req.meetingMode}</span>
-                      </span>
-                    </div>
-                    {getStatusBadge(req.status)}
-                  </div>
+            <div className="space-y-4">
+              {mySpecializedRequests.map(req => {
+                const isScheduled = req.status === 'scheduled';
+                const isCompleted = req.status === 'attended' || req.status === 'completed';
+                const isCancelled = req.status === 'cancelled';
 
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
-                    <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40">
-                      <span className="text-slate-400 block text-[10px] sm:text-[11px]">مشاور تخصصی:</span>
-                      <span className="font-bold text-slate-800 dark:text-slate-200 mt-0.5 block truncate">
-                        {req.preferredConsultantName || 'تعیین توسط دبیرخانه'}
-                      </span>
-                    </div>
-
-                    <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40">
-                      <span className="text-slate-400 block text-[10px] sm:text-[11px]">زمان جلسه:</span>
-                      <span className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 block tabular-nums truncate">
-                        {req.scheduledDate
-                          ? `${toPersianNumbers(req.scheduledDate)} ${req.scheduledTime ? `— ${toPersianNumbers(req.scheduledTime)}` : ''}`
-                          : 'در انتظار زمان‌بندی'}
-                      </span>
+                return (
+                  <div
+                    key={req.id}
+                    className={`bg-white dark:bg-slate-900 rounded-[22px] sm:rounded-3xl p-4 sm:p-6 space-y-4 shadow-sm ${
+                      isScheduled
+                        ? 'border-2 border-blue-500/50 ring-2 ring-blue-500/10'
+                        : isCompleted
+                        ? 'border-2 border-emerald-500/40'
+                        : isCancelled
+                        ? 'border border-rose-300 dark:border-rose-900/60 opacity-90'
+                        : 'border border-amber-400/50 dark:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <div className="min-w-0 space-y-1">
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+                          {req.selectedFieldTitle || req.categoryTitle}
+                        </h3>
+                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                          {req.meetingMode === 'حضوری' ? (
+                            <Building className="w-3.5 h-3.5 text-amber-600" />
+                          ) : req.meetingMode === 'تلفنی' ? (
+                            <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                          ) : (
+                            <Video className="w-3.5 h-3.5 text-blue-600" />
+                          )}
+                          <span>شیوه برگزاری: {req.meetingMode}</span>
+                        </span>
+                      </div>
+                      {getStatusBadge(req.status)}
                     </div>
 
-                    <div className="col-span-2 md:col-span-1 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40">
-                      <span className="text-slate-400 block text-[10px] sm:text-[11px]">محل یا لینک جلسه:</span>
-                      <span className="font-medium text-slate-700 dark:text-slate-300 mt-0.5 block break-all">
-                        {req.venueDetails || 'پس از تایید اطلاع‌رسانی می‌شود'}
-                      </span>
-                    </div>
-                  </div>
+                    <CounselingStatusLifecycleBar status={req.status} />
 
-                  {req.description && (
-                    <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                      {req.description}
-                    </div>
-                  )}
-
-                  {Array.isArray(req.attachments) && req.attachments.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-bold text-slate-500 inline-flex items-center gap-1">
-                        <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
-                        <span>مدارک پیوست:</span>
-                      </span>
-                      {req.attachments.map((att, idx) => (
-                        <button
-                          key={`${att.url}-${idx}`}
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await api.downloadPrivateFile(att.url, att.name);
-                            } catch (err: any) {
-                              window.dispatchEvent(
-                                new CustomEvent('app:toast', {
-                                  detail: { message: err?.message || 'خطا در دریافت فایل پیوست.', type: 'error' },
-                                })
-                              );
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5 text-indigo-600" />
-                          <span>{att.name || `پیوست ${idx + 1}`}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {req.counselorNotes && (
-                    <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
-                      <MessageSquare className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div
+                      className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs p-3 sm:p-4 rounded-2xl border ${
+                        isScheduled || isCompleted
+                          ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300/70 dark:border-emerald-800/60'
+                          : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70'
+                      }`}
+                    >
                       <div>
-                        <span className="font-black">توضیح و جمع‌بندی مشاور: </span>
-                        <span>{req.counselorNotes}</span>
+                        <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-bold">
+                          مشاور تخصصی معین:
+                        </span>
+                        <span className="font-black text-slate-900 dark:text-white mt-0.5 block truncate">
+                          {req.preferredConsultantName || 'تعیین توسط دبیرخانه تخصصی'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-bold">
+                          تاریخ و ساعت قطعی جلسه:
+                        </span>
+                        <span
+                          className={`font-black mt-0.5 block tabular-nums truncate ${
+                            req.scheduledDate
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-amber-700 dark:text-amber-400'
+                          }`}
+                        >
+                          {req.scheduledDate
+                            ? `${toPersianNumbers(req.scheduledDate)} ${req.scheduledTime ? `— ساعت ${toPersianNumbers(req.scheduledTime)}` : ''}`
+                            : 'در انتظار زمان‌بندی دبیرخانه'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-slate-500 dark:text-slate-400 block text-[11px] font-bold">
+                          محل یا لینک جلسه:
+                        </span>
+                        <span className="font-bold text-slate-800 dark:text-slate-200 mt-0.5 block break-all">
+                          {req.venueDetails || 'پس از تایید درخواست اطلاع‌رسانی می‌شود'}
+                        </span>
                       </div>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {req.description && (
+                      <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                        {req.description}
+                      </div>
+                    )}
+
+                    {Array.isArray(req.attachments) && req.attachments.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-bold text-slate-500 inline-flex items-center gap-1">
+                          <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>مدارک پیوست:</span>
+                        </span>
+                        {req.attachments.map((att, idx) => (
+                          <button
+                            key={`${att.url}-${idx}`}
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await api.downloadPrivateFile(att.url, att.name);
+                              } catch (err: any) {
+                                window.dispatchEvent(
+                                  new CustomEvent('app:toast', {
+                                    detail: { message: err?.message || 'خطا در دریافت فایل پیوست.', type: 'error' },
+                                  })
+                                );
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5 text-indigo-600" />
+                            <span>{att.name || `پیوست ${idx + 1}`}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {req.counselorNotes && (
+                      <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
+                        <MessageSquare className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-black">توضیح و جمع‌بندی مشاور: </span>
+                          <span>{req.counselorNotes}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -472,14 +640,24 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAdvisorModal(c)}
-                    className="w-full py-2.5 min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Info className="w-3.5 h-3.5 text-amber-400" />
-                    <span>مشاهده توضیحات و رزومه مشاور</span>
-                  </button>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => startWizard(undefined, c)}
+                      className="flex-1 py-2.5 min-h-[44px] rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>ثبت درخواست مشاوره</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedAdvisorModal(c)}
+                      className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Info className="w-3.5 h-3.5 text-amber-400" />
+                      <span>رزومه</span>
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -539,13 +717,13 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
             >
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  {selectedAdvisorModal.avatarUrl && (
-                    <img
-                      src={selectedAdvisorModal.avatarUrl}
-                      alt={selectedAdvisorModal.name}
-                      className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shrink-0"
-                    />
-                  )}
+                  <img
+                    src={resolveConsultantAvatarUrl(selectedAdvisorModal.avatarUrl, 0)}
+                    alt={selectedAdvisorModal.name}
+                    referrerPolicy="no-referrer"
+                    onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
+                    className="w-12 h-12 rounded-2xl object-cover object-top border border-slate-200 shrink-0"
+                  />
                   <div className="min-w-0">
                     <h3 className="text-sm font-black text-slate-900 dark:text-white truncate">{selectedAdvisorModal.name}</h3>
                     <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 truncate">
@@ -593,12 +771,13 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    const chosen = selectedAdvisorModal;
                     setSelectedAdvisorModal(null);
-                    startWizard();
+                    startWizard(undefined, chosen || undefined);
                   }}
-                  className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-xl bg-[#071E17] hover:bg-[#0D3227] text-[#F3D078] text-xs font-black cursor-pointer"
                 >
-                  شروع ثبت درخواست مشاوره
+                  ثبت درخواست مشاوره با این مشاور
                 </button>
               </div>
             </motion.div>
@@ -609,7 +788,10 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
       {/* Dynamic Step-by-Step Request Wizard */}
       <CounselingDynamicWizardModal
         isOpen={wizardOpen}
-        onClose={() => setWizardOpen(false)}
+        onClose={() => {
+          setWizardOpen(false);
+          setPreselectedConsultant(null);
+        }}
         counselingType="specialized_career"
         sectionTitle={specializedConfig.sectionTitle}
         descriptionButtonLabel={specializedConfig.descriptionButtonLabel || 'توضیحات'}
@@ -619,6 +801,7 @@ export const SpecializedCareerCounselingSection: React.FC = () => {
         wizardSteps={specializedConfig.wizardSteps}
         fieldsList={specializedFields}
         preselectedField={preselectedField}
+        preselectedConsultant={preselectedConsultant}
         consultants={specializedAdvisors}
         showConsultantsSelection={specializedConfig.showAdvisorsToStudents}
         showFieldsSelectionStep={specializedConfig.showFieldsSelectionStep}

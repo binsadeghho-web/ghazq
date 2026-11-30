@@ -173,7 +173,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               className="w-full py-1.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer hover:bg-emerald-500/15"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>لینک دانلود فایل‌ها / جلسات فعال است</span>
+              <span>مشاهده و دانلود نسخه PDF / فایل‌های فعال</span>
             </button>
           )}
 

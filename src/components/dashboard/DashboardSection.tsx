@@ -1,8 +1,9 @@
 import React, { useState, useRef, useCallback, lazy, Suspense } from 'react';
 import { motion } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { NavTabId } from '../../types';
 import { ModernDashboardCard } from '../ModernDashboardCard';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { calculateProfileCompletion } from '../../utils/profileCompletion';
 import { DashboardWidgetsSuite } from './DashboardWidgetsSuite';
@@ -77,6 +78,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
     alumniProfileSettings,
     siteActiveSections,
   } = useApp();
+  const { getNavAlertCount, markSectionSeen } = useSectionNotifications();
   const { rolePolicies } = useRbacPolicies();
 
   const headerRef = useRef<HTMLDivElement>(null);
@@ -278,16 +280,34 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
     candidateCards,
     resolvedNav.servicesMenuItems,
     { hideInvisible: true }
-  ).filter(card => {
-    if (card.sectionId === 'site_sections') {
-      return canManageActiveSiteSections(currentUser, isAlumniPreview);
-    }
-    if (!isSiteSectionEnabled(card.sectionId, siteActiveSections)) {
-      return false;
-    }
-    if (card.staffOnly && !showAdminCard) return false;
-    return canViewSection(currentUser, card.sectionId, rolePolicies);
-  });
+  )
+    .filter(card => {
+      if (card.sectionId === 'site_sections') {
+        return canManageActiveSiteSections(currentUser, isAlumniPreview);
+      }
+      if (!isSiteSectionEnabled(card.sectionId, siteActiveSections)) {
+        return false;
+      }
+      if (card.staffOnly && !showAdminCard) return false;
+      return canViewSection(currentUser, card.sectionId, rolePolicies);
+    })
+    .map(card => {
+      const sectionUnread = getNavAlertCount(card.navTab);
+      if (sectionUnread <= 0) return card;
+      return {
+        ...card,
+        hasNotification: true,
+        notificationCount: Math.max(card.notificationCount || 0, sectionUnread),
+      };
+    });
+
+  const handleCardNavigate = useCallback(
+    (navTab: NavTabId) => {
+      markSectionSeen(navTab);
+      onNavigate(navTab);
+    },
+    [markSectionSeen, onNavigate]
+  );
 
   const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
   const ringCirc = 2 * Math.PI * 11;
@@ -515,37 +535,50 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
 
       {/* Elevated 2-Col Mobile Service Grid for Theme 1 (< sm) */}
       <div className="grid grid-cols-2 gap-3 sm:hidden">
-        {customizedCards.map((card, idx) => (
-          <motion.button
-            key={card.id}
-            type="button"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.22) }}
-            whileTap={{ scale: 0.96 }}
-            onClick={() => onNavigate(card.navTab)}
-            className="bg-white dark:bg-slate-900 rounded-[22px] border border-slate-200/85 dark:border-slate-800 p-3.5 text-right flex flex-col justify-between gap-3 shadow-[0_8px_22px_-16px_rgba(15,23,42,0.22)] cursor-pointer relative min-h-[108px]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="w-10 h-10 rounded-2xl bg-slate-100/90 dark:bg-slate-800 flex items-center justify-center shrink-0">
-                {card.icon}
+        {customizedCards.map((card, idx) => {
+          const unreadAlertCount = getNavAlertCount(card.navTab);
+          const showPulseAlert = unreadAlertCount > 0 || Boolean(card.hasNotification);
+          return (
+            <motion.button
+              key={card.id}
+              type="button"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.22) }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => handleCardNavigate(card.navTab)}
+              className="bg-white dark:bg-slate-900 rounded-[22px] border border-slate-200/85 dark:border-slate-800 p-3.5 text-right flex flex-col justify-between gap-3 shadow-[0_8px_22px_-16px_rgba(15,23,42,0.22)] cursor-pointer relative min-h-[108px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="relative w-10 h-10 rounded-2xl bg-slate-100/90 dark:bg-slate-800 flex items-center justify-center shrink-0">
+                  {card.icon}
+                  {showPulseAlert && (
+                    <SectionAlertBadge
+                      count={unreadAlertCount || card.notificationCount || 0}
+                      show={showPulseAlert}
+                      variant="icon-corner"
+                    />
+                  )}
+                </div>
+                {showPulseAlert ? (
+                  <SectionAlertBadge
+                    count={unreadAlertCount || card.notificationCount || 0}
+                    show={showPulseAlert}
+                    variant="inline-pill"
+                  />
+                ) : null}
               </div>
-              {card.hasNotification && card.notificationCount && card.notificationCount > 0 ? (
-                <span className="text-[11px] font-black text-rose-600 dark:text-rose-400 tabular-nums">
-                  {toPersianNumbers(card.notificationCount)} جدید
-                </span>
-              ) : null}
-            </div>
-            <div>
-              <h3 className="text-xs font-black text-slate-900 dark:text-white line-clamp-1">
-                {card.title}
-              </h3>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1 font-medium">
-                {card.badge}
-              </p>
-            </div>
-          </motion.button>
-        ))}
+              <div>
+                <h3 className="text-xs font-black text-slate-900 dark:text-white line-clamp-1">
+                  {card.title}
+                </h3>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1 font-medium">
+                  {card.badge}
+                </p>
+              </div>
+            </motion.button>
+          );
+        })}
       </div>
 
       {/* Customized Responsive Service Cards Grid (sm+ / Desktop intact) */}
@@ -561,7 +594,7 @@ export const DashboardSection: React.FC<DashboardSectionProps> = ({ onNavigate }
             badgeText={card.badge}
             notificationCount={card.notificationCount}
             hasNotification={card.hasNotification}
-            onClick={() => onNavigate(card.navTab)}
+            onClick={() => handleCardNavigate(card.navTab)}
           />
         ))}
       </div>

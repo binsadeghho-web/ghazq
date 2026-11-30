@@ -22,7 +22,11 @@ import {
   CreditCard,
   Download,
   Loader2,
+  Eye,
+  FileText,
 } from 'lucide-react';
+import { ProductPdfPreviewModal } from './ProductPdfPreviewModal';
+import { ProductTransactionVoucherModal } from './ProductTransactionVoucherModal';
 
 interface ProductOrdersViewProps {
   orders: ProductOrder[];
@@ -51,16 +55,26 @@ export const ProductOrdersView: React.FC<ProductOrdersViewProps> = ({
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [postalInputs, setPostalInputs] = useState<Record<string, string>>({});
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
-  const [receiptPreview, setReceiptPreview] = useState<{ url: string; title: string } | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<{
+    url: string;
+    title: string;
+    isPdf: boolean;
+    rawUrl: string;
+  } | null>(null);
+  const [pdfPreviewTarget, setPdfPreviewTarget] = useState<{ url: string; title: string } | null>(null);
+  const [voucherOrder, setVoucherOrder] = useState<{ order: ProductOrder; product?: Product } | null>(null);
 
   const handleOpenReceipt = async (order: ProductOrder) => {
     if (!order.receiptFileUrl) return;
     try {
       const { blob } = await api.fetchPrivateFileBlob(order.receiptFileUrl);
       const objectUrl = URL.createObjectURL(blob);
+      const isPdf = blob.type.includes('pdf') || order.receiptFileUrl.toLowerCase().endsWith('.pdf');
       setReceiptPreview({
         url: objectUrl,
         title: `فیش سفارش ${order.trackingCode} — ${order.userName}`,
+        isPdf,
+        rawUrl: order.receiptFileUrl,
       });
     } catch (err: any) {
       onNotify(err?.message || 'امکان نمایش تصویر فیش وجود ندارد.', 'error');
@@ -238,76 +252,122 @@ export const ProductOrdersView: React.FC<ProductOrdersViewProps> = ({
                 <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2 text-xs">
                   <div className="flex items-center gap-1.5 font-black text-emerald-800 dark:text-emerald-300">
                     <Download className="w-3.5 h-3.5" />
-                    <span>فایل‌ها و لینک‌های دانلود فعال‌شده برای این سفارش:</span>
+                    <span>فایل‌ها و لینک‌های دانلود فعال‌شده (نسخه PDF و جلسات):</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {hasMainDownload && matchedProduct.downloadLink && (
-                      <button
-                        type="button"
-                        disabled={downloadingKey === `${order.id}_main`}
-                        onClick={() =>
-                          handleDownloadOrderMedia(`${order.id}_main`, matchedProduct.downloadLink!, matchedProduct.title)
-                        }
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                      >
-                        {downloadingKey === `${order.id}_main` ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Download className="w-3.5 h-3.5" />
-                        )}
-                        <span>دانلود فایل اصلی</span>
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPdfPreviewTarget({
+                              url: matchedProduct.downloadLink!,
+                              title: matchedProduct.title,
+                            })
+                          }
+                          className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>مشاهده آنلاین PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={downloadingKey === `${order.id}_main`}
+                          onClick={() =>
+                            handleDownloadOrderMedia(`${order.id}_main`, matchedProduct.downloadLink!, matchedProduct.title)
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          {downloadingKey === `${order.id}_main` ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5" />
+                          )}
+                          <span>دانلود فایل اصلی</span>
+                        </button>
+                      </div>
                     )}
-                    {unlockedSessions.map((session, sIdx) => (
-                      <button
-                        key={session.id}
-                        type="button"
-                        disabled={downloadingKey === `${order.id}_${session.id}`}
-                        onClick={() =>
-                          handleDownloadOrderMedia(`${order.id}_${session.id}`, session.downloadUrl, session.title)
-                        }
-                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-bold flex items-center gap-1.5 cursor-pointer hover:bg-emerald-50 dark:hover:bg-slate-800 disabled:opacity-50"
-                      >
-                        {downloadingKey === `${order.id}_${session.id}` ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Download className="w-3.5 h-3.5 text-emerald-600" />
-                        )}
-                        <span>
-                          {toPersianNumbers(sIdx + 1)}. {session.title}
-                        </span>
-                      </button>
-                    ))}
+                    {unlockedSessions.map((session, sIdx) => {
+                      const canInlineDoc =
+                        session.mediaType === 'document' ||
+                        session.mediaType === 'file' ||
+                        /\.pdf($|\?)/i.test(session.downloadUrl);
+                      return (
+                        <div key={session.id} className="flex items-center gap-1">
+                          {canInlineDoc && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPdfPreviewTarget({
+                                  url: session.downloadUrl,
+                                  title: session.title,
+                                })
+                              }
+                              className="px-2 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1 cursor-pointer"
+                              title="مشاهده آنلاین"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={downloadingKey === `${order.id}_${session.id}`}
+                            onClick={() =>
+                              handleDownloadOrderMedia(`${order.id}_${session.id}`, session.downloadUrl, session.title)
+                            }
+                            className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-500/35 text-emerald-800 dark:text-emerald-300 font-bold flex items-center gap-1.5 cursor-pointer hover:bg-emerald-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                          >
+                            {downloadingKey === `${order.id}_${session.id}` ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5 text-emerald-600" />
+                            )}
+                            <span>
+                              {toPersianNumbers(sIdx + 1)}. {session.title}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
-              {(order.shippingAddress || order.receiptFileUrl || order.adminNote) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
-                  <div className="space-y-1 text-slate-600 dark:text-slate-300">
-                    {order.shippingAddress && (
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>نشانی تحویل: {order.shippingAddress}</span>
-                      </div>
-                    )}
-                    {order.adminNote && (
-                      <p className="text-[11px] text-slate-500">توضیح مدیر: {order.adminNote}</p>
-                    )}
-                  </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
+                <div className="space-y-1 text-slate-600 dark:text-slate-300">
+                  {order.shippingAddress && (
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span>نشانی تحویل: {order.shippingAddress}</span>
+                    </div>
+                  )}
+                  {order.adminNote && (
+                    <p className="text-[11px] text-slate-500">توضیح مدیر: {order.adminNote}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setVoucherOrder({ order, product: matchedProduct })}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-amber-400" />
+                    <span>سند رسمی پرداخت</span>
+                  </button>
 
                   {order.receiptFileUrl && (
                     <button
                       type="button"
                       onClick={() => handleOpenReceipt(order)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-800 dark:text-amber-300 font-bold flex items-center gap-1.5 cursor-pointer"
                     >
-                      <FileImage className="w-3.5 h-3.5 text-amber-500" />
-                      <span>مشاهده تصویر فیش بانکی</span>
+                      <FileImage className="w-3.5 h-3.5" />
+                      <span>مشاهده فیش بانکی</span>
                     </button>
                   )}
                 </div>
-              )}
+              </div>
 
               {isOfficial && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center text-xs">
@@ -358,23 +418,59 @@ export const ProductOrdersView: React.FC<ProductOrdersViewProps> = ({
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="max-w-xl w-full max-h-[92dvh] sm:max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[26px] sm:rounded-2xl overflow-hidden shadow-2xl border border-slate-700"
+            className="max-w-2xl w-full max-h-[92dvh] sm:max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-t-[26px] sm:rounded-2xl overflow-hidden shadow-2xl border border-slate-700"
           >
             <div className="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 text-xs font-bold shrink-0">
               <span className="truncate">{receiptPreview.title}</span>
-              <button type="button" onClick={closePreview} className="px-3 py-1.5 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer shrink-0">
-                بستن
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadOrderMedia('receipt_doc', receiptPreview.rawUrl, 'bank-receipt')}
+                  className="px-3 py-1.5 min-h-[36px] rounded-lg bg-amber-500 text-stone-950 font-black flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>دانلود</span>
+                </button>
+                <button type="button" onClick={closePreview} className="px-3 py-1.5 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer shrink-0">
+                  بستن
+                </button>
+              </div>
             </div>
             <div className="p-4 bg-slate-950 flex-1 min-h-0 overflow-y-auto overscroll-y-contain flex justify-center">
-              <img
-                src={receiptPreview.url}
-                alt={receiptPreview.title}
-                className="max-h-[68dvh] object-contain rounded-lg"
-              />
+              {receiptPreview.isPdf ? (
+                <iframe
+                  src={receiptPreview.url}
+                  title={receiptPreview.title}
+                  className="w-full h-[68dvh] rounded-lg bg-white"
+                />
+              ) : (
+                <img
+                  src={receiptPreview.url}
+                  alt={receiptPreview.title}
+                  className="max-h-[68dvh] object-contain rounded-lg"
+                />
+              )}
             </div>
           </div>
         </div>
+      )}
+
+      {pdfPreviewTarget && (
+        <ProductPdfPreviewModal
+          isOpen={true}
+          url={pdfPreviewTarget.url}
+          title={pdfPreviewTarget.title}
+          onClose={() => setPdfPreviewTarget(null)}
+        />
+      )}
+
+      {voucherOrder && (
+        <ProductTransactionVoucherModal
+          order={voucherOrder.order}
+          product={voucherOrder.product}
+          storeConfig={storeConfig}
+          onClose={() => setVoucherOrder(null)}
+        />
       )}
     </div>
   );

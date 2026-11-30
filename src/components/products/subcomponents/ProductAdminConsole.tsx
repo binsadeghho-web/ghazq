@@ -25,6 +25,9 @@ import {
   Megaphone,
   AlertTriangle,
   Headphones,
+  Download,
+  FileText,
+  CreditCard,
 } from 'lucide-react';
 
 interface ProductAdminConsoleProps {
@@ -64,6 +67,8 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<AdminConsoleTab>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
+  const [orderPaymentFilter, setOrderPaymentFilter] = useState<'all' | 'online_gateway' | 'bank_receipt'>('all');
+  const [orderFormatFilter, setOrderFormatFilter] = useState<'all' | 'physical' | 'digital'>('all');
 
   const categories = useMemo(() => getAllProductCategories(storeConfig), [storeConfig]);
 
@@ -125,12 +130,24 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
     let confirmedOrders = 0;
     let pendingOrders = 0;
     let totalRevenue = 0;
+    let gatewayRevenue = 0;
+    let receiptRevenue = 0;
+    let gatewayConfirmedCount = 0;
+    let receiptConfirmedCount = 0;
     let totalReceipts = 0;
 
     for (const o of orders) {
       if (o.paymentStatus === 'confirmed') {
         confirmedOrders += 1;
-        totalRevenue += Number(o.amountPaid || 0);
+        const amt = Number(o.amountPaid || 0);
+        totalRevenue += amt;
+        if (o.paymentMethod === 'online_gateway') {
+          gatewayRevenue += amt;
+          gatewayConfirmedCount += 1;
+        } else {
+          receiptRevenue += amt;
+          receiptConfirmedCount += 1;
+        }
       } else if (o.paymentStatus === 'pending_review') {
         pendingOrders += 1;
       }
@@ -147,6 +164,10 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
       confirmedOrders,
       pendingOrders,
       totalRevenue,
+      gatewayRevenue,
+      receiptRevenue,
+      gatewayConfirmedCount,
+      receiptConfirmedCount,
       totalReceipts,
     };
   }, [activeProducts, orders]);
@@ -172,6 +193,12 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
     if (activeTab === 'orders_pending') {
       list = list.filter(o => o.paymentStatus === 'pending_review');
     }
+    if (orderPaymentFilter !== 'all') {
+      list = list.filter(o => o.paymentMethod === orderPaymentFilter);
+    }
+    if (orderFormatFilter !== 'all') {
+      list = list.filter(o => (o.purchaseFormat === 'physical' ? 'physical' : 'digital') === orderFormatFilter);
+    }
     if (!searchQuery.trim()) return list;
     const q = searchQuery.trim().toLowerCase();
     return list.filter(
@@ -182,7 +209,56 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
         (o.userPhone || '').toLowerCase().includes(q) ||
         (o.trackingCode || '').toLowerCase().includes(q)
     );
-  }, [orders, activeTab, searchQuery]);
+  }, [orders, activeTab, orderPaymentFilter, orderFormatFilter, searchQuery]);
+
+  const handleExportOrdersCsv = () => {
+    if (filteredOrders.length === 0) {
+      onNotify('سفارشی برای دریافت خروجی وجود ندارد.', 'error');
+      return;
+    }
+    const headers = [
+      'کد رهگیری',
+      'عنوان اثر',
+      'نام خریدار',
+      'کد ملی',
+      'موبایل',
+      'نسخه',
+      'نحوه تحویل',
+      'روش پرداخت',
+      'درگاه یا بانک',
+      'مبلغ پرداختی (تومان)',
+      'وضعیت',
+      'تاریخ ثبت',
+    ];
+    const rows = filteredOrders.map(o => [
+      o.trackingCode,
+      o.productTitle,
+      o.userName,
+      o.userNationalId || '',
+      o.userPhone || '',
+      o.purchaseFormat === 'physical' ? 'فیزیکی' : 'دیجیتال',
+      o.deliveryMethod || '',
+      o.paymentMethod === 'online_gateway' ? 'درگاه آنلاین' : 'فیش بانکی',
+      o.gatewayName || o.receiptBankName || '',
+      String(o.amountPaid || 0),
+      o.paymentStatus,
+      o.orderedAt || '',
+    ]);
+    const csvContent =
+      '\uFEFF' +
+      [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `product-orders-${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const isOrdersView = activeTab === 'orders_all' || activeTab === 'orders_pending';
 
@@ -226,15 +302,20 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
         >
           <div className="flex items-center justify-between text-xs font-bold mb-1.5">
             <span className={activeTab === 'orders_all' ? 'text-slate-300 dark:text-slate-600' : 'text-slate-500'}>
-              کل فروش و سفارش‌ها
+              کل فروش و درآمد تاییدشده
             </span>
             <Receipt className="w-4 h-4 text-emerald-500" />
           </div>
           <div className="text-xl font-black tabular-nums truncate">
             {formatTomans(globalStats.totalRevenue)}
           </div>
-          <div className={`text-[11px] mt-1 tabular-nums ${activeTab === 'orders_all' ? 'text-slate-300 dark:text-slate-600' : 'text-slate-500'}`}>
-            {toPersianNumbers(globalStats.confirmedOrders)} سفارش تاییدشده از {toPersianNumbers(globalStats.totalOrders)} سفارش
+          <div className={`text-[10px] mt-1 tabular-nums space-y-0.5 ${activeTab === 'orders_all' ? 'text-slate-300 dark:text-slate-600' : 'text-slate-500'}`}>
+            <div>
+              درگاه آنلاین ({toPersianNumbers(globalStats.gatewayConfirmedCount)}): {formatTomans(globalStats.gatewayRevenue)}
+            </div>
+            <div>
+              فیش بانکی ({toPersianNumbers(globalStats.receiptConfirmedCount)}): {formatTomans(globalStats.receiptRevenue)}
+            </div>
           </div>
         </button>
 
@@ -357,14 +438,75 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
 
       {/* Main Content Area: Orders Queue OR Structured Management Table */}
       {isOrdersView ? (
-        <ProductOrdersView
-          orders={filteredOrders}
-          products={products}
-          storeConfig={storeConfig}
-          isOfficial={true}
-          onReviewOrder={onReviewOrder}
-          onNotify={onNotify}
-        />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+                {(
+                  [
+                    { key: 'all', label: 'همه پرداخت‌ها' },
+                    { key: 'bank_receipt', label: 'فیش بانکی' },
+                    { key: 'online_gateway', label: 'درگاه آنلاین' },
+                  ] as const
+                ).map(item => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setOrderPaymentFilter(item.key)}
+                    className={`px-2.5 py-1 rounded-lg cursor-pointer transition-colors ${
+                      orderPaymentFilter === item.key
+                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-black shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+                {(
+                  [
+                    { key: 'all', label: 'فیزیکی و دیجیتال' },
+                    { key: 'physical', label: 'فقط فیزیکی' },
+                    { key: 'digital', label: 'فقط دیجیتال' },
+                  ] as const
+                ).map(item => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setOrderFormatFilter(item.key)}
+                    className={`px-2.5 py-1 rounded-lg cursor-pointer transition-colors ${
+                      orderFormatFilter === item.key
+                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-black shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportOrdersCsv}
+              className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-black flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-amber-400" />
+              <span>خروجی اکسل / CSV ({toPersianNumbers(filteredOrders.length)})</span>
+            </button>
+          </div>
+
+          <ProductOrdersView
+            orders={filteredOrders}
+            products={products}
+            storeConfig={storeConfig}
+            isOfficial={true}
+            onReviewOrder={onReviewOrder}
+            onNotify={onNotify}
+          />
+        </div>
       ) : (
         <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -457,6 +599,15 @@ export const ProductAdminConsole: React.FC<ProductAdminConsoleProps> = ({
                           <span className={product.isAvailable !== false ? 'text-slate-600 dark:text-slate-300' : 'text-rose-600 font-bold'}>
                             {product.isAvailable !== false ? 'فروش فعال' : 'توقف موقت فروش'}
                           </span>
+                          {product.downloadLink && (
+                            <>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold">
+                                <FileText className="w-3 h-3" />
+                                فایل PDF متصل
+                              </span>
+                            </>
+                          )}
                           {product.visibleToCustomer === false && (
                             <>
                               <span>·</span>

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
-import { UserRole } from '../../types';
+import React, { useState, useRef, useEffect } from 'react';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
+import { NavTabId, UserRole } from '../../types';
 import { 
   ShieldCheck, 
   Laptop, 
@@ -14,11 +14,14 @@ import {
   X,
   Sparkles,
   Eye,
-  IdCard
+  IdCard,
+  Bell,
+  CheckCheck
 } from 'lucide-react';
 import { AlumniIdentityCardModal } from '../alumni/AlumniIdentityCardModal';
 import { calculateProfileCompletion } from '../../utils/profileCompletion';
 import { toPersianNumbers } from '../../utils/persianNumbers';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 
 interface NavbarProps {
   onOpenLogin: () => void;
@@ -26,6 +29,7 @@ interface NavbarProps {
   mobileMenuOpen: boolean;
   setMobileMenuOpen: (open: boolean) => void;
   activeSectionTitle?: string;
+  onSelectSection?: (tab: NavTabId) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -34,11 +38,31 @@ export const Navbar: React.FC<NavbarProps> = ({
   mobileMenuOpen,
   setMobileMenuOpen,
   activeSectionTitle = 'کارتابل خدمات اداری و آموزشی',
+  onSelectSection,
 }) => {
   const { currentUser, logout, switchUserRole, theme, toggleTheme, designTheme, setDesignTheme, alumniProfileSettings } = useApp();
+  const {
+    allNotifications,
+    unreadNotifications,
+    totalUnreadCount,
+    markAllSeen,
+    navigateToSection,
+  } = useSectionNotifications();
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [isIdentityCardOpen, setIsIdentityCardOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
   const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   const getRoleLabel = (role: UserRole) => {
     switch (role) {
@@ -137,6 +161,85 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
 
+
+            {/* Live Section Notifications Bell */}
+            {currentUser && (
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen(prev => !prev)}
+                  className="relative p-2 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors active:scale-95 min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
+                  title="اعلان‌های وضعیت درخواست‌ها و بخش‌ها"
+                  aria-label="اعلان‌های بخش‌ها"
+                >
+                  <Bell className="w-4 h-4" />
+                  <SectionAlertBadge count={totalUnreadCount} show={totalUnreadCount > 0} variant="icon-corner" />
+                </button>
+
+                {notifOpen && (
+                  <div
+                    dir="rtl"
+                    className="absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 overflow-hidden"
+                  >
+                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/70">
+                      <span className="text-xs font-black text-slate-900 dark:text-white">
+                        اعلان‌های درخواست‌ها ({toPersianNumbers(totalUnreadCount)} خوانده‌نشده)
+                      </span>
+                      {totalUnreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllSeen}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                        >
+                          <CheckCheck className="w-3.5 h-3.5" />
+                          <span>خوانده شد</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                      {allNotifications.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-slate-400">
+                          اعلان جدیدی برای نمایش وجود ندارد.
+                        </div>
+                      ) : (
+                        allNotifications.slice(0, 12).map((item) => {
+                          const isUnread = unreadNotifications.some(u => u.signature === item.signature);
+                          return (
+                            <button
+                              key={item.signature}
+                              type="button"
+                              onClick={() => {
+                                setNotifOpen(false);
+                                if (onSelectSection) {
+                                  onSelectSection(item.sectionId as NavTabId);
+                                }
+                                navigateToSection(item.sectionId);
+                              }}
+                              className={`w-full text-right p-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer flex items-start gap-2.5 ${
+                                isUnread ? 'bg-rose-50/50 dark:bg-rose-950/20' : ''
+                              }`}
+                            >
+                              <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? 'bg-rose-600 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[10px] font-black text-emerald-700 dark:text-emerald-400">
+                                  {item.sectionTitle}
+                                </div>
+                                <div className="text-xs font-black text-slate-900 dark:text-white mt-0.5">
+                                  {item.title}
+                                </div>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
+                                  {item.message}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {currentUser ? (
               <div className="flex items-center gap-2">

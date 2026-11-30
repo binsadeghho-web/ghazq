@@ -128,15 +128,15 @@ export const CourseStatsHeader: React.FC<CourseStatsHeaderProps> = ({
           value={availableCount}
           periodLabel="در حال ثبت‌نام و برگزاری"
           unit={noun}
-          icon={<GraduationCap className="w-4 h-4 text-emerald-500" />}
+          icon={<GraduationCap className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />}
           onClick={() => onSelectTab('available')}
         />
         <ModernMetricCard
           title={`${pluralNoun} ثبت‌نام‌شده من`}
           value={enrolledCount}
-          periodLabel="دارای دسترسی تاییدشده یا در انتظار"
+          periodLabel="دارای دسترسی کلاس و فایل‌ها"
           unit={noun}
-          icon={<CheckCircle className="w-4 h-4 text-sky-500" />}
+          icon={<CheckCircle className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
           onClick={() => onSelectTab('my_courses')}
         />
         <ModernMetricCard
@@ -144,7 +144,7 @@ export const CourseStatsHeader: React.FC<CourseStatsHeaderProps> = ({
           value={archiveCount}
           periodLabel="صوت، ویدیو و جزوات تخصصی"
           unit={noun}
-          icon={<PlayCircle className="w-4 h-4 text-amber-500" />}
+          icon={<PlayCircle className="w-4 h-4 text-amber-700 dark:text-amber-400" />}
           onClick={() => onSelectTab('archive')}
         />
         {isOfficial ? (
@@ -153,48 +153,74 @@ export const CourseStatsHeader: React.FC<CourseStatsHeaderProps> = ({
             value={pendingReceiptsCount}
             periodLabel="تایید مالی و اختصاص دسترسی"
             unit="رسید"
-            icon={<ShieldCheck className="w-4 h-4 text-rose-500" />}
+            icon={<ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />}
             onClick={() => onSelectTab('admin_panel')}
           />
         ) : (
           <ModernMetricCard
             title="مجموع ساعات آموزش"
             value={totalHours}
-            periodLabel={isWorkshop ? 'کارگاه‌های روانشناسی و مشاوره' : 'کارگاه‌های عملی و نظری'}
+            periodLabel={isWorkshop ? 'کارگاه‌های عملی روانشناسی و مشاوره' : 'کارگاه‌های عملی و نظری'}
             unit="ساعت"
-            icon={<Clock className="w-4 h-4 text-indigo-500" />}
+            icon={<Clock className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />}
           />
         )}
       </div>
 
       {/* Main Header Bar (Tablet & Desktop >= sm) */}
-      <div className="hidden sm:flex glass-card rounded-3xl p-6 border border-slate-200 dark:border-white/10 flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
+      <div
+        className={`hidden sm:flex relative overflow-hidden rounded-3xl p-6 flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg border ${
+          isWorkshop
+            ? 'bg-gradient-to-br from-[#071E17] via-[#0D3126] to-[#0A251C] text-white border-[#F3D078]/25'
+            : 'glass-card border-slate-200 dark:border-white/10'
+        }`}
+      >
+        {isWorkshop && (
+          <>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 luxury-lattice-bg opacity-40" />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-l from-transparent via-[#F3D078]/65 to-transparent" />
+          </>
+        )}
+        <div className="relative z-10 flex items-center gap-3.5">
+          <div
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
+              isWorkshop
+                ? 'bg-[#F3D078]/15 border-[#F3D078]/35 text-[#F3D078]'
+                : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 shadow-xs'
+            }`}
+          >
             <GraduationCap className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1
+              className={`text-xl font-black tracking-tight ${
+                isWorkshop ? 'text-white' : 'text-slate-900 dark:text-white'
+              }`}
+            >
               {isWorkshop
                 ? 'کارگاه‌های آموزشی و توانمندسازی روانشناختی و مشاوره'
                 : 'دوره‌های تخصصی و کاربردی مرکز فقه و حقوق اسلامی'}
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p
+              className={`text-xs mt-1 leading-relaxed ${
+                isWorkshop ? 'text-emerald-100/80' : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
               {isWorkshop
-                ? 'ثبت‌نام آنلاین یا ارسال فیش بانکی، حضور و غیاب چندجلسه‌ای، کدهای تخفیف، اقساط، گواهینامه و دانلود فایل‌های کارگاه روی دیسک'
+                ? 'ثبت‌نام آنلاین یا با فیش بانکی، دریافت لینک نشست برخط، نشانی جلسه حضوری، اقساط، گواهینامه و دانلود فایل‌های کارگاه'
                 : 'ثبت‌نام آنلاین و ارسال مدارک، شیوه اختصاصی پرداخت، پیش‌نمایش تصویر دوره، مدیریت شرکت‌کنندگان و پیامک گروهی'}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+        <div className="relative z-10 flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end shrink-0">
           {isOfficial && isWorkshop && onOpenShowcaseEditor && (
             <button
               type="button"
               onClick={onOpenShowcaseEditor}
-              className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-black border border-slate-200 dark:border-slate-700 transition-colors whitespace-nowrap cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white text-xs font-black border border-white/20 transition-colors whitespace-nowrap cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-amber-500" />
+              <Sparkles className="w-4 h-4 text-[#F3D078]" />
               <span>تنظیم ویترین داشبورد</span>
             </button>
           )}
@@ -204,7 +230,11 @@ export const CourseStatsHeader: React.FC<CourseStatsHeaderProps> = ({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={onOpenBuilder}
-              className="flex items-center gap-2 px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-stone-950 rounded-2xl text-xs font-black shadow-lg shadow-emerald-500/20 transition-all whitespace-nowrap cursor-pointer"
+              className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-black shadow-lg transition-all whitespace-nowrap cursor-pointer ${
+                isWorkshop
+                  ? 'bg-gradient-to-l from-[#D4AF37] via-[#F3D078] to-[#E6BE58] text-[#071E17] hover:brightness-105'
+                  : 'bg-emerald-500 hover:bg-emerald-400 text-stone-950 shadow-emerald-500/20'
+              }`}
             >
               <Plus className="w-4 h-4" />
               <span>{isWorkshop ? 'تعریف کارگاه آموزشی جدید' : 'تعریف دوره تخصصی جدید'}</span>

@@ -3,6 +3,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Course, CourseEnrollment } from '../../../types';
 import { toPersianNumbers } from '../../../utils/persianNumbers';
 import {
+  DEFAULT_SHOWCASE_IMAGES,
+  resolveCourseCoverUrl,
+  resolveConsultantAvatarUrl,
+  handleImageErrorFallback,
+} from '../../../data/showcaseImages';
+import {
   X,
   ZoomIn,
   GraduationCap,
@@ -47,6 +53,8 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
 }) => {
   if (!course) return null;
 
+  const isWorkshop = course.courseScope === 'counseling_workshop';
+  const unitNoun = isWorkshop ? 'کارگاه' : 'دوره';
   const hidden = new Set(course.hiddenFields || []);
   const isVisible = (key: string) => !hidden.has(key);
 
@@ -86,15 +94,17 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
             {course.coverImage ? (
               <>
                 <img
-                  src={course.coverImage}
+                  src={resolveCourseCoverUrl(course.coverImage, 0)}
                   alt={course.title}
+                  referrerPolicy="no-referrer"
+                  onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.course_showcase)}
                   className="w-full h-full object-cover opacity-80"
                 />
                 <button
                   type="button"
                   onClick={() =>
                     onImageClick({
-                      url: course.coverImage!,
+                      url: resolveCourseCoverUrl(course.coverImage, 0),
                       title: course.title,
                       subtitle: `مدرس: ${course.instructor}`,
                     })
@@ -141,7 +151,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                     className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
                   >
                     <Settings className="w-3.5 h-3.5" />
-                    <span>مدیریت دوره</span>
+                    <span>مدیریت {unitNoun}</span>
                   </button>
                 )}
                 <button
@@ -227,7 +237,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 space-y-1">
                   <span className="text-[11px] text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-bold">
                     <CreditCard className="w-3.5 h-3.5" />
-                    <span>شهریه دوره</span>
+                    <span>شهریه {unitNoun}</span>
                   </span>
                   <strong className="text-sm font-black text-emerald-700 dark:text-emerald-300 block">
                     {course.price > 0
@@ -249,8 +259,8 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-black">
                     {course.instructors && course.instructors.length > 1
-                      ? `اساتید و مدرسان دوره (${toPersianNumbers(course.instructors.length)} مدرس)`
-                      : 'مدرس و استاد دوره'}
+                      ? `اساتید و مدرسان ${unitNoun} (${toPersianNumbers(course.instructors.length)} مدرس)`
+                      : `مدرس و استاد ${unitNoun}`}
                   </span>
                 </div>
 
@@ -264,9 +274,11 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                         <div className="flex items-center gap-3">
                           {inst.avatarUrl ? (
                             <img
-                              src={inst.avatarUrl}
+                              src={resolveConsultantAvatarUrl(inst.avatarUrl, idx)}
                               alt={inst.fullName}
-                              className="w-12 h-12 rounded-xl object-cover border border-slate-300 dark:border-slate-700 shrink-0"
+                              referrerPolicy="no-referrer"
+                              onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
+                              className="w-12 h-12 rounded-xl object-cover object-top border border-slate-300 dark:border-slate-700 shrink-0"
                             />
                           ) : (
                             <div className="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-black shrink-0">
@@ -302,9 +314,11 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                     <div className="flex items-center gap-3.5">
                       {course.instructorAvatarUrl ? (
                         <img
-                          src={course.instructorAvatarUrl}
+                          src={resolveConsultantAvatarUrl(course.instructorAvatarUrl, 0)}
                           alt={course.instructor}
-                          className="w-14 h-14 rounded-2xl object-cover border border-slate-300 dark:border-slate-700 shrink-0"
+                          referrerPolicy="no-referrer"
+                          onError={e => handleImageErrorFallback(e, DEFAULT_SHOWCASE_IMAGES.hero_portrait)}
+                          className="w-14 h-14 rounded-2xl object-cover object-top border border-slate-300 dark:border-slate-700 shrink-0"
                         />
                       ) : (
                         <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-black text-lg shrink-0">
@@ -313,7 +327,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                       )}
                       <div>
                         <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block">
-                          مدرس و استاد دوره
+                          مدرس و استاد {unitNoun}
                         </span>
                         <h3 className="text-base font-black text-slate-900 dark:text-white">{course.instructor}</h3>
                         {course.instructorTitle && (
@@ -337,7 +351,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <div className="p-4 rounded-2xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40 space-y-2.5">
                 <h4 className="text-xs font-black text-sky-900 dark:text-sky-300 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-sky-600" />
-                  <span>ساختار جلسات دوره ({toPersianNumbers(course.sessions.length)} جلسه):</span>
+                  <span>ساختار جلسات {unitNoun} ({toPersianNumbers(course.sessions.length)} جلسه):</span>
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {course.sessions.map((sess, idx) => (
@@ -374,7 +388,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
               <div className="p-4 rounded-2xl bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40 space-y-2">
                 <h4 className="text-xs font-black text-sky-900 dark:text-sky-300 flex items-center gap-1.5">
                   <Target className="w-4 h-4 text-sky-600" />
-                  <span>مخاطبین هدف دوره:</span>
+                  <span>مخاطبین هدف {unitNoun}:</span>
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {course.targetAudiences.map((aud, i) => (
@@ -395,7 +409,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
                   <h4 className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                     <BookOpen className="w-4 h-4 text-emerald-600" />
-                    <span>توضیحات جامع دوره</span>
+                    <span>توضیحات جامع {unitNoun}</span>
                   </h4>
                   <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                     {course.description}
@@ -407,7 +421,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                 <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 space-y-2">
                   <h4 className="text-xs font-black text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-amber-600" />
-                    <span>ضرورت‌های اجرای دوره</span>
+                    <span>ضرورت‌های اجرای {unitNoun}</span>
                   </h4>
                   <p className="text-xs text-amber-950 dark:text-amber-100 leading-relaxed whitespace-pre-line">
                     {course.necessity}
@@ -472,10 +486,10 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                   <div className="p-4 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40 space-y-1">
                     <h4 className="text-xs font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                       <Award className="w-4 h-4 text-emerald-600" />
-                      <span>گواهی پایان دوره:</span>
+                      <span>گواهی پایان {unitNoun}:</span>
                     </h4>
                     <p className="text-xs text-emerald-900 dark:text-emerald-200">
-                      {course.certificateDetails || 'گواهی رسمی پایان دوره به همراه فایل معتبر در کارنامه دوره ارائه می‌شود.'}
+                      {course.certificateDetails || `گواهی رسمی پایان ${unitNoun} به همراه فایل معتبر در کارنامه ارائه می‌شود.`}
                     </p>
                   </div>
                 )}
@@ -513,7 +527,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
             {/* 6. Custom Admin Dynamic Fields */}
             {course.customFields && course.customFields.filter(f => f.visible !== false && f.value?.trim()).length > 0 && (
               <div className="space-y-2.5">
-                <h4 className="text-xs font-black text-slate-900 dark:text-white">اطلاعات تکمیلی دوره:</h4>
+                <h4 className="text-xs font-black text-slate-900 dark:text-white">اطلاعات تکمیلی {unitNoun}:</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {course.customFields
                     .filter(f => f.visible !== false && f.value?.trim())
@@ -575,7 +589,7 @@ export const CourseDetailModal: React.FC<CourseDetailModalProps> = ({
                   className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-stone-950 text-xs font-black flex items-center gap-2 shadow-md cursor-pointer"
                 >
                   {isFull ? <Lock className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                  <span>{isFull ? 'ظرفیت دوره تکمیل شده' : 'ثبت‌نام در دوره'}</span>
+                  <span>{isFull ? `ظرفیت ${unitNoun} تکمیل شده` : `ثبت‌نام در ${unitNoun}`}</span>
                 </button>
               )}
 

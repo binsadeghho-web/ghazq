@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import {
   Users,
@@ -174,6 +175,7 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
     toggleAlumniPreview,
     siteActiveSections,
   } = useApp();
+  const { getNavAlertCount } = useSectionNotifications();
 
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [isStudioOpen, setIsStudioOpen] = useState(false);
@@ -474,13 +476,17 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                     {showQuickSlot &&
                       configuredQuickBtns.slice(0, 3).map(btn => {
                         const QIcon = getQuickBtnIcon(btn.targetNav);
+                        const alertCount = getNavAlertCount(btn.targetNav);
                         return (
                           <button
                             key={btn.id}
                             onClick={() => onNavigateTab?.(btn.targetNav)}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/18 text-[#FCFCF9] border border-white/15 text-[10.5px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                            className="relative flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/18 text-[#FCFCF9] border border-white/15 text-[10.5px] font-bold transition-colors cursor-pointer whitespace-nowrap"
                           >
-                            <QIcon className="w-3 h-3 text-[#F3D078]" />
+                            <span className="relative inline-flex">
+                              <QIcon className="w-3 h-3 text-[#F3D078]" />
+                              {alertCount > 0 && <SectionAlertBadge variant="dot" show={true} className="absolute -top-1 -left-1" />}
+                            </span>
                             <span>{btn.label}</span>
                           </button>
                         );
@@ -683,11 +689,12 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                           <div className="pt-0.5 flex items-center gap-1.5 flex-wrap">
                             {configuredQuickBtns.map(btn => {
                               const QIcon = getQuickBtnIcon(btn.targetNav);
+                              const alertCount = getNavAlertCount(btn.targetNav);
                               return (
                                 <button
                                   key={btn.id}
                                   onClick={() => onNavigateTab?.(btn.targetNav)}
-                                  className={`flex items-center gap-1.5 ${
+                                  className={`relative flex items-center gap-1.5 ${
                                     isCompactHero
                                       ? 'px-2.5 py-1.5 min-h-[32px] text-[11px] rounded-lg'
                                       : isExpandedHero
@@ -695,7 +702,10 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                                       : 'px-3.5 py-2 min-h-[38px] text-xs rounded-xl'
                                   } bg-white/10 hover:bg-[#F3D078] text-[#FCFCF9] hover:text-[#071E17] border border-white/15 hover:border-[#F3D078] font-extrabold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 group`}
                                 >
-                                  <QIcon className="w-3.5 h-3.5 text-[#F3D078] group-hover:text-[#071E17] transition-colors shrink-0" />
+                                  <span className="relative inline-flex shrink-0">
+                                    <QIcon className="w-3.5 h-3.5 text-[#F3D078] group-hover:text-[#071E17] transition-colors" />
+                                    {alertCount > 0 && <SectionAlertBadge variant="dot" show={true} className="absolute -top-1 -left-1" />}
+                                  </span>
                                   <span>{btn.label}</span>
                                 </button>
                               );
@@ -711,16 +721,20 @@ export const CrextioDashboard: React.FC<CrextioDashboardProps> = ({
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                               {configuredQuickBtns.map(btn => {
                                 const QIcon = getQuickBtnIcon(btn.targetNav);
+                                const alertCount = getNavAlertCount(btn.targetNav);
                                 return (
                                   <button
                                     key={btn.id}
                                     type="button"
                                     onClick={() => onNavigateTab?.(btn.targetNav)}
-                                    className={`${
+                                    className={`relative ${
                                       isCompactHero ? 'px-2.5 py-1.5 min-h-[34px] text-[11px]' : 'px-3 py-2.5 min-h-[42px] text-xs'
                                     } rounded-xl bg-white/10 hover:bg-[#F3D078] text-[#FCFCF9] hover:text-[#071E17] border border-white/15 flex items-center gap-2 font-extrabold transition-colors active:scale-95 cursor-pointer group`}
                                   >
-                                    <QIcon className="w-3.5 h-3.5 text-[#F3D078] group-hover:text-[#071E17] shrink-0" />
+                                    <span className="relative inline-flex shrink-0">
+                                      <QIcon className="w-3.5 h-3.5 text-[#F3D078] group-hover:text-[#071E17]" />
+                                      {alertCount > 0 && <SectionAlertBadge variant="dot" show={true} className="absolute -top-1 -left-1" />}
+                                    </span>
                                     <span className="truncate">{btn.label}</span>
                                   </button>
                                 );

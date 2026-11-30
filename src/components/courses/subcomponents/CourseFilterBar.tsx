@@ -56,9 +56,9 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={() => onTabChange('available')}
-          className={`relative px-3.5 sm:px-4 py-2 min-h-[38px] rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+          className={`relative px-3.5 sm:px-4 py-2 min-h-[38px] rounded-lg transition-all whitespace-nowrap cursor-pointer tabular-nums ${
             activeTab === 'available'
-              ? 'bg-gradient-to-l from-[#071E17] to-emerald-800 sm:bg-none sm:bg-white sm:dark:bg-slate-700 text-white sm:text-slate-900 sm:dark:text-white shadow-xs font-black'
+              ? 'bg-[#071E17] text-[#F3D078] shadow-xs font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -71,14 +71,14 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
           onClick={() => onTabChange('my_courses')}
           className={`relative px-3.5 sm:px-4 py-2 min-h-[38px] rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'my_courses'
-              ? 'bg-gradient-to-l from-[#071E17] to-emerald-800 sm:bg-none sm:bg-white sm:dark:bg-slate-700 text-white sm:text-slate-900 sm:dark:text-white shadow-xs font-black'
+              ? 'bg-[#071E17] text-[#F3D078] shadow-xs font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <span>{pluralNoun} من</span>
           <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
             activeTab === 'my_courses'
-              ? 'bg-white/20 text-amber-200 sm:bg-emerald-500/20 sm:text-emerald-700 sm:dark:text-emerald-300'
+              ? 'bg-[#F3D078]/20 text-[#F3D078]'
               : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
           }`}>
             {toPersianNumbers(myEnrolledCount)}
@@ -89,9 +89,9 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
           type="button"
           whileTap={{ scale: 0.96 }}
           onClick={() => onTabChange('archive')}
-          className={`relative px-3.5 sm:px-4 py-2 min-h-[38px] rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+          className={`relative px-3.5 sm:px-4 py-2 min-h-[38px] rounded-lg transition-all whitespace-nowrap cursor-pointer tabular-nums ${
             activeTab === 'archive'
-              ? 'bg-gradient-to-l from-[#071E17] to-emerald-800 sm:bg-none sm:bg-white sm:dark:bg-slate-700 text-white sm:text-slate-900 sm:dark:text-white shadow-xs font-black'
+              ? 'bg-[#071E17] text-[#F3D078] shadow-xs font-black'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -124,7 +124,7 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
             onClick={() => onTabChange('installments_admin')}
             className={`px-4 py-2 rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'installments_admin'
-                ? 'bg-emerald-600 text-white shadow-xs font-black'
+                ? 'bg-emerald-700 text-white shadow-xs font-black'
                 : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-800'
             }`}
           >
@@ -139,8 +139,8 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
             onClick={() => onTabChange('discounts_admin')}
             className={`px-4 py-2 rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'discounts_admin'
-                ? 'bg-indigo-600 text-white shadow-xs font-black'
-                : 'text-indigo-700 dark:text-indigo-400 hover:text-indigo-800'
+                ? 'bg-teal-700 text-white shadow-xs font-black'
+                : 'text-teal-700 dark:text-teal-400 hover:text-teal-800'
             }`}
           >
             <TicketPercent className="w-3.5 h-3.5" />
@@ -152,9 +152,9 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
           <button
             type="button"
             onClick={() => onTabChange('deleted_courses')}
-            className={`px-4 py-2 rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+            className={`px-4 py-2 rounded-lg transition-all whitespace-nowrap flex items-center gap-1.5 cursor-pointer tabular-nums ${
               activeTab === 'deleted_courses'
-                ? 'bg-rose-500 text-white shadow-xs font-black'
+                ? 'bg-rose-600 text-white shadow-xs font-black'
                 : 'text-rose-600 dark:text-rose-400 hover:text-rose-700'
             }`}
           >
@@ -211,7 +211,7 @@ export const CourseFilterBar: React.FC<CourseFilterBarProps> = ({
               onChange={e => onSearchChange(e.target.value)}
               placeholder={
                 mode === 'counseling_workshop'
-                  ? 'جستجو در عنوان، مدرس، کارگاه مشاوره...'
+                  ? 'جستجو در عنوان، مدرس، کارگاه...'
                   : 'جستجو در عنوان، استاد، فقه القضا...'
               }
               className="w-full pr-8.5 pl-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 placeholder-slate-400"

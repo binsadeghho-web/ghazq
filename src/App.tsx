@@ -1,6 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AppProvider, useApp } from './context/AppContext';
+import { AppProvider, useApp, useSectionNotifications } from './context/AppContext';
 import { Navbar } from './components/layout/Navbar';
 import { NavTabId } from './types';
 import { MobileBottomNav } from './components/layout/MobileBottomNav';
@@ -19,6 +19,8 @@ import { getResolvedNavigationConfig } from './utils/navigationConfig';
 import { isOrganizationalRole, isReadOnlyObserverRole, canManageActiveSiteSections } from './utils/rbacPolicy';
 import { isSiteSectionEnabled } from './utils/siteActiveSections';
 import { SectionFrozenNotice } from './components/common/SectionFrozenNotice';
+import { SectionNotificationPopup } from './components/common/SectionNotificationPopup';
+import { SectionAlertBadge } from './components/common/SectionAlertBadge';
 
 // Lazy Loaded Components with Inline Named Export Resolution (Phase 2 - Code Splitting)
 const AdminControlCenter = lazy(() => import('./components/admin/AdminControlCenter').then(m => ({ default: m.AdminControlCenter })));
@@ -51,6 +53,7 @@ const tabTitles: Record<NavTabId, string> = {
 
 const MainLayout: React.FC = () => {
   const { designTheme, setDesignTheme, currentUser, isAuthLoading, crextioConfig, siteActiveSections, isAlumniPreview } = useApp();
+  const { registerSectionNavigator, markSectionSeen, getNavAlertCount } = useSectionNotifications();
   const [activeTab, setActiveTab] = useState<NavTabId>('dashboard');
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
@@ -64,6 +67,15 @@ const MainLayout: React.FC = () => {
       setDesignTheme(alumniConfiguredTheme);
     }
   }, [currentUser?.role, alumniConfiguredTheme, designTheme, setDesignTheme]);
+
+  const effectiveThemeForHook = currentUser?.role === 'alumni' ? alumniConfiguredTheme : designTheme;
+  useEffect(() => {
+    if (effectiveThemeForHook !== 'portal') return;
+    return registerSectionNavigator((sectionId) => {
+      markSectionSeen(sectionId);
+      setActiveTab(sectionId as NavTabId);
+    });
+  }, [effectiveThemeForHook, registerSectionNavigator, markSectionSeen]);
 
   if (isAuthLoading) {
     return (
@@ -124,6 +136,10 @@ const MainLayout: React.FC = () => {
           onOpenSessions={() => setSessionModalOpen(true)}
           mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={setMobileMenuOpen}
+          onSelectSection={(tab) => {
+            markSectionSeen(tab);
+            setActiveTab(tab);
+          }}
           activeSectionTitle={
             getResolvedNavigationConfig(crextioConfig.navigationConfig).verticalSidebar.find(
               item => item.id === activeTab
@@ -271,23 +287,28 @@ const MainLayout: React.FC = () => {
                     if (!isSiteSectionEnabled(t, siteActiveSections)) return false;
                     return !isRegularEndUser || (t !== 'alumni' && t !== 'users' && t !== 'finance' && t !== 'admin');
                   })
-                  .map(tabKey => (
-                    <button
-                      key={tabKey}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(tabKey);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`p-3 rounded-2xl border text-right text-xs font-bold transition-all min-h-[52px] flex flex-col justify-center cursor-pointer ${
-                        activeTab === tabKey
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200'
-                          : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
-                      }`}
-                    >
-                      <span className="line-clamp-2 leading-snug">{tabTitles[tabKey]}</span>
-                    </button>
-                  ))}
+                  .map(tabKey => {
+                    const alertCount = getNavAlertCount(tabKey);
+                    return (
+                      <button
+                        key={tabKey}
+                        type="button"
+                        onClick={() => {
+                          markSectionSeen(tabKey);
+                          setActiveTab(tabKey);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`p-3 rounded-2xl border text-right text-xs font-bold transition-all min-h-[52px] flex items-center justify-between gap-2 cursor-pointer ${
+                          activeTab === tabKey
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200'
+                            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        <span className="line-clamp-2 leading-snug">{tabTitles[tabKey]}</span>
+                        {alertCount > 0 && <SectionAlertBadge count={alertCount} variant="inline-pill" />}
+                      </button>
+                    );
+                  })}
               </div>
             </motion.div>
           </div>
@@ -337,6 +358,7 @@ export default function App() {
   return (
     <AppProvider>
       <MainLayout />
+      <SectionNotificationPopup />
       <ConcurrentConflictModal />
       <ToastContainer />
     </AppProvider>
