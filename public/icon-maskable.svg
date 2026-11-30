@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <linearGradient id="bgMaskGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E362A" />
+      <stop offset="55%" stop-color="#071E17" />
+      <stop offset="100%" stop-color="#04120D" />
+    </linearGradient>
+    <radialGradient id="haloMaskGrad" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#F3D078" stop-opacity="0.22" />
+      <stop offset="65%" stop-color="#10B981" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#071E17" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="goldMaskMain" x1="128" y1="112" x2="384" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2C6" />
+      <stop offset="45%" stop-color="#F3D078" />
+      <stop offset="100%" stop-color="#BA862B" />
+    </linearGradient>
+    <linearGradient id="goldMaskSoft" x1="160" y1="150" x2="352" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBE8AE" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#C89436" stop-opacity="0.55" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed solid opaque background (required for maskable & iOS icons) -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgMaskGrad)" />
+  <rect x="0" y="0" width="512" height="512" fill="url(#haloMaskGrad)" />
+
+  <!-- Subtle Shamseh Rosette strictly inside safe zone -->
+  <g stroke="#F3D078" stroke-opacity="0.16" stroke-width="1.6">
+    <circle cx="256" cy="256" r="142" stroke-dasharray="5 9" />
+    <rect x="172" y="172" width="168" height="168" rx="10" transform="rotate(45 256 256)" />
+  </g>
+
+  <!-- Centered Emblem Scaled to Central 72% Safe Zone (14% padding all around) -->
+  <g transform="translate(256 256) scale(0.76) translate(-256 -256)">
+    <!-- Persian Pointed Arch -->
+    <path
+      d="M126 392V242C126 172 184 114 256 90C328 114 386 172 386 242V392"
+      stroke="url(#goldMaskMain)"
+      stroke-width="15"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M150 388V246C150 186 198 136 256 116C314 136 362 186 362 246V388"
+      stroke="url(#goldMaskSoft)"
+      stroke-width="4"
+      stroke-linecap="round"
+    />
+
+    <!-- Center Pillar & Pedestal -->
+    <path
+      d="M256 154V368"
+      stroke="url(#goldMaskMain)"
+      stroke-width="15"
+      stroke-linecap="round"
+    />
+    <path
+      d="M190 368H322"
+      stroke="url(#goldMaskMain)"
+      stroke-width="15"
+      stroke-linecap="round"
+    />
+    <path
+      d="M214 390H298"
+      stroke="url(#goldMaskMain)"
+      stroke-width="11"
+      stroke-linecap="round"
+      stroke-opacity="0.85"
+    />
+    <circle cx="256" cy="144" r="15" fill="url(#goldMaskMain)" />
+
+    <!-- Scales Beam -->
+    <path
+      d="M162 214H350"
+      stroke="url(#goldMaskMain)"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <circle cx="256" cy="214" r="11" fill="#FFF3C8" />
+
+    <!-- Left Pan -->
+    <path
+      d="M166 218L136 286M166 218L196 286"
+      stroke="url(#goldMaskMain)"
+      stroke-width="7"
+      stroke-linecap="round"
+    />
+    <path
+      d="M128 286C128 306 145 320 166 320C187 320 204 306 204 286H128Z"
+      fill="url(#goldMaskMain)"
+    />
+
+    <!-- Right Pan -->
+    <path
+      d="M346 218L316 286M346 218L376 286"
+      stroke="url(#goldMaskMain)"
+      stroke-width="7"
+      stroke-linecap="round"
+    />
+    <path
+      d="M308 286C308 306 325 320 346 320C367 320 384 306 384 286H308Z"
+      fill="url(#goldMaskMain)"
+    />
+
+    <!-- Star Crest -->
+    <path
+      d="M256 64L262 76L274 82L262 88L256 100L250 88L238 82L250 76L256 64Z"
+      fill="#FFF2C6"
+    />
+  </g>
+</svg>

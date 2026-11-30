@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, lazy, Suspense } from 
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import { CrextioDashboard } from './CrextioDashboard';
 import { CrextioSubViews } from './CrextioSubViews';
 import { CrextioServicesMegaMenu } from './CrextioServicesMegaMenu';
@@ -527,6 +528,8 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
               </button>
             )}
 
+            <PWAInstallButton variant="header" />
+
             <div className="relative">
                 <button
                   onClick={() => {
@@ -787,6 +790,9 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                           )}
                         </div>
                       )}
+
+                      {/* PWA Install Trigger */}
+                      <PWAInstallButton variant="menu" onAfterClick={() => setUserDropdownOpen(false)} />
 
                       {/* Logout Action */}
                       <div className="pt-2 border-t border-stone-200 space-y-2">

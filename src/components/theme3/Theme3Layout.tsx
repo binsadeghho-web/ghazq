@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, lazy, Suspense } from 
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 import { Theme3DesktopDashboard } from './Theme3DesktopDashboard';
 import { CrextioSubViews } from '../crextio/CrextioSubViews';
 import { CrextioServicesMegaMenu } from '../crextio/CrextioServicesMegaMenu';
@@ -600,6 +601,8 @@ export const Theme3Layout: React.FC = () => {
               </button>
             )}
 
+            <PWAInstallButton variant="header" />
+
             <div className="relative">
               <button
                 type="button"
@@ -870,6 +873,8 @@ export const Theme3Layout: React.FC = () => {
                         </button>
                       </div>
                     )}
+
+                    <PWAInstallButton variant="menu" onAfterClick={() => setUserDropdownOpen(false)} />
 
                     <div className="pt-2 border-t border-stone-200 space-y-2">
                       <button

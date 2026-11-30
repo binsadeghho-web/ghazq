@@ -22,6 +22,7 @@ import { AlumniIdentityCardModal } from '../alumni/AlumniIdentityCardModal';
 import { calculateProfileCompletion } from '../../utils/profileCompletion';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 
 interface NavbarProps {
   onOpenLogin: () => void;
@@ -162,6 +163,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Moon className="w-4 h-4 text-slate-600" />
               )}
             </button>
+
+            <PWAInstallButton variant="header" />
 
 
 

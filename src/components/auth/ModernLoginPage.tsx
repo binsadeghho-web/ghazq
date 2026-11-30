@@ -19,6 +19,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { api } from '../../services/apiClient';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 
 interface ModernLoginPageProps {
   isOpen?: boolean;
@@ -1151,6 +1152,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
                   <span>راهنمای ورود و بازیابی</span>
                 </button>
               </div>
+              <PWAInstallButton variant="login" className="mt-3" />
             </div>
           </div>
         </div>
@@ -1663,6 +1665,7 @@ export const ModernLoginPage: React.FC<ModernLoginPageProps> = ({
               <span>راهنمای ورود</span>
             </button>
           </div>
+          <PWAInstallButton variant="login" className="mt-3" />
         </div>
 
         <p className="text-center text-[10px] font-bold text-[#6F7F77] mt-4">

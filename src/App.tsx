@@ -21,6 +21,8 @@ import { isSiteSectionEnabled } from './utils/siteActiveSections';
 import { SectionFrozenNotice } from './components/common/SectionFrozenNotice';
 import { SectionNotificationPopup } from './components/common/SectionNotificationPopup';
 import { SectionAlertBadge } from './components/common/SectionAlertBadge';
+import { PWAProvider } from './context/PWAContext';
+import { PWAInstallButton, PWAInstallGuideModal, OfflineIndicator } from './components/pwa/PWAInstallUI';
 
 // Lazy Loaded Components with Inline Named Export Resolution (Phase 2 - Code Splitting)
 const AdminControlCenter = lazy(() => import('./components/admin/AdminControlCenter').then(m => ({ default: m.AdminControlCenter })));
@@ -310,6 +312,9 @@ const MainLayout: React.FC = () => {
                     );
                   })}
               </div>
+              <div className="p-3.5 pt-0 border-t border-slate-100 dark:border-slate-800/80">
+                <PWAInstallButton variant="menu" onAfterClick={() => setMobileMenuOpen(false)} className="mt-2.5" />
+              </div>
             </motion.div>
           </div>
         )}
@@ -356,12 +361,16 @@ const MainLayout: React.FC = () => {
 
 export default function App() {
   return (
-    <AppProvider>
-      <MainLayout />
-      <SectionNotificationPopup />
-      <ConcurrentConflictModal />
-      <ToastContainer />
-    </AppProvider>
+    <PWAProvider>
+      <AppProvider>
+        <MainLayout />
+        <SectionNotificationPopup />
+        <ConcurrentConflictModal />
+        <ToastContainer />
+        <PWAInstallGuideModal />
+        <OfflineIndicator />
+      </AppProvider>
+    </PWAProvider>
   );
 }
 

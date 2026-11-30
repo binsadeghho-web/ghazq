@@ -58,6 +58,9 @@ async function bootstrap() {
     if (
       req.path === '/' ||
       req.path === '/index.html' ||
+      req.path === '/sw.js' ||
+      req.path === '/dev-sw.js' ||
+      req.path === '/manifest.webmanifest' ||
       req.path.endsWith('.html') ||
       req.path.startsWith('/api')
     ) {

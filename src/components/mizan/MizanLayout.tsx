@@ -13,6 +13,7 @@ import { CounselingSection } from '../counseling/CounselingSection';
 import { UserManagementModule } from '../admin/UserManagementModule';
 import { ModuleFallback } from '../common/ModuleFallback';
 import { SectionAlertBadge } from '../common/SectionAlertBadge';
+import { PWAInstallButton } from '../pwa/PWAInstallUI';
 
 const CartableSection = lazy(() => import('../cartable/CartableSection').then(m => ({ default: m.CartableSection })));
 const AdminControlCenter = lazy(() => import('../admin/AdminControlCenter').then(m => ({ default: m.AdminControlCenter })));
@@ -257,6 +258,8 @@ export const MizanLayout: React.FC = () => {
           >
             <Search className="w-5 h-5" />
           </button>
+
+          <PWAInstallButton variant="header" />
 
           {/* ۳-Way Theme Switcher Capsule */}
           <div className="relative">
