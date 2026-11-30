@@ -36,6 +36,7 @@ import { toPersianNumbers } from '../../utils/persianNumbers';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/apiClient';
 import { compressImageFast, formatFileSizeLabel } from '../../utils/imageCompression';
+import { CourseFinancialStatementTab } from './subcomponents/CourseFinancialStatementTab';
 
 interface CourseAdminPanelModalProps {
   course: Course;
@@ -1588,76 +1589,16 @@ export const CourseAdminPanelModal: React.FC<CourseAdminPanelModalProps> = ({
             </div>
           )}
 
-          {/* TAB 4: COURSE INFO SUMMARY */}
+          {/* TAB 4: COURSE FINANCIAL STATEMENT & INFO SUMMARY */}
           {activeTab === 'course_info' && (
-            <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
-                <h4 className="font-black text-slate-900 dark:text-white">مشخصات کلی، اساتید و جلسات دوره:</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">اساتید دوره:</span>
-                    <strong className="text-slate-900 dark:text-white">
-                      {course.instructors && course.instructors.length > 0
-                        ? course.instructors.map(i => i.fullName).join('، ')
-                        : course.instructor}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">شهریه رسمی:</span>
-                    <strong className="text-emerald-600 font-bold tabular-nums">
-                      {course.price > 0 ? `${toPersianNumbers(course.price.toLocaleString('fa-IR'))} تومان` : 'رایگان'}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">تعداد جلسات / ساعت:</span>
-                    <strong className="text-slate-900 dark:text-white tabular-nums">
-                      {toPersianNumbers(sessionsList.length)} جلسه · {toPersianNumbers(course.hours)} ساعت
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">شیوه پرداخت مجاز:</span>
-                    <strong className="text-slate-900 dark:text-white">
-                      {course.allowedPaymentMethod === 'both'
-                        ? 'درگاه شتاب + فیش'
-                        : course.allowedPaymentMethod === 'gateway_only'
-                        ? 'فقط درگاه آنلاین'
-                        : 'فقط فیش بانکی'}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">وضعیت برگزاری:</span>
-                    <strong className="text-slate-900 dark:text-white">
-                      {course.status === 'enrolling'
-                        ? 'در حال ثبت‌نام'
-                        : course.status === 'ongoing'
-                        ? 'در حال برگزاری'
-                        : 'آرشیو شده'}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[11px]">ظرفیت کل کلاس:</span>
-                    <strong className="text-slate-900 dark:text-white tabular-nums">
-                      {toPersianNumbers(course.capacity)} نفر
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400 block text-[11px] mb-1">توضیحات دوره:</span>
-                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{course.description}</p>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  onClick={() => onOpenBuilder(course)}
-                  className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-black text-xs flex items-center gap-2 cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
-                  <span>ویرایش کامل ساختار، اساتید و جلسات در سازنده دوره</span>
-                </button>
-              </div>
-            </div>
+            <CourseFinancialStatementTab
+              course={course}
+              enrollments={enrollments}
+              sessionsCount={sessionsList.length}
+              hideNationalId={hideNationalId}
+              onInspectReceipt={onInspectReceipt}
+              onOpenBuilder={onOpenBuilder}
+            />
           )}
         </div>
 

@@ -108,6 +108,20 @@ export const CourseReceiptInspectionModal: React.FC<CourseReceiptInspectionModal
                 <span className="text-slate-400 block text-[10px]">بانک و تاریخ:</span>
                 <span className="text-slate-800 dark:text-slate-200 font-bold">{enrollment.receiptBankName || 'بانک ملی'} · {toPersianNumbers(enrollment.receiptDate || '')}</span>
               </div>
+              {enrollment.discountCode && (
+                <div>
+                  <span className="text-slate-400 block text-[10px]">کد تخفیف اعمال‌شده:</span>
+                  <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                    {enrollment.discountCode} ({toPersianNumbers((enrollment.discountAmount || 0).toLocaleString('fa-IR'))} ت)
+                  </span>
+                </div>
+              )}
+              {enrollment.adminNote && (
+                <div className={enrollment.discountCode ? '' : 'col-span-2'}>
+                  <span className="text-slate-400 block text-[10px]">توضیح / یادداشت:</span>
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">{enrollment.adminNote}</span>
+                </div>
+              )}
             </div>
 
             {enrollment.receiptFileUrl && (
@@ -150,16 +164,18 @@ export const CourseReceiptInspectionModal: React.FC<CourseReceiptInspectionModal
             >
               بستن
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                onConfirm(enrollment.id);
-                onClose();
-              }}
-              className="px-5 py-2.5 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-black text-xs shadow-md transition-colors cursor-pointer"
-            >
-              تایید نهایی و صدور ثبت‌نام قطعی
-            </button>
+            {enrollment.paymentStatus !== 'confirmed' && !enrollment.id.startsWith('inst_preview_') && (
+              <button
+                type="button"
+                onClick={() => {
+                  onConfirm(enrollment.id);
+                  onClose();
+                }}
+                className="px-5 py-2.5 min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-black text-xs shadow-md transition-colors cursor-pointer"
+              >
+                تایید نهایی و صدور ثبت‌نام قطعی
+              </button>
+            )}
           </div>
         </motion.div>
       </div>

@@ -1,7 +1,10 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { getPool, isDatabaseConnected } from './mysqlDatabase';
 import { generateUUIDv7, toIdBuffer } from './uuidv7';
 import { logger } from './logger';
+import { storageConfig } from './storage';
 
 let richSeedExecuted = false;
 
@@ -1285,6 +1288,208 @@ export async function ensureRichComprehensiveTestContent(): Promise<void> {
           ]
         );
       }
+    }
+
+    // =========================================================================
+    // 8. SAMPLE COURSE DISCOUNTS, ENROLLMENTS, INSTALLMENTS & RECEIPT FILES
+    // =========================================================================
+    try {
+      const [mainCourses]: any = await p.query(
+        `SELECT id, title, price FROM courses WHERE is_deleted = 0 AND deleted_at IS NULL AND course_scope = 'specialized' AND price > 1000000 ORDER BY price DESC LIMIT 1`
+      );
+      if (mainCourses && mainCourses.length > 0) {
+        const targetCourse = mainCourses[0];
+        const targetCourseBuf = toIdBuffer(targetCourse.id);
+        const [existingEnrCnt]: any = await p.query(
+          `SELECT COUNT(*) AS cnt FROM course_enrollments WHERE course_id = ?`,
+          [targetCourseBuf]
+        );
+        if (Number(existingEnrCnt?.[0]?.cnt || 0) === 0) {
+          // Ensure sample receipt files exist on disk in private course_receipts folder
+          const receiptsDir = storageConfig.categories.course_receipt.path;
+          fs.mkdirSync(receiptsDir, { recursive: true });
+
+          const createSampleReceiptSvg = (bank: string, tracking: string, amountStr: string, payer: string, dateStr: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" direction="rtl">
+  <rect width="640" height="420" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="24" y="24" width="592" height="64" rx="12" fill="#065f46"/>
+  <text x="590" y="64" font-family="Tahoma, sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="end">رسید رسمی انتقال وجه پایا / کارت‌به‌کارت — ${bank}</text>
+  <text x="580" y="130" font-family="Tahoma, sans-serif" font-size="16" fill="#334155" text-anchor="end">پرداخت‌کننده: ${payer}</text>
+  <text x="580" y="168" font-family="Tahoma, sans-serif" font-size="16" fill="#334155" text-anchor="end">ذی‌نفع: مرکز آموزش و پژوهش دانش‌آموختگان فقه و قضا</text>
+  <text x="580" y="206" font-family="Tahoma, sans-serif" font-size="18" font-weight="bold" fill="#047857" text-anchor="end">مبلغ واریزی: ${amountStr} تومان</text>
+  <text x="580" y="244" font-family="Tahoma, sans-serif" font-size="15" fill="#475569" text-anchor="end">شماره پیگیری / ارجاع: ${tracking}</text>
+  <text x="580" y="280" font-family="Tahoma, sans-serif" font-size="15" fill="#475569" text-anchor="end">تاریخ تراکنش: ${dateStr}</text>
+  <rect x="44" y="314" width="552" height="72" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="320" y="356" font-family="Tahoma, sans-serif" font-size="15" font-weight="bold" fill="#065f46" text-anchor="middle">تراکنش با موفقیت در شبکه شتاب / پایا ثبت گردید</text>
+</svg>`;
+
+          const receipt1Name = 'sample_receipt_melli_1405.svg';
+          const receipt2Name = 'sample_receipt_mellat_pending.svg';
+          const receipt3Name = 'sample_receipt_saderat_inst2.svg';
+          fs.writeFileSync(
+            path.join(receiptsDir, receipt1Name),
+            createSampleReceiptSvg('بانک ملی ایران', 'TRX-9482103', '۳,۶۰۰,۰۰۰', 'تست 2 کاربر', '۱۴۰۵/۰۲/۱۰'),
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(receiptsDir, receipt2Name),
+            createSampleReceiptSvg('بانک ملت (کارت‌به‌کارت)', 'TRX-9510442', '۴,۸۰۰,۰۰۰', 'علی (دانش‌آموخته نخبه)', '۱۴۰۵/۰۲/۱۲'),
+            'utf8'
+          );
+          fs.writeFileSync(
+            path.join(receiptsDir, receipt3Name),
+            createSampleReceiptSvg('بانک صادرات ایران', 'TRX-INST-7721', '۱,۲۰۰,۰۰۰', 'قاضی علیرضا حسینی', '۱۴۰۵/۰۲/۲۸'),
+            'utf8'
+          );
+
+          // Ensure FEQH25 discount code exists
+          let discountIdBuf: Buffer | null = null;
+          const [discRows]: any = await p.query(
+            `SELECT id FROM course_discount_codes WHERE code = 'FEQH25' AND deleted_at IS NULL LIMIT 1`
+          );
+          if (discRows && discRows.length > 0) {
+            discountIdBuf = toIdBuffer(discRows[0].id);
+          } else {
+            discountIdBuf = toIdBuffer(generateUUIDv7());
+            await p.query(
+              `INSERT INTO course_discount_codes (
+                id, code, title, description, discount_category, value_type, discount_value,
+                course_id, max_uses, per_user_limit, used_count, is_active, created_by_name, scope, version
+              ) VALUES (?, 'FEQH25', 'تخفیف ۲۵ درصدی ویژه دانش‌آموختگان', 'اعمال ۲۵ درصد تخفیف شهریه دوره‌های تخصصی', 'percentage', 'percent', 25, NULL, 100, 1, 2, 1, 'صادق (مدیر ارشد سامانه)', 'specialized', 1)`,
+              [discountIdBuf]
+            );
+          }
+
+          const coursePrice = Math.max(0, Number(targetCourse.price || 4800000));
+          const discount25 = Math.round(coursePrice * 0.25);
+          const discountedPrice = Math.max(0, coursePrice - discount25);
+          const instAmount = Math.round(discountedPrice / 3);
+
+          const userAli = findUser('ALI') || userHosseini;
+          const userAliBuf = userAli ? toIdBuffer(userAli.id) : userHosseiniBuf;
+
+          // Enrollment 1: Installment + Discount Code FEQH25 + Mixed Payments (Online Inst1 Paid, Receipt Inst2 Awaiting, Inst3 Pending)
+          const enr1Id = toIdBuffer(generateUUIDv7());
+          await p.query(
+            `INSERT INTO course_enrollments (
+              id, course_id, course_title, user_id, user_name, user_national_id, user_phone, user_role_title,
+              payment_method, payment_status, payment_plan_type, discount_code, discount_amount,
+              original_amount, final_total_amount, amount_paid, tracking_code, receipt_bank_name,
+              receipt_date, receipt_file_url, admin_note, reviewed_by, reviewed_at, class_status, version
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'قاضی عضو و دانش‌آموخته', 'online_gateway', 'confirmed', 'installment', 'FEQH25', ?, ?, ?, ?, 'SHP-8841205', 'درگاه پرداخت شاپرک', '۱۴۰۵/۰۲/۰۸', NULL, 'پیش‌پرداخت قسط اول از درگاه آنلاین تسویه شد', 'سیستم شاپرک', CURRENT_TIMESTAMP(3), 'active', 1)`,
+            [
+              enr1Id,
+              targetCourseBuf,
+              targetCourse.title,
+              userHosseiniBuf,
+              userHosseini?.full_name || 'قاضی علیرضا حسینی',
+              '1234567890',
+              '09121234567',
+              discount25,
+              coursePrice,
+              discountedPrice,
+              instAmount,
+            ]
+          );
+
+          await p.query(
+            `INSERT INTO course_installments (
+              id, enrollment_id, course_id, course_title, user_id, user_name, user_phone, user_national_id,
+              installment_number, title, amount, due_date_iso, due_date_jalali, status,
+              payment_method, tracking_code, receipt_file_url, receipt_bank_name, receipt_date, paid_at, reviewed_by, reviewed_at, version
+            ) VALUES
+            (?, ?, ?, ?, ?, ?, '09121234567', '1234567890', 1, 'قسط اول (پیش‌پرداخت)', ?, '2026-04-28', '۱۴۰۵/۰۲/۰۸', 'paid', 'online_gateway', 'SHP-8841205', NULL, 'درگاه پرداخت شاپرک', '۱۴۰۵/۰۲/۰۸', CURRENT_TIMESTAMP(3), 'سیستم شاپرک', CURRENT_TIMESTAMP(3), 1),
+            (?, ?, ?, ?, ?, ?, '09121234567', '1234567890', 2, 'قسط دوم', ?, '2026-05-18', '۱۴۰۵/۰۲/۲۸', 'awaiting_verification', 'bank_receipt', 'TRX-INST-7721', ?, 'بانک صادرات ایران', '۱۴۰۵/۰۲/۲۸', CURRENT_TIMESTAMP(3), NULL, NULL, 1),
+            (?, ?, ?, ?, ?, ?, '09121234567', '1234567890', 3, 'قسط سوم (تسویه نهایی)', ?, '2026-06-18', '۱۴۰۵/۰۳/۲۸', 'pending', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1)`,
+            [
+              toIdBuffer(generateUUIDv7()), enr1Id, targetCourseBuf, targetCourse.title, userHosseiniBuf, userHosseini?.full_name || 'قاضی علیرضا حسینی', instAmount,
+              toIdBuffer(generateUUIDv7()), enr1Id, targetCourseBuf, targetCourse.title, userHosseiniBuf, userHosseini?.full_name || 'قاضی علیرضا حسینی', instAmount, `/api/storage/private/course_receipts/${receipt3Name}`,
+              toIdBuffer(generateUUIDv7()), enr1Id, targetCourseBuf, targetCourse.title, userHosseiniBuf, userHosseini?.full_name || 'قاضی علیرضا حسینی', Math.max(0, discountedPrice - instAmount * 2),
+            ]
+          );
+
+          // Enrollment 2: Bank Receipt + Discount Code FEQH25 + Confirmed with Receipt File
+          const enr2Id = toIdBuffer(generateUUIDv7());
+          await p.query(
+            `INSERT INTO course_enrollments (
+              id, course_id, course_title, user_id, user_name, user_national_id, user_phone, user_role_title,
+              payment_method, payment_status, payment_plan_type, discount_code, discount_amount,
+              original_amount, final_total_amount, amount_paid, tracking_code, receipt_bank_name,
+              receipt_date, receipt_file_url, admin_note, reviewed_by, reviewed_at, class_status, version
+            ) VALUES (?, ?, ?, ?, ?, '1313', '09121313131', 'دانش‌آموخته پژوهشگر', 'bank_receipt', 'confirmed', 'full', 'FEQH25', ?, ?, ?, ?, 'TRX-9482103', 'بانک ملی ایران (پایا)', '۱۴۰۵/۰۲/۱۰', ?, 'فیش واریزی استعلام و تایید گردید.', 'صادق (مدیر ارشد سامانه)', CURRENT_TIMESTAMP(3), 'active', 1)`,
+            [
+              enr2Id,
+              targetCourseBuf,
+              targetCourse.title,
+              user1313Buf,
+              user1313?.full_name || 'تست 2 کاربر',
+              discount25,
+              coursePrice,
+              discountedPrice,
+              discountedPrice,
+              `/api/storage/private/course_receipts/${receipt1Name}`,
+            ]
+          );
+
+          // Record discount usages
+          await p.query(
+            `INSERT INTO course_discount_usages (
+              id, discount_id, code, course_id, course_title, enrollment_id,
+              user_id, user_name, user_national_id, user_phone,
+              original_amount, discount_amount, final_amount
+            ) VALUES
+            (?, ?, 'FEQH25', ?, ?, ?, ?, ?, '1234567890', '09121234567', ?, ?, ?),
+            (?, ?, 'FEQH25', ?, ?, ?, ?, ?, '1313', '09121313131', ?, ?, ?)`,
+            [
+              toIdBuffer(generateUUIDv7()), discountIdBuf, targetCourseBuf, targetCourse.title, enr1Id, userHosseiniBuf, userHosseini?.full_name || 'قاضی علیرضا حسینی', coursePrice, discount25, discountedPrice,
+              toIdBuffer(generateUUIDv7()), discountIdBuf, targetCourseBuf, targetCourse.title, enr2Id, user1313Buf, user1313?.full_name || 'تست 2 کاربر', coursePrice, discount25, discountedPrice,
+            ]
+          );
+
+          // Enrollment 3: Full Online Gateway + No Discount + Confirmed
+          await p.query(
+            `INSERT INTO course_enrollments (
+              id, course_id, course_title, user_id, user_name, user_national_id, user_phone, user_role_title,
+              payment_method, payment_status, payment_plan_type, discount_code, discount_amount,
+              original_amount, final_total_amount, amount_paid, tracking_code, receipt_bank_name,
+              receipt_date, receipt_file_url, admin_note, reviewed_by, reviewed_at, class_status, version
+            ) VALUES (?, ?, ?, ?, ?, '1111', '09121111112', 'عضو هیئت علمی', 'online_gateway', 'confirmed', 'full', NULL, 0, ?, ?, ?, 'SHP-7731904', 'درگاه پرداخت شاپرک (بانک ملت)', '۱۴۰۵/۰۲/۱۱', NULL, 'تراکنش آنلاین تاییدشده', 'سیستم شاپرک', CURRENT_TIMESTAMP(3), 'active', 1)`,
+            [
+              toIdBuffer(generateUUIDv7()),
+              targetCourseBuf,
+              targetCourse.title,
+              user1111Buf,
+              user1111?.full_name || 'استاد محقق تست کاربر',
+              coursePrice,
+              coursePrice,
+              coursePrice,
+            ]
+          );
+
+          // Enrollment 4: Full Bank Receipt + No Discount + Pending Review (with Receipt File)
+          await p.query(
+            `INSERT INTO course_enrollments (
+              id, course_id, course_title, user_id, user_name, user_national_id, user_phone, user_role_title,
+              payment_method, payment_status, payment_plan_type, discount_code, discount_amount,
+              original_amount, final_total_amount, amount_paid, tracking_code, receipt_bank_name,
+              receipt_date, receipt_file_url, admin_note, reviewed_by, reviewed_at, class_status, version
+            ) VALUES (?, ?, ?, ?, ?, 'ALI', '09122222222', 'دانش‌آموخته نخبه', 'bank_receipt', 'pending_review', 'full', NULL, 0, ?, ?, ?, 'TRX-9510442', 'بانک ملت (کارت‌به‌کارت)', '۱۴۰۵/۰۲/۱۲', ?, NULL, NULL, NULL, 'active', 1)`,
+            [
+              toIdBuffer(generateUUIDv7()),
+              targetCourseBuf,
+              targetCourse.title,
+              userAliBuf,
+              userAli?.full_name || 'علی (دانش‌آموخته نخبه)',
+              coursePrice,
+              coursePrice,
+              coursePrice,
+              `/api/storage/private/course_receipts/${receipt2Name}`,
+            ]
+          );
+        }
+      }
+    } catch (seedEnrErr: any) {
+      logger.warn(`Sample course enrollments seeding skipped/warning: ${seedEnrErr?.message || seedEnrErr}`);
     }
 
     richSeedExecuted = true;
