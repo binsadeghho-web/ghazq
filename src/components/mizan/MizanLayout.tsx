@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useApp } from '../../context/AppContext';
+import { useApp, useSectionNotifications } from '../../context/AppContext';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { UserRole } from '../../types';
 
@@ -12,6 +12,7 @@ import { MizanStudioModal } from './MizanStudioModal';
 import { CounselingSection } from '../counseling/CounselingSection';
 import { UserManagementModule } from '../admin/UserManagementModule';
 import { ModuleFallback } from '../common/ModuleFallback';
+import { SectionAlertBadge } from '../common/SectionAlertBadge';
 
 const CartableSection = lazy(() => import('../cartable/CartableSection').then(m => ({ default: m.CartableSection })));
 const AdminControlCenter = lazy(() => import('../admin/AdminControlCenter').then(m => ({ default: m.AdminControlCenter })));
@@ -83,12 +84,25 @@ export const MizanLayout: React.FC = () => {
     cartableRequests
   } = useApp();
 
+  const {
+    allNotifications,
+    unreadNotifications,
+    seenNotifications,
+    totalUnreadCount,
+    getNavAlertCount,
+    markSectionSeen,
+    markNotificationSeen,
+    markAllSeen,
+    registerSectionNavigator,
+  } = useSectionNotifications();
+
   const [activeTab, setActiveTab] = useState<string>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
   const [studioOpen, setStudioOpen] = useState<boolean>(false);
   const [roleDropdownOpen, setRoleDropdownOpen] = useState<boolean>(false);
   const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'seen'>('all');
   const [themePickerOpen, setThemePickerOpen] = useState<boolean>(false);
 
   const isAdminOrSupervisor = currentUser?.role === 'admin' || currentUser?.role === 'supervisor';
@@ -155,10 +169,21 @@ export const MizanLayout: React.FC = () => {
     }] : [])
   ];
 
-  const handleNavigate = (tabId: string) => {
+  const handleNavigate = useCallback((tabId: string) => {
+    const normalizedNav = tabId === 'counseling_specialized' ? 'specialized_counseling' : tabId;
+    if (tabId !== 'dashboard') {
+      markSectionSeen(normalizedNav);
+    }
     setActiveTab(tabId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, [markSectionSeen]);
+
+  useEffect(() => {
+    return registerSectionNavigator((sectionId) => {
+      const mizanTab = sectionId === 'specialized_counseling' ? 'counseling_specialized' : sectionId;
+      handleNavigate(mizanTab);
+    });
+  }, [registerSectionNavigator, handleNavigate]);
 
   const getSubViewTitle = () => {
     for (const group of navGroups) {
@@ -287,12 +312,14 @@ export const MizanLayout: React.FC = () => {
           {/* زنگ اعلان‌ها */}
           <div className="relative">
             <button
+              type="button"
               onClick={() => setNotificationsOpen(prev => !prev)}
-              className="p-2 rounded-xl text-[#527768] hover:text-[#0D3829] hover:bg-[#F0F5F2] relative transition-colors"
+              className="p-2 rounded-xl text-[#527768] hover:text-[#0D3829] hover:bg-[#F0F5F2] relative transition-colors cursor-pointer"
+              aria-label="اعلان‌ها"
             >
               <Bell className="w-5 h-5" />
-              {pendingRequestsCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#158561]" />
+              {totalUnreadCount > 0 && (
+                <SectionAlertBadge count={totalUnreadCount} variant="icon-corner" />
               )}
             </button>
 
@@ -302,23 +329,100 @@ export const MizanLayout: React.FC = () => {
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 5 }}
-                  className="absolute left-0 mt-2 w-80 bg-white rounded-2xl border border-[#D5E5DE] shadow-xl p-4 z-50 text-right space-y-3"
+                  className="absolute left-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-[#D5E5DE] shadow-xl p-4 z-50 text-right space-y-3"
                 >
-                  <div className="flex items-center justify-between border-b border-[#E5EFEA] pb-2">
-                    <span className="text-xs font-bold text-[#0D3829]">اعلان‌ها و رویدادهای اداری</span>
-                    <span className="text-[10px] text-[#158561] font-semibold">
-                      {toPersianNumbers(pendingRequestsCount)} پیام جدید
-                    </span>
+                  <div className="space-y-2 border-b border-[#E5EFEA] pb-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#0D3829]">اعلان‌ها و تاریخچه رویدادها</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-[#158561] font-semibold tabular-nums">
+                          {toPersianNumbers(totalUnreadCount)} جدید
+                        </span>
+                        {totalUnreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={markAllSeen}
+                            className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            همه خوانده شد
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 bg-[#F0F5F2] p-1 rounded-xl">
+                      {[
+                        { id: 'all' as const, label: `همه (${toPersianNumbers(allNotifications.length)})` },
+                        { id: 'unread' as const, label: `جدید (${toPersianNumbers(unreadNotifications.length)})` },
+                        { id: 'seen' as const, label: `مشاهده‌شده (${toPersianNumbers(seenNotifications.length)})` },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setNotifFilter(tab.id)}
+                          className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                            notifFilter === tab.id
+                              ? 'bg-white text-[#0D3829] shadow-xs'
+                              : 'text-[#527768] hover:text-[#0D3829]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-[#F6FAF8] border border-[#E3ECE8]">
-                      <div className="font-semibold text-[#0D3829]">استعلام رتبه قضایی شما در دست بررسی است</div>
-                      <div className="text-[10px] text-[#698F81] mt-0.5">دبیرخانه مجمع · ۱ ساعت پیش</div>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-[#F6FAF8] border border-[#E3ECE8]">
-                      <div className="font-semibold text-[#0D3829]">دوره جدید نقد آراء اقتصادی آغاز شد</div>
-                      <div className="text-[10px] text-[#698F81] mt-0.5">معاونت آموزش · امروز</div>
-                    </div>
+                  <div className="space-y-2 text-xs max-h-72 overflow-y-auto pr-1">
+                    {(() => {
+                      const list =
+                        notifFilter === 'unread'
+                          ? unreadNotifications
+                          : notifFilter === 'seen'
+                          ? seenNotifications
+                          : allNotifications;
+                      if (list.length === 0) {
+                        return (
+                          <div className="py-6 text-center text-xs text-[#698F81]">
+                            {notifFilter === 'seen'
+                              ? 'هنوز اعلانی به عنوان مشاهده‌شده ثبت نشده است.'
+                              : notifFilter === 'unread'
+                              ? 'اعلان خوانده‌نشده‌ای وجود ندارد.'
+                              : 'اعلانی برای نمایش وجود ندارد.'}
+                          </div>
+                        );
+                      }
+                      return list.slice(0, 40).map((item) => {
+                        const isUnread = unreadNotifications.some(u => u.signature === item.signature);
+                        const targetMizanTab = item.sectionId === 'specialized_counseling' ? 'counseling_specialized' : item.sectionId;
+                        return (
+                          <button
+                            key={item.signature}
+                            type="button"
+                            onClick={() => {
+                              markNotificationSeen(item.signature);
+                              setNotificationsOpen(false);
+                              handleNavigate(targetMizanTab);
+                            }}
+                            className={`w-full text-right p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                              isUnread
+                                ? 'bg-rose-50/60 border-rose-200 hover:bg-rose-50'
+                                : 'bg-[#F6FAF8] border-[#E3ECE8] hover:bg-[#ECF5F0]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 font-semibold text-[#0D3829]">
+                              <span className="flex items-center gap-1.5 truncate">
+                                {isUnread && <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0" />}
+                                <span className="truncate">{item.title}</span>
+                              </span>
+                              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
+                                isUnread ? 'bg-rose-100 text-rose-700' : 'bg-[#E3ECE8] text-[#527768]'
+                              }`}>
+                                {isUnread ? item.sectionTitle : 'مشاهده‌شده'}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-[#527768] mt-1 line-clamp-2 leading-relaxed">{item.message}</div>
+                          </button>
+                        );
+                      });
+                    })()}
                   </div>
                 </motion.div>
               )}
@@ -434,11 +538,21 @@ export const MizanLayout: React.FC = () => {
                         )}
                       </div>
 
-                      {!sidebarCollapsed && item.badge && (
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#158561] text-white">
-                          {item.badge}
-                        </span>
-                      )}
+                      {!sidebarCollapsed && (() => {
+                        const navKey = item.id === 'counseling_specialized' ? 'specialized_counseling' : item.id;
+                        const alertCount = getNavAlertCount(navKey);
+                        if (alertCount > 0) {
+                          return <SectionAlertBadge count={alertCount} variant="inline-pill" />;
+                        }
+                        if (item.badge) {
+                          return (
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#158561] text-white">
+                              {item.badge}
+                            </span>
+                          );
+                        }
+                        return null;
+                      })()}
                     </button>
                   );
                 })}

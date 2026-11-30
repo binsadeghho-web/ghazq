@@ -103,6 +103,22 @@ function mergePortalConfig(raw: any): WelfarePortalConfig {
           ? raw.fundConfig.presetTiers.map((n: any) => Number(n)).filter((n: number) => Number.isFinite(n) && n > 0)
           : base.fundConfig.presetTiers,
     },
+    consumablesCheckoutConfig: {
+      ...base.consumablesCheckoutConfig!,
+      ...(raw.consumablesCheckoutConfig || {}),
+      paymentEnabled:
+        typeof raw.consumablesCheckoutConfig?.paymentEnabled === 'boolean'
+          ? raw.consumablesCheckoutConfig.paymentEnabled
+          : base.consumablesCheckoutConfig!.paymentEnabled,
+      allowGateway:
+        typeof raw.consumablesCheckoutConfig?.allowGateway === 'boolean'
+          ? raw.consumablesCheckoutConfig.allowGateway
+          : base.consumablesCheckoutConfig!.allowGateway,
+      allowReceiptUpload:
+        typeof raw.consumablesCheckoutConfig?.allowReceiptUpload === 'boolean'
+          ? raw.consumablesCheckoutConfig.allowReceiptUpload
+          : base.consumablesCheckoutConfig!.allowReceiptUpload,
+    },
   };
 }
 
@@ -234,6 +250,10 @@ export function registerWelfareExtendedRoutes(router: Router): void {
         fundConfig: {
           ...existingMerged.fundConfig,
           ...(body.fundConfig || {}),
+        },
+        consumablesCheckoutConfig: {
+          ...existingMerged.consumablesCheckoutConfig!,
+          ...(body.consumablesCheckoutConfig || {}),
         },
       });
 

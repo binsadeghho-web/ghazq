@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ConsumableItem, DeliveryMethodType } from '../../types';
-import { CooperativeSectionInfo } from '../../types/welfare';
+import { CooperativeSectionInfo, WelfareConsumablesCheckoutConfig } from '../../types/welfare';
+import { DEFAULT_WELFARE_PORTAL_CONFIG } from '../../data/welfareData';
 import { api } from '../../services/apiClient';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import {
@@ -14,6 +15,10 @@ import {
   Search,
   Save,
   Upload,
+  CreditCard,
+  Settings2,
+  ShieldCheck,
+  AlertCircle,
 } from 'lucide-react';
 
 const READY_PHOTO_PRESETS = [
@@ -52,7 +57,9 @@ export const WelfareCooperativeManager: React.FC = () => {
     deleteConsumableItem,
     updateConsumableStock,
     cooperativeSectionInfo,
-    updateCooperativeSectionInfo
+    updateCooperativeSectionInfo,
+    welfarePortalConfig,
+    updateWelfarePortalConfig,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -60,11 +67,24 @@ export const WelfareCooperativeManager: React.FC = () => {
   const [editingItem, setEditingItem] = useState<ConsumableItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditingSectionHeader, setIsEditingSectionHeader] = useState(false);
+  const [isEditingCheckoutConfig, setIsEditingCheckoutConfig] = useState(false);
   const [headerForm, setHeaderForm] = useState<CooperativeSectionInfo>({ ...cooperativeSectionInfo });
+  const defaultCheckoutConfig: WelfareConsumablesCheckoutConfig =
+    welfarePortalConfig?.consumablesCheckoutConfig ||
+    DEFAULT_WELFARE_PORTAL_CONFIG.consumablesCheckoutConfig!;
+  const [checkoutDraft, setCheckoutDraft] = useState<WelfareConsumablesCheckoutConfig>(defaultCheckoutConfig);
+  const [savingCheckoutConfig, setSavingCheckoutConfig] = useState(false);
+  const [checkoutConfigFeedback, setCheckoutConfigFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [saveBanner, setSaveBanner] = useState(false);
   const [confirmDeleteItemId, setConfirmDeleteItemId] = useState<string | null>(null);
 
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  useEffect(() => {
+    if (welfarePortalConfig?.consumablesCheckoutConfig) {
+      setCheckoutDraft(welfarePortalConfig.consumablesCheckoutConfig);
+    }
+  }, [welfarePortalConfig?.consumablesCheckoutConfig]);
 
   // Form for Add / Edit product
   const [productForm, setProductForm] = useState<Partial<ConsumableItem>>({
@@ -191,36 +211,107 @@ export const WelfareCooperativeManager: React.FC = () => {
     setTimeout(() => setSaveBanner(false), 3000);
   };
 
+  const handleSaveCheckoutConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCheckoutConfig(true);
+    setCheckoutConfigFeedback(null);
+    try {
+      const sanitized: WelfareConsumablesCheckoutConfig = {
+        ...checkoutDraft,
+        allowGateway: checkoutDraft.paymentEnabled
+          ? (checkoutDraft.allowGateway || !checkoutDraft.allowReceiptUpload)
+          : false,
+        allowReceiptUpload: checkoutDraft.paymentEnabled ? Boolean(checkoutDraft.allowReceiptUpload) : false,
+      };
+      await updateWelfarePortalConfig({
+        consumablesCheckoutConfig: sanitized,
+      });
+      setCheckoutDraft(sanitized);
+      setCheckoutConfigFeedback({
+        type: 'success',
+        text: sanitized.paymentEnabled
+          ? 'تنظیمات مسیر پرداخت و فیش واریزی با موفقیت ذخیره شد.'
+          : 'مسیر پرداخت غیرفعال شد؛ سفارش‌های جدید با وضعیت «در حال بررسی و تایید مدیر» ثبت می‌شوند.',
+      });
+      triggerNotice();
+    } catch (err: any) {
+      setCheckoutConfigFeedback({
+        type: 'error',
+        text: err?.message || 'ذخیره تنظیمات مسیر پرداخت با خطا مواجه شد.',
+      });
+    } finally {
+      setSavingCheckoutConfig(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* SECTION HEADER EDIT BAR */}
       <div className="bg-white rounded-3xl p-5 border border-stone-200/90 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-stone-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-800 flex items-center justify-center font-bold shrink-0">
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-black text-sm text-stone-900">{cooperativeSectionInfo.title}</h3>
-              <p className="text-xs text-stone-500">{cooperativeSectionInfo.subtitle}</p>
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                <p className="text-xs text-stone-500">{cooperativeSectionInfo.subtitle}</p>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-black border ${
+                    checkoutDraft.paymentEnabled
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  {checkoutDraft.paymentEnabled ? (
+                    <>
+                      <CreditCard className="w-3 h-3" />
+                      مسیر پرداخت فعال
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-3 h-3" />
+                      ثبت بدون پرداخت (نیازمند تایید مدیر)
+                    </>
+                  )}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {saveBanner && (
-              <span className="flex items-center gap-1 text-xs text-emerald-700 font-bold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+              <span className="flex items-center gap-1 text-xs text-emerald-700 font-bold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 whitespace-nowrap">
                 <Check className="w-3.5 h-3.5" />
                 تغییرات ثبت شد
               </span>
             )}
             <button
+              type="button"
+              onClick={() => {
+                setIsEditingCheckoutConfig(!isEditingCheckoutConfig);
+                setCheckoutConfigFeedback(null);
+              }}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap border ${
+                isEditingCheckoutConfig
+                  ? 'bg-teal-900 text-white border-teal-900'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200'
+              }`}
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              <span>تنظیمات پرداخت و تایید سفارش</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setIsEditingSectionHeader(!isEditingSectionHeader)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>ویرایش عنوان و شعار تعاونی</span>
             </button>
             <button
+              type="button"
               onClick={() => {
                 setEditingItem(null);
                 setProductForm({
@@ -242,13 +333,189 @@ export const WelfareCooperativeManager: React.FC = () => {
                 });
                 setIsAddModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold transition-all shadow-xs cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>افزودن کالای یارانه‌ای جدید</span>
             </button>
           </div>
         </div>
+
+        {/* Payment & Approval Workflow Configuration Panel */}
+        {isEditingCheckoutConfig && (
+          <form
+            onSubmit={handleSaveCheckoutConfig}
+            className="p-4 sm:p-5 bg-stone-50 rounded-2xl border border-stone-200 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-stone-200">
+              <div>
+                <h4 className="text-xs font-black text-stone-900 flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-teal-800" />
+                  تنظیمات مسیر پرداخت، درگاه آنلاین، فیش بانکی و تایید مدیر
+                </h4>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  می‌توانید مسیر پرداخت را فعال نگه دارید یا برای ثبت سفارش بدون پرداخت (نیازمند تایید نهایی مدیر) آن را غیرفعال کنید.
+                </p>
+              </div>
+            </div>
+
+            {checkoutConfigFeedback && (
+              <div
+                className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
+                  checkoutConfigFeedback.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                    : 'bg-rose-50 text-rose-900 border-rose-200'
+                }`}
+              >
+                {checkoutConfigFeedback.type === 'success' ? (
+                  <Check className="w-4 h-4 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>{checkoutConfigFeedback.text}</span>
+              </div>
+            )}
+
+            <label className="flex items-start gap-3 p-3.5 rounded-2xl bg-white border border-stone-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={checkoutDraft.paymentEnabled}
+                onChange={e =>
+                  setCheckoutDraft(prev => ({
+                    ...prev,
+                    paymentEnabled: e.target.checked,
+                    allowGateway: e.target.checked ? (prev.allowGateway || !prev.allowReceiptUpload) : false,
+                    allowReceiptUpload: e.target.checked ? prev.allowReceiptUpload : false,
+                  }))
+                }
+                className="mt-1 w-4 h-4 accent-teal-800 cursor-pointer"
+              />
+              <div className="space-y-1">
+                <span className="text-xs font-black text-stone-900 block">
+                  مسیر درگاه پرداخت و کارت‌به‌کارت برای ثبت سفارش فعال باشد
+                </span>
+                <span className="text-[11px] text-stone-500 block leading-relaxed">
+                  اگر این گزینه را غیرفعال کنید، کاربر پس از تکمیل سبد خرید به صفحه پرداخت منتقل نمی‌شود؛ اما سفارش او قطعی نخواهد شد و تا تایید مدیر در وضعیت «در حال بررسی و تایید» باقی می‌ماند.
+                </span>
+              </div>
+            </label>
+
+            {checkoutDraft.paymentEnabled && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-stone-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={checkoutDraft.allowGateway}
+                      onChange={e =>
+                        setCheckoutDraft(prev => {
+                          const nextGateway = e.target.checked;
+                          return {
+                            ...prev,
+                            allowGateway: nextGateway,
+                            allowReceiptUpload: !nextGateway ? true : prev.allowReceiptUpload,
+                          };
+                        })
+                      }
+                      className="mt-0.5 w-4 h-4 accent-teal-800 cursor-pointer"
+                    />
+                    <div>
+                      <span className="text-xs font-black text-stone-900 block">درگاه پرداخت آنلاین</span>
+                      <span className="text-[11px] text-stone-500 block mt-0.5">
+                        پرداخت موفق در درگاه، سفارش را بلافاصله قطعی می‌کند و نیازی به تایید دستی مدیر ندارد.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-white border border-stone-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={checkoutDraft.allowReceiptUpload}
+                      onChange={e =>
+                        setCheckoutDraft(prev => {
+                          const nextReceipt = e.target.checked;
+                          return {
+                            ...prev,
+                            allowReceiptUpload: nextReceipt,
+                            allowGateway: !nextReceipt ? true : prev.allowGateway,
+                          };
+                        })
+                      }
+                      className="mt-0.5 w-4 h-4 accent-teal-800 cursor-pointer"
+                    />
+                    <div>
+                      <span className="text-xs font-black text-stone-900 block">کارت به کارت و ارسال فیش واریزی</span>
+                      <span className="text-[11px] text-stone-500 block mt-0.5">
+                        کاربر فیش بانکی را بارگذاری می‌کند و سفارش پس از بررسی فیش توسط مدیر قطعی می‌شود.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                {checkoutDraft.allowReceiptUpload && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-stone-700 block mb-1">نام بانک مقصد:</label>
+                      <input
+                        type="text"
+                        value={checkoutDraft.bankName}
+                        onChange={e => setCheckoutDraft(prev => ({ ...prev, bankName: e.target.value }))}
+                        className="w-full p-2 text-xs rounded-xl border border-stone-300 bg-white font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-stone-700 block mb-1">نام صاحب حساب / کارت:</label>
+                      <input
+                        type="text"
+                        value={checkoutDraft.bankCardOwner}
+                        onChange={e => setCheckoutDraft(prev => ({ ...prev, bankCardOwner: e.target.value }))}
+                        className="w-full p-2 text-xs rounded-xl border border-stone-300 bg-white font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-stone-700 block mb-1">شماره کارت ۱۶ رقمی:</label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={checkoutDraft.bankCardNumber}
+                        onChange={e => setCheckoutDraft(prev => ({ ...prev, bankCardNumber: e.target.value }))}
+                        className="w-full p-2 text-xs rounded-xl border border-stone-300 bg-white font-mono tabular-nums text-left font-bold"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-[11px] font-bold text-stone-700 block mb-1">راهنمای پرداخت برای خریدار:</label>
+                  <input
+                    type="text"
+                    value={checkoutDraft.paymentInstructions}
+                    onChange={e => setCheckoutDraft(prev => ({ ...prev, paymentInstructions: e.target.value }))}
+                    className="w-full p-2 text-xs rounded-xl border border-stone-300 bg-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsEditingCheckoutConfig(false)}
+                className="px-3.5 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                بستن
+              </button>
+              <button
+                type="submit"
+                disabled={savingCheckoutConfig}
+                className="px-4 py-1.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingCheckoutConfig ? 'در حال ذخیره...' : 'ذخیره تنظیمات پرداخت'}</span>
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Inline Section Header Editor */}
         {isEditingSectionHeader && (

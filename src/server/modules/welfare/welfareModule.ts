@@ -11,6 +11,7 @@ import { auditChain } from '../../platform/auditChain';
 import { outbox } from '../../platform/outbox';
 import { extractExpectedVersion } from '../../platform/httpUtils';
 import { isOrganizationalUserRole } from '../../platform/authorization';
+import { DEFAULT_WELFARE_PORTAL_CONFIG } from '../../../data/welfareData';
 import { registerWelfareExtendedRoutes } from './welfareExtendedRoutes';
 
 export const welfareRouter = Router();
@@ -87,6 +88,17 @@ function mapConsumableOrderRow(row: any): ConsumableOrder & { version: number; t
   else if (row.status === 'ارسال شده' || row.status === 'dispatched') mappedStatus = 'dispatched';
   else if (row.status === 'لغو شده' || row.status === 'cancelled') mappedStatus = 'cancelled';
 
+  const paymentMethod = (row.payment_method === 'receipt' || row.payment_method === 'none' || row.payment_method === 'gateway'
+    ? row.payment_method
+    : 'gateway') as ConsumableOrder['paymentMethod'];
+
+  const approvalStatus = (row.approval_status === 'pending_admin_approval' ||
+    row.approval_status === 'approved' ||
+    row.approval_status === 'rejected' ||
+    row.approval_status === 'not_required'
+    ? row.approval_status
+    : 'not_required') as ConsumableOrder['approvalStatus'];
+
   return {
     id: fromIdBuffer(row.id),
     applicantId: fromIdBuffer(row.user_id || row.applicant_id || row.applicantId),
@@ -98,6 +110,14 @@ function mapConsumableOrderRow(row: any): ConsumableOrder & { version: number; t
     status: mappedStatus,
     notes: row.payment_status || row.notes || undefined,
     paymentStatus: row.payment_status || 'در انتظار پرداخت',
+    paymentMethod,
+    approvalStatus,
+    requiresAdminApproval: Boolean(row.requires_admin_approval),
+    receiptUrl: row.receipt_url || undefined,
+    gatewayRef: row.gateway_ref || undefined,
+    adminReviewNote: row.admin_review_note || undefined,
+    reviewedBy: row.reviewed_by || undefined,
+    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : undefined,
     trackingCode: row.tracking_code || row.trackingCode || undefined,
     postalTrackingCode: row.postal_tracking_code || undefined,
     shippingStatus: row.shipping_status || 'در حال آماده‌سازی',
@@ -357,7 +377,7 @@ welfareRouter.post('/orders', idempotencyMiddleware, async (req: Request, res: R
     ensureDatabaseConnection();
     await ensureDomainTablesAndIndexes();
     const currentUser = getCurrentUser(req);
-    const { items, totalAmount, deliveryAddress, deliveryMethod } = req.body;
+    const { items, deliveryAddress, deliveryMethod, paymentMethod: rawPaymentMethod, receiptUrl: rawReceiptUrl } = req.body || {};
 
     const cleanDeliveryMethod =
       deliveryMethod === 'in_person' || deliveryMethod === 'courier' || deliveryMethod === 'post'
@@ -367,8 +387,69 @@ welfareRouter.post('/orders', idempotencyMiddleware, async (req: Request, res: R
       String(deliveryAddress || '').trim() ||
       (cleanDeliveryMethod === 'in_person' ? 'تحویل حضوری در دفتر امور رفاهی مجتمع' : '');
 
-    if (!items || !items.length || !resolvedAddress) {
+    if (!Array.isArray(items) || items.length === 0 || !resolvedAddress) {
       throw AppError.badRequest('سبد اقلام و نشانی تحویل الزامی است.');
+    }
+
+    // Load portal checkout configuration
+    const portalRec = await adminSettingsRepo.getRecord<any>('welfare_portal_config');
+    const defaultCheckout = DEFAULT_WELFARE_PORTAL_CONFIG.consumablesCheckoutConfig!;
+    const rawCheckout = portalRec?.value?.consumablesCheckoutConfig || {};
+    const checkoutCfg = {
+      ...defaultCheckout,
+      ...rawCheckout,
+      paymentEnabled:
+        typeof rawCheckout.paymentEnabled === 'boolean' ? rawCheckout.paymentEnabled : defaultCheckout.paymentEnabled,
+      allowGateway:
+        typeof rawCheckout.allowGateway === 'boolean' ? rawCheckout.allowGateway : defaultCheckout.allowGateway,
+      allowReceiptUpload:
+        typeof rawCheckout.allowReceiptUpload === 'boolean' ? rawCheckout.allowReceiptUpload : defaultCheckout.allowReceiptUpload,
+    };
+
+    let resolvedPaymentMethod: 'gateway' | 'receipt' | 'none';
+    let approvalStatus: 'not_required' | 'pending_admin_approval';
+    let requiresAdminApproval: boolean;
+    let paymentStatusLabel: string;
+    let cleanReceiptUrl: string | undefined;
+    let cleanGatewayRef: string | undefined;
+
+    if (!checkoutCfg.paymentEnabled) {
+      // Payment step disabled by admin: order registers as pending admin confirmation
+      resolvedPaymentMethod = 'none';
+      approvalStatus = 'pending_admin_approval';
+      requiresAdminApproval = true;
+      paymentStatusLabel = 'بدون پرداخت · در حال بررسی و تایید مدیر';
+    } else {
+      const reqMethod = rawPaymentMethod === 'receipt' || rawPaymentMethod === 'gateway' ? rawPaymentMethod : null;
+      if (!reqMethod) {
+        throw AppError.badRequest('انتخاب روش پرداخت (درگاه آنلاین یا کارت به کارت و ارسال فیش) الزامی است.');
+      }
+      if (reqMethod === 'gateway' && !checkoutCfg.allowGateway) {
+        throw AppError.badRequest('درگاه پرداخت آنلاین در حال حاضر توسط مدیریت غیرفعال است.');
+      }
+      if (reqMethod === 'receipt' && !checkoutCfg.allowReceiptUpload) {
+        throw AppError.badRequest('روش کارت به کارت و ارسال فیش در حال حاضر توسط مدیریت غیرفعال است.');
+      }
+      resolvedPaymentMethod = reqMethod;
+
+      if (reqMethod === 'gateway') {
+        approvalStatus = 'not_required';
+        requiresAdminApproval = false;
+        cleanGatewayRef = `GWC-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+        paymentStatusLabel = 'پرداخت‌شده (درگاه آنلاین)';
+      } else {
+        const trimmedReceipt = typeof rawReceiptUrl === 'string' ? rawReceiptUrl.trim() : '';
+        if (
+          !trimmedReceipt.startsWith('/api/storage/private/welfare_receipts/') &&
+          !trimmedReceipt.startsWith('/api/storage/private/welfare_receipt/')
+        ) {
+          throw AppError.badRequest('برای پرداخت کارت به کارت، بارگذاری تصویر یا فایل فیش واریزی معتبر الزامی است.');
+        }
+        cleanReceiptUrl = trimmedReceipt;
+        approvalStatus = 'pending_admin_approval';
+        requiresAdminApproval = true;
+        paymentStatusLabel = 'در حال بررسی فیش و تایید مدیر';
+      }
     }
 
     const id = generateUUIDv7();
@@ -377,51 +458,92 @@ welfareRouter.post('/orders', idempotencyMiddleware, async (req: Request, res: R
     const trackingCode = `ORD-${Date.now().toString().slice(-7)}`;
     const now = new Date().toISOString();
 
-    const computedTotal = items.reduce(
-      (sum: number, it: any) => sum + Number(it.unitPrice || it.price || 0) * Number(it.quantity || 1),
-      0
-    );
-    const price = Math.round(Number(totalAmount) || computedTotal || 0);
+    let authoritativeItems: { itemId: string; title: string; quantity: number; unitPrice: number }[] = [];
+    let authoritativeTotal = 0;
 
     await withTx(async (conn) => {
       for (const orderItem of items) {
-        const itemId = orderItem.itemId || orderItem.id;
-        const qty = Math.max(1, Number(orderItem.quantity || 1));
-        if (itemId) {
-          const itemBuf = toIdBuffer(itemId);
-          const [stockDec]: any = await conn.query(
-            `UPDATE consumables
-             SET stock = stock - ?, version = version + 1
-             WHERE (id = ? OR id = ?)
-               AND stock >= ?
-               AND (is_active = 1 OR is_active IS NULL)
-               AND (show_as_sold_out_in_showcase = 0 OR show_as_sold_out_in_showcase IS NULL)`,
-            [qty, itemBuf, itemId, qty]
-          );
-          if (!stockDec || stockDec.affectedRows === 0) {
-            const title = orderItem.title || orderItem.name || 'کالای انتخابی';
-            throw AppError.conflict(
-              `موجودی کالا به پایان رسیده یا غیرفعال است (کالای «${title}»).`,
-              'CONSUMABLE_OUT_OF_STOCK'
-            );
-          }
+        const itemId = String(orderItem.itemId || orderItem.id || '').trim();
+        const qty = Math.floor(Number(orderItem.quantity || 1));
+        if (!itemId || !Number.isFinite(qty) || qty < 1) {
+          throw AppError.badRequest('شناسه کالا یا تعداد درخواستی نامعتبر است.');
         }
+
+        const itemBuf = toIdBuffer(itemId);
+        const [itemRows]: any = await conn.query(
+          `SELECT * FROM consumables WHERE (id = ? OR id = ?) LIMIT 1 FOR UPDATE`,
+          [itemBuf, itemId]
+        );
+        if (!itemRows || itemRows.length === 0) {
+          throw AppError.notFound('کالای تعاونی انتخاب‌شده');
+        }
+        const itemRow = itemRows[0];
+
+        if (itemRow.is_active !== undefined && itemRow.is_active !== null && !Boolean(itemRow.is_active)) {
+          throw AppError.conflict(`کالای «${itemRow.title}» در حال حاضر غیرفعال است.`, 'CONSUMABLE_INACTIVE');
+        }
+        if (currentUser.role === 'customer' && itemRow.visible_to_customer !== undefined && itemRow.visible_to_customer !== null && !Boolean(itemRow.visible_to_customer)) {
+          throw AppError.forbidden(`کالای «${itemRow.title}» برای نقش کاربری شما قابل سفارش نیست.`);
+        }
+        if (Boolean(itemRow.show_as_sold_out_in_showcase)) {
+          throw AppError.conflict(`کالای «${itemRow.title}» در ویترین ناموجود شده است.`, 'CONSUMABLE_OUT_OF_STOCK');
+        }
+
+        const allowedMethods = safeParseJson<string[]>(itemRow.allowed_delivery_methods, ['in_person', 'post', 'courier']);
+        if (Array.isArray(allowedMethods) && allowedMethods.length > 0 && !allowedMethods.includes(cleanDeliveryMethod)) {
+          throw AppError.badRequest(`نحوه تحویل انتخاب‌شده برای کالای «${itemRow.title}» مجاز نیست.`);
+        }
+
+        const currentStock = Number(itemRow.stock || 0);
+        if (currentStock < qty) {
+          throw AppError.conflict(
+            `موجودی کالا به پایان رسیده یا کافی نیست (کالای «${itemRow.title}»).`,
+            'CONSUMABLE_OUT_OF_STOCK'
+          );
+        }
+
+        await conn.query(
+          `UPDATE consumables SET stock = stock - ?, version = version + 1 WHERE (id = ? OR id = ?) AND stock >= ?`,
+          [qty, itemBuf, itemId, qty]
+        );
+
+        const unitPrice = Math.round(Number(itemRow.price ?? itemRow.cooperative_price ?? 0));
+        authoritativeItems.push({
+          itemId: fromIdBuffer(itemRow.id),
+          title: itemRow.title,
+          quantity: qty,
+          unitPrice,
+        });
+        authoritativeTotal += unitPrice * qty;
       }
+
+      const dbShippingStatus = requiresAdminApproval
+        ? 'در انتظار تایید سفارش توسط مدیر'
+        : 'در حال آماده‌سازی';
 
       await conn.query(
         `INSERT INTO consumable_orders (
-          id, user_id, user_name, user_phone, items, total_price, delivery_address, delivery_method, status, payment_status, tracking_code, version
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ثبت شده', 'در انتظار تایید و تحویل', ?, 1)`,
+          id, user_id, user_name, user_phone, items, total_price, delivery_address, delivery_method,
+          status, payment_status, shipping_status, tracking_code,
+          payment_method, approval_status, requires_admin_approval, receipt_url, gateway_ref, version
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ثبت شده', ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
         [
           idBuf,
           uBuf,
           currentUser.fullName,
           (currentUser as any).phone || '09120000000',
-          JSON.stringify(items),
-          price,
+          JSON.stringify(authoritativeItems),
+          authoritativeTotal,
           resolvedAddress,
           cleanDeliveryMethod,
+          paymentStatusLabel,
+          dbShippingStatus,
           trackingCode,
+          resolvedPaymentMethod,
+          approvalStatus,
+          requiresAdminApproval ? 1 : 0,
+          cleanReceiptUrl || null,
+          cleanGatewayRef || null,
         ]
       );
     });
@@ -432,27 +554,34 @@ welfareRouter.post('/orders', idempotencyMiddleware, async (req: Request, res: R
       actorName: currentUser.fullName,
       actorRole: currentUser.role,
       ip: req.ip || '127.0.0.1',
-      details: `ثبت سفارش اقلام مصرفی به مبلغ ${price} تومان (${cleanDeliveryMethod})`,
+      details: `ثبت سفارش اقلام مصرفی به مبلغ ${authoritativeTotal} تومان (روش پرداخت: ${resolvedPaymentMethod} · تحویل: ${cleanDeliveryMethod})`,
       severity: 'info',
     });
 
     outbox.enqueue('welfare.order_placed', {
       orderId: id,
       userId: currentUser.id,
-      totalAmount: price,
+      totalAmount: authoritativeTotal,
+      paymentMethod: resolvedPaymentMethod,
+      approvalStatus,
     });
 
     const newOrder: ConsumableOrder & { version: number } = {
       id,
       applicantId: currentUser.id,
       applicantName: currentUser.fullName,
-      items,
-      totalAmount: price,
+      items: authoritativeItems,
+      totalAmount: authoritativeTotal,
       deliveryAddress: resolvedAddress,
       deliveryMethod: cleanDeliveryMethod,
       trackingCode,
-      shippingStatus: 'در حال آماده‌سازی',
-      paymentStatus: 'در انتظار تایید و تحویل',
+      shippingStatus: requiresAdminApproval ? 'در انتظار تایید سفارش توسط مدیر' : 'در حال آماده‌سازی',
+      paymentStatus: paymentStatusLabel,
+      paymentMethod: resolvedPaymentMethod,
+      approvalStatus,
+      requiresAdminApproval,
+      receiptUrl: cleanReceiptUrl,
+      gatewayRef: cleanGatewayRef,
       status: 'registered',
       version: 1,
       createdAt: now,
@@ -710,12 +839,127 @@ welfareRouter.delete('/consumables/:id', async (req: Request, res: Response, nex
   }
 });
 
+welfareRouter.post('/orders/:id/review', async (req: Request, res: Response, next) => {
+  try {
+    ensureDatabaseConnection();
+    await ensureDomainTablesAndIndexes();
+    const currentUser = getCurrentUser(req);
+    if (!isOrganizationalUserRole(currentUser.role) || currentUser.role === 'general_observer') {
+      throw AppError.forbidden('فقط مدیران مجاز به بررسی و تایید قطعی سفارش‌ها هستند.');
+    }
+
+    const { decision, note } = req.body || {};
+    if (decision !== 'approve' && decision !== 'reject') {
+      throw AppError.badRequest('تصمیم بررسی باید approve یا reject باشد.');
+    }
+
+    const idBuf = toIdBuffer(req.params.id);
+    const cleanNote = typeof note === 'string' && note.trim() ? note.trim().slice(0, 600) : null;
+
+    let finalOrder: ConsumableOrder | null = null;
+
+    await withTx(async (conn) => {
+      const [rows]: any = await conn.query(
+        `SELECT * FROM consumable_orders WHERE id = ? OR id = ? LIMIT 1 FOR UPDATE`,
+        [idBuf, req.params.id]
+      );
+      if (!rows || rows.length === 0) throw AppError.notFound('سفارش کالا');
+      const existing = rows[0];
+
+      if (!Boolean(existing.requires_admin_approval) || existing.approval_status !== 'pending_admin_approval') {
+        throw AppError.badRequest('این سفارش در وضعیت نیازمند بررسی و تایید مدیر نیست.');
+      }
+
+      const expVer = Number(req.body?.expectedVersion ?? existing.version ?? 1);
+      if (Number(existing.version || 1) !== expVer) {
+        throw AppError.conflict('این سفارش هم‌زمان توسط مدیر دیگری بررسی شده است.', 'CONCURRENT_MODIFICATION_CONFLICT');
+      }
+
+      if (decision === 'approve') {
+        const paymentStatusLabel =
+          existing.payment_method === 'receipt'
+            ? 'فیش تایید و سفارش قطعی شد'
+            : 'تایید و قطعی شد توسط مدیر';
+
+        await conn.query(
+          `UPDATE consumable_orders
+           SET approval_status = 'approved',
+               payment_status = ?,
+               shipping_status = 'در حال آماده‌سازی',
+               admin_review_note = ?,
+               reviewed_by = ?,
+               reviewed_at = CURRENT_TIMESTAMP(3),
+               version = version + 1
+           WHERE (id = ? OR id = ?) AND version = ?`,
+          [paymentStatusLabel, cleanNote, currentUser.fullName, idBuf, req.params.id, expVer]
+        );
+      } else {
+        await conn.query(
+          `UPDATE consumable_orders
+           SET approval_status = 'rejected',
+               status = 'لغو شده',
+               payment_status = 'رد شده توسط مدیر',
+               shipping_status = 'لغو و رد شده',
+               admin_review_note = ?,
+               reviewed_by = ?,
+               reviewed_at = CURRENT_TIMESTAMP(3),
+               version = version + 1
+           WHERE (id = ? OR id = ?) AND version = ?`,
+          [cleanNote || 'سفارش تایید نشد', currentUser.fullName, idBuf, req.params.id, expVer]
+        );
+
+        // Restore stock for each item in rejected order
+        const orderItems = safeParseJson<any[]>(existing.items, []);
+        for (const it of orderItems) {
+          const itemId = it?.itemId || it?.id;
+          const qty = Math.max(1, Math.floor(Number(it?.quantity || 1)));
+          if (itemId) {
+            const itemBuf = toIdBuffer(String(itemId));
+            await conn.query(
+              `UPDATE consumables SET stock = stock + ?, version = version + 1 WHERE id = ? OR id = ?`,
+              [qty, itemBuf, String(itemId)]
+            );
+          }
+        }
+      }
+
+      const [updatedRows]: any = await conn.query(
+        `SELECT * FROM consumable_orders WHERE id = ? OR id = ? LIMIT 1`,
+        [idBuf, req.params.id]
+      );
+      finalOrder = mapConsumableOrderRow(updatedRows[0]);
+    });
+
+    auditChain.appendEntry({
+      eventType: 'CARTABLE_STATUS_CHANGE',
+      actorId: currentUser.id,
+      actorName: currentUser.fullName,
+      actorRole: currentUser.role,
+      ip: req.ip || '127.0.0.1',
+      details: `${decision === 'approve' ? 'تایید قطعی' : 'رد'} سفارش تعاونی ${req.params.id}`,
+      severity: 'info',
+    });
+
+    if (finalOrder) {
+      outbox.enqueue('welfare.order_updated', {
+        id: (finalOrder as ConsumableOrder).id,
+        resourceId: (finalOrder as ConsumableOrder).id,
+        updates: finalOrder,
+      });
+    }
+
+    res.json(finalOrder);
+  } catch (err) {
+    next(err);
+  }
+});
+
 welfareRouter.patch('/orders/:id/status', async (req: Request, res: Response, next) => {
   try {
     ensureDatabaseConnection();
     await ensureDomainTablesAndIndexes();
     const currentUser = getCurrentUser(req);
-    if (!isOrganizationalUserRole(currentUser.role)) {
+    if (!isOrganizationalUserRole(currentUser.role) || currentUser.role === 'general_observer') {
       throw AppError.forbidden('فقط ادمین می‌تواند وضعیت سفارش را تغییر دهد.');
     }
 
@@ -729,7 +973,18 @@ welfareRouter.patch('/orders/:id/status', async (req: Request, res: Response, ne
       3000
     );
     if (!existingRows || existingRows.length === 0) throw AppError.notFound('سفارش کالا');
-    const existingVer = Number(existingRows[0].version || 1);
+    const existingRow = existingRows[0];
+    const existingVer = Number(existingRow.version || 1);
+
+    const existingApproval = existingRow.approval_status || 'not_required';
+    if (
+      (existingApproval === 'pending_admin_approval' || existingApproval === 'rejected') &&
+      (status === 'prepared' || status === 'dispatched' || status === 'delivered')
+    ) {
+      throw AppError.badRequest(
+        'ابتدا باید تایید قطعی سفارش انجام شود؛ سفارش‌های در انتظار تایید یا رد شده قابل پردازش و ارسال نیستند.'
+      );
+    }
 
     const dbStatus =
       status === 'registered'
@@ -742,17 +997,28 @@ welfareRouter.patch('/orders/:id/status', async (req: Request, res: Response, ne
               ? 'لغو شده'
               : 'در حال پردازش';
 
+    const shippingMap: Record<string, string> = {
+      registered: 'در حال آماده‌سازی',
+      prepared: 'در حال آماده‌سازی',
+      dispatched: 'ارسال شده',
+      delivered: 'تحویل داده شد',
+      cancelled: 'لغو شده',
+    };
+
     const hasExplicitVersion =
       req.body?.expectedVersion !== undefined ||
       req.body?.version !== undefined ||
       Boolean(req.headers['if-match']);
     const expVer = hasExplicitVersion ? extractExpectedVersion(req, true) : existingVer;
 
+    const nextPaymentStatus = notes || existingRow.payment_status || 'به‌روزرسانی شده';
+    const nextShippingStatus = shippingMap[status] || existingRow.shipping_status || 'در حال آماده‌سازی';
+
     const [updRes]: any = await p.query(
       `UPDATE consumable_orders
-       SET status = ?, payment_status = ?, version = version + 1
+       SET status = ?, payment_status = ?, shipping_status = ?, version = version + 1
        WHERE (id = ? OR id = ?) AND version = ?`,
-      [dbStatus, notes || 'به‌روزرسانی شده', idBuf, req.params.id, expVer]
+      [dbStatus, nextPaymentStatus, nextShippingStatus, idBuf, req.params.id, expVer]
     );
 
     if (updRes && updRes.affectedRows === 0) {

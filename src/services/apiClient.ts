@@ -290,6 +290,17 @@ class ApiClient {
     });
   }
 
+  async getMySeenNotifications() {
+    return this.request<{ signatures: string[]; updatedAt?: string | null }>('/api/users/me/seen-notifications');
+  }
+
+  async markMyNotificationsSeen(signatures: string[]) {
+    return this.request<{ signatures: string[]; updatedAt?: string }>('/api/users/me/seen-notifications', {
+      method: 'PUT',
+      body: JSON.stringify({ signatures }),
+    });
+  }
+
   async globalLogout(userId: string) {
     return this.request<{ success: boolean; user: any }>('/api/auth/global-logout', {
       method: 'POST',
@@ -1210,11 +1221,33 @@ class ApiClient {
   async placeConsumableOrder(
     items: any[],
     deliveryAddress: string,
-    deliveryMethod: 'in_person' | 'post' | 'courier' = 'post'
+    deliveryMethod: 'in_person' | 'post' | 'courier' = 'post',
+    paymentOptions?: {
+      paymentMethod?: 'gateway' | 'receipt' | 'none';
+      receiptUrl?: string;
+    }
   ) {
     return this.request<any>('/api/welfare/orders', {
       method: 'POST',
-      body: JSON.stringify({ items, deliveryAddress, deliveryMethod }),
+      body: JSON.stringify({
+        items,
+        deliveryAddress,
+        deliveryMethod,
+        paymentMethod: paymentOptions?.paymentMethod,
+        receiptUrl: paymentOptions?.receiptUrl,
+      }),
+    });
+  }
+
+  async reviewConsumableOrder(
+    orderId: string,
+    decision: 'approve' | 'reject',
+    note?: string,
+    expectedVersion?: number
+  ) {
+    return this.request<any>(`/api/welfare/orders/${orderId}/review`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, note, expectedVersion }),
     });
   }
 

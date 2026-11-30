@@ -15,7 +15,10 @@ export function registerWelfareInventoryAndPostalRoutes(router: Router): void {
       ensureDatabaseConnection();
       await ensureDomainTablesAndIndexes();
       const user = getCurrentUser(req);
-      AuthorizationPolicy.requireRole({ userId: user.id, role: user.role, fullName: user.fullName }, ['admin', 'supervisor']);
+      AuthorizationPolicy.requireRole(
+        { userId: user.id, role: user.role, fullName: user.fullName },
+        ['admin', 'supervisor', 'super_admin', 'alumni_manager', 'admin_finance_officer']
+      );
 
       const expVer = extractExpectedVersion(req, true);
       const idBuf = toIdBuffer(req.params.id);
@@ -29,6 +32,11 @@ export function registerWelfareInventoryAndPostalRoutes(router: Router): void {
       );
       if (!existingRows || existingRows.length === 0) throw AppError.notFound('سفارش تعاونی');
       const existing = existingRows[0];
+
+      const existingApproval = existing.approval_status || 'not_required';
+      if (existingApproval === 'pending_admin_approval' || existingApproval === 'rejected') {
+        throw AppError.badRequest('ابتدا باید تایید قطعی سفارش انجام شود؛ سفارش‌های تاییدنشده یا رد شده قابل ثبت کد مرسوله نیستند.');
+      }
 
       const nextStatus = status || (postalTrackingCode ? 'dispatched' : existing.status);
       const nextShippingStatus = shippingStatus || (postalTrackingCode ? 'تحویل به پست جمهوری اسلامی ایران' : (existing.shipping_status || 'در حال آماده‌سازی'));
@@ -77,7 +85,10 @@ export function registerWelfareInventoryAndPostalRoutes(router: Router): void {
       ensureDatabaseConnection();
       await ensureDomainTablesAndIndexes();
       const user = getCurrentUser(req);
-      AuthorizationPolicy.requireRole({ userId: user.id, role: user.role, fullName: user.fullName }, ['admin', 'supervisor']);
+      AuthorizationPolicy.requireRole(
+        { userId: user.id, role: user.role, fullName: user.fullName },
+        ['admin', 'supervisor', 'super_admin', 'alumni_manager', 'admin_finance_officer']
+      );
 
       const expVer = extractExpectedVersion(req, true);
       const idBuf = toIdBuffer(req.params.id);

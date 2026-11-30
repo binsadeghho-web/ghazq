@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ShoppingBag,
   Plus,
@@ -12,9 +12,21 @@ import {
   Package,
   Search,
   History,
+  CreditCard,
+  ReceiptText,
+  Upload,
+  ArrowRight,
+  Clock,
+  ShieldCheck,
+  XCircle,
+  Download,
+  FileCheck2,
+  Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { ConsumableItem, DeliveryMethodType } from '../../types';
+import { api } from '../../services/apiClient';
+import { ConsumableItem, ConsumableOrder, DeliveryMethodType } from '../../types';
+import { DEFAULT_WELFARE_PORTAL_CONFIG } from '../../data/welfareData';
 import { toPersianNumbers } from '../../utils/persianNumbers';
 import { formatIsoToJalali } from '../../utils/jalaliDate';
 import { resolveConsumableImageUrl } from '../../data/showcaseImages';
@@ -27,6 +39,51 @@ const DELIVERY_LABELS: Record<DeliveryMethodType, string> = {
 
 function resolveConsumableImg(url?: string, title?: string): string {
   return resolveConsumableImageUrl(url, title);
+}
+
+function normalizeShippingLabel(ord: ConsumableOrder): { label: string; tone: 'emerald' | 'sky' | 'amber' | 'rose' | 'stone' } {
+  if (ord.approvalStatus === 'rejected' || ord.status === 'cancelled') {
+    return { label: 'لغو و رد شده', tone: 'rose' };
+  }
+  if (ord.approvalStatus === 'pending_admin_approval') {
+    return { label: 'در انتظار تایید سفارش', tone: 'amber' };
+  }
+  const raw = String(ord.shippingStatus || '').trim();
+  if (ord.status === 'delivered' || raw === 'delivered' || raw.includes('تحویل داده')) {
+    return { label: 'تحویل داده شد', tone: 'emerald' };
+  }
+  if (ord.status === 'dispatched' || raw === 'shipped' || raw.includes('ارسال') || raw.includes('پست')) {
+    return { label: raw.includes('پست') ? raw : 'ارسال شده', tone: 'sky' };
+  }
+  if (ord.status === 'prepared' || raw === 'preparing' || raw.includes('آماده')) {
+    return { label: 'در حال آماده‌سازی', tone: 'stone' };
+  }
+  return { label: 'در حال آماده‌سازی', tone: 'stone' };
+}
+
+function getOrderApprovalMeta(ord: ConsumableOrder): {
+  label: string;
+  tone: 'amber' | 'emerald' | 'sky' | 'rose';
+  isConfirmed: boolean;
+} {
+  if (ord.approvalStatus === 'pending_admin_approval') {
+    return { label: 'در حال بررسی و تایید مدیر', tone: 'amber', isConfirmed: false };
+  }
+  if (ord.approvalStatus === 'rejected') {
+    return { label: 'رد شده توسط مدیر', tone: 'rose', isConfirmed: false };
+  }
+  if (ord.approvalStatus === 'approved') {
+    return {
+      label: ord.paymentMethod === 'receipt' ? 'تایید فیش و قطعی‌شده' : 'تایید و قطعی‌شده',
+      tone: 'emerald',
+      isConfirmed: true,
+    };
+  }
+  return {
+    label: ord.paymentMethod === 'gateway' ? 'پرداخت‌شده (درگاه آنلاین · قطعی)' : 'قطعی‌شده',
+    tone: 'sky',
+    isConfirmed: true,
+  };
 }
 
 export const WelfareConsumablesTab: React.FC = () => {
@@ -48,6 +105,18 @@ export const WelfareConsumablesTab: React.FC = () => {
     [rawConsumables, currentUser]
   );
 
+  const checkoutConfig = useMemo(() => {
+    const def = DEFAULT_WELFARE_PORTAL_CONFIG.consumablesCheckoutConfig!;
+    const cur = welfarePortalConfig.consumablesCheckoutConfig;
+    return {
+      ...def,
+      ...(cur || {}),
+      paymentEnabled: typeof cur?.paymentEnabled === 'boolean' ? cur.paymentEnabled : def.paymentEnabled,
+      allowGateway: typeof cur?.allowGateway === 'boolean' ? cur.allowGateway : def.allowGateway,
+      allowReceiptUpload: typeof cur?.allowReceiptUpload === 'boolean' ? cur.allowReceiptUpload : def.allowReceiptUpload,
+    };
+  }, [welfarePortalConfig.consumablesCheckoutConfig]);
+
   const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'orders'>('catalog');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -57,8 +126,30 @@ export const WelfareConsumablesTab: React.FC = () => {
   const [deliveryAddress, setDeliveryAddress] = useState<string>(
     (currentUser as any)?.residentialAddress || ''
   );
+
+  // Checkout payment step state
+  const [checkoutStep, setCheckoutStep] = useState<'delivery' | 'payment'>('delivery');
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'gateway' | 'receipt'>(() =>
+    checkoutConfig.allowGateway ? 'gateway' : 'receipt'
+  );
+  const [receiptUrl, setReceiptUrl] = useState<string>('');
+  const [receiptFileName, setReceiptFileName] = useState<string>('');
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+
+  // Orders history filter & receipt download state
+  const [orderFilter, setOrderFilter] = useState<'all' | 'pending' | 'approved' | 'gateway' | 'rejected'>('all');
+  const [downloadingOrderId, setDownloadingOrderId] = useState<string | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (selectedPaymentMethod === 'gateway' && !checkoutConfig.allowGateway && checkoutConfig.allowReceiptUpload) {
+      setSelectedPaymentMethod('receipt');
+    } else if (selectedPaymentMethod === 'receipt' && !checkoutConfig.allowReceiptUpload && checkoutConfig.allowGateway) {
+      setSelectedPaymentMethod('gateway');
+    }
+  }, [checkoutConfig.allowGateway, checkoutConfig.allowReceiptUpload, selectedPaymentMethod]);
 
   const categories = useMemo(
     () => ['all', ...Array.from(new Set(consumables.map((c) => c.category).filter(Boolean)))],
@@ -87,6 +178,12 @@ export const WelfareConsumablesTab: React.FC = () => {
       })
       .filter(Boolean) as Array<{ item: ConsumableItem; qty: number }>;
   }, [cartQuantities, consumables]);
+
+  useEffect(() => {
+    if (cartItems.length === 0) {
+      setCheckoutStep('delivery');
+    }
+  }, [cartItems.length]);
 
   const allowedMethods = useMemo<DeliveryMethodType[]>(() => {
     const allMethods: DeliveryMethodType[] = ['in_person', 'post', 'courier'];
@@ -124,44 +221,109 @@ export const WelfareConsumablesTab: React.FC = () => {
     });
   };
 
-  const handleCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cartItems.length === 0) return;
-    const addr =
-      effectiveDeliveryMethod === 'in_person'
-        ? deliveryAddress.trim() ||
-          welfarePortalConfig.contactsConfig?.address ||
-          'تحویل حضوری در دفتر امور رفاهی مجتمع'
-        : deliveryAddress.trim();
+  const resolvedAddressForSubmit =
+    effectiveDeliveryMethod === 'in_person'
+      ? deliveryAddress.trim() ||
+        welfarePortalConfig.contactsConfig?.address ||
+        'تحویل حضوری در دفتر امور رفاهی مجتمع'
+      : deliveryAddress.trim();
 
-    if (!addr) {
+  const handleReceiptUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingReceipt(true);
+    setFeedback(null);
+    try {
+      const res = await api.uploadFile(file, 'welfare_receipt');
+      if (res?.url) {
+        setReceiptUrl(res.url);
+        setReceiptFileName(file.name);
+      }
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'آپلود فایل فیش واریزی ناموفق بود.' });
+    } finally {
+      setUploadingReceipt(false);
+    }
+  };
+
+  const submitFinalOrder = async (mode: 'gateway' | 'receipt' | 'none') => {
+    if (cartItems.length === 0) return;
+    if (!resolvedAddressForSubmit) {
       setFeedback({ type: 'error', text: 'لطفاً نشانی دقیق تحویل را وارد نمایید.' });
+      return;
+    }
+    if (mode === 'receipt' && !receiptUrl) {
+      setFeedback({ type: 'error', text: 'لطفاً تصویر یا فایل PDF فیش واریزی را بارگذاری نمایید.' });
       return;
     }
 
     setSubmitting(true);
     setFeedback(null);
     try {
-      await placeConsumableOrder(
+      const created = await placeConsumableOrder(
         cartItems.map(({ item, qty }) => ({
           itemId: item.id,
           title: item.title || item.name || 'کالا',
           quantity: qty,
           unitPrice: Number(item.cooperativePrice || item.memberPrice || 0),
         })),
-        addr,
-        effectiveDeliveryMethod
+        resolvedAddressForSubmit,
+        effectiveDeliveryMethod,
+        {
+          paymentMethod: mode,
+          receiptUrl: mode === 'receipt' ? receiptUrl : undefined,
+        }
       );
       setCartQuantities({});
+      setReceiptUrl('');
+      setReceiptFileName('');
+      setCheckoutStep('delivery');
       setActiveSubTab('orders');
-      setFeedback({
-        type: 'success',
-        text: 'سفارش اقلام مصرفی شما با موفقیت ثبت و ذخیره شد.',
-      });
+
+      if (created.approvalStatus === 'pending_admin_approval') {
+        setFeedback({
+          type: 'success',
+          text:
+            mode === 'receipt'
+              ? 'سفارش و فیش واریزی شما ثبت شد و هم‌اکنون در وضعیت «در حال بررسی و تایید مدیر» قرار دارد.'
+              : 'سفارش شما ثبت شد؛ با توجه به غیرفعال بودن درگاه پرداخت، وضعیت سفارش «در حال بررسی و تایید مدیر» است و پس از تایید قطعی می‌شود.',
+        });
+      } else {
+        setFeedback({
+          type: 'success',
+          text: 'پرداخت آنلاین با موفقیت انجام شد و سفارش اقلام مصرفی شما قطعی گردید.',
+        });
+      }
     } catch (err: any) {
       setFeedback({ type: 'error', text: err?.message || 'خطا در ثبت سفارش کالا.' });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleStepOneSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (cartItems.length === 0) return;
+    if (!resolvedAddressForSubmit) {
+      setFeedback({ type: 'error', text: 'لطفاً نشانی دقیق تحویل را وارد نمایید.' });
+      return;
+    }
+    setFeedback(null);
+    if (!checkoutConfig.paymentEnabled) {
+      submitFinalOrder('none');
+    } else {
+      setCheckoutStep('payment');
+    }
+  };
+
+  const handleDownloadReceipt = async (ord: ConsumableOrder) => {
+    if (!ord.receiptUrl) return;
+    setDownloadingOrderId(ord.id);
+    try {
+      await api.downloadPrivateFile(ord.receiptUrl, `receipt_${ord.trackingCode || ord.id.slice(0, 8)}`);
+    } catch (err: any) {
+      setFeedback({ type: 'error', text: err?.message || 'خطا در دریافت فایل فیش واریزی.' });
+    } finally {
+      setDownloadingOrderId(null);
     }
   };
 
@@ -170,6 +332,30 @@ export const WelfareConsumablesTab: React.FC = () => {
       consumableOrders.filter((o) => !currentUser || o.applicantId === currentUser.id),
     [consumableOrders, currentUser]
   );
+
+  const orderCounts = useMemo(() => {
+    let pending = 0;
+    let approved = 0;
+    let gateway = 0;
+    let rejected = 0;
+    for (const o of myOrders) {
+      if (o.approvalStatus === 'pending_admin_approval') pending++;
+      else if (o.approvalStatus === 'approved') approved++;
+      else if (o.approvalStatus === 'rejected') rejected++;
+      else gateway++;
+    }
+    return { all: myOrders.length, pending, approved, gateway, rejected };
+  }, [myOrders]);
+
+  const filteredOrders = useMemo(() => {
+    return myOrders.filter((o) => {
+      if (orderFilter === 'pending') return o.approvalStatus === 'pending_admin_approval';
+      if (orderFilter === 'approved') return o.approvalStatus === 'approved';
+      if (orderFilter === 'rejected') return o.approvalStatus === 'rejected';
+      if (orderFilter === 'gateway') return !o.approvalStatus || o.approvalStatus === 'not_required';
+      return true;
+    });
+  }, [myOrders, orderFilter]);
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -220,6 +406,11 @@ export const WelfareConsumablesTab: React.FC = () => {
               <span className="tabular-nums">
                 سفارش‌های من ({toPersianNumbers(myOrders.length)})
               </span>
+              {orderCounts.pending > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-[#071E17] text-[10px] font-black tabular-nums">
+                  {toPersianNumbers(orderCounts.pending)} در بررسی
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -418,16 +609,25 @@ export const WelfareConsumablesTab: React.FC = () => {
 
           {/* Checkout Panel */}
           {cartItems.length > 0 && (
-            <form
-              onSubmit={handleCheckout}
-              className="rounded-[26px] border-2 border-[#071E17] bg-[#FCFCF9] p-5 sm:p-7 shadow-lg space-y-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3.5">
-                <div className="flex items-center gap-2">
-                  <ShoppingCart className="w-5 h-5 text-[#071E17]" />
-                  <h2 className="text-sm sm:text-base font-black text-[#071E17]">
-                    نهایی‌سازی سبد خرید و انتخاب نحوه تحویل
-                  </h2>
+            <div className="rounded-[26px] border-2 border-[#071E17] bg-[#FCFCF9] p-5 sm:p-7 shadow-lg space-y-5">
+              {/* Stepper & Summary Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <ShoppingCart className="w-5 h-5 text-[#071E17] shrink-0" />
+                  <div>
+                    <h2 className="text-sm sm:text-base font-black text-[#071E17]">
+                      {checkoutStep === 'delivery'
+                        ? 'مرحله ۱: سبد خرید و انتخاب نحوه تحویل'
+                        : 'مرحله ۲: پرداخت و ثبت نهایی سفارش'}
+                    </h2>
+                    {checkoutConfig.paymentEnabled && (
+                      <p className="text-[11px] text-stone-500 mt-0.5">
+                        {checkoutStep === 'delivery'
+                          ? 'پس از تایید نشانی تحویل، به انتخاب درگاه آنلاین یا کارت به کارت منتقل می‌شوید.'
+                          : 'روش پرداخت مورد نظر خود را برای نهایی‌سازی سفارش انتخاب نمایید.'}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <span className="text-sm sm:text-base font-black text-emerald-900 tabular-nums">
                   جمع کل: {toPersianNumbers(cartTotal.toLocaleString('fa-IR'))} تومان
@@ -456,132 +656,463 @@ export const WelfareConsumablesTab: React.FC = () => {
                 ))}
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-black text-stone-800 block">
-                  روش تحویل کالا:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {(['in_person', 'post', 'courier'] as DeliveryMethodType[]).map((method) => {
-                    const isAllowed = allowedMethods.includes(method);
-                    return (
-                      <button
-                        key={method}
-                        type="button"
-                        disabled={!isAllowed}
-                        onClick={() => setDeliveryMethod(method)}
-                        className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-xs font-black flex items-center justify-center gap-2 transition-colors ${
-                          !isAllowed
-                            ? 'bg-stone-100 text-stone-300 border-stone-200 cursor-not-allowed'
-                            : effectiveDeliveryMethod === method
-                            ? 'bg-[#071E17] text-[#F3D078] border-[#071E17] shadow-xs cursor-pointer'
-                            : 'bg-white text-stone-800 border-stone-200 hover:bg-stone-50 cursor-pointer'
-                        }`}
-                      >
-                        {method === 'in_person' ? (
-                          <Store className="w-4 h-4 shrink-0" />
-                        ) : (
-                          <Truck className="w-4 h-4 shrink-0" />
-                        )}
-                        <span>{DELIVERY_LABELS[method]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {checkoutStep === 'delivery' ? (
+                <form onSubmit={handleStepOneSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-black text-stone-800 block">
+                      روش تحویل کالا:
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      {(['in_person', 'post', 'courier'] as DeliveryMethodType[]).map((method) => {
+                        const isAllowed = allowedMethods.includes(method);
+                        return (
+                          <button
+                            key={method}
+                            type="button"
+                            disabled={!isAllowed}
+                            onClick={() => setDeliveryMethod(method)}
+                            className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl border text-xs font-black flex items-center justify-center gap-2 transition-colors ${
+                              !isAllowed
+                                ? 'bg-stone-100 text-stone-300 border-stone-200 cursor-not-allowed'
+                                : effectiveDeliveryMethod === method
+                                ? 'bg-[#071E17] text-[#F3D078] border-[#071E17] shadow-xs cursor-pointer'
+                                : 'bg-white text-stone-800 border-stone-200 hover:bg-stone-50 cursor-pointer'
+                            }`}
+                          >
+                            {method === 'in_person' ? (
+                              <Store className="w-4 h-4 shrink-0" />
+                            ) : (
+                              <Truck className="w-4 h-4 shrink-0" />
+                            )}
+                            <span>{DELIVERY_LABELS[method]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-              {effectiveDeliveryMethod === 'in_person' ? (
-                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 font-bold">
-                  نشانی تحویل حضوری:{' '}
-                  {welfarePortalConfig.contactsConfig?.address ||
-                    'قم، مجتمع فقه و حقوق اسلامی، واحد امور رفاهی'}
-                </div>
+                  {effectiveDeliveryMethod === 'in_person' ? (
+                    <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 font-bold">
+                      نشانی تحویل حضوری:{' '}
+                      {welfarePortalConfig.contactsConfig?.address ||
+                        'قم، مجتمع فقه و حقوق اسلامی، واحد امور رفاهی'}
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-black text-stone-800 block">
+                        نشانی دقیق تحویل و کد پستی <span className="text-rose-500">*</span>
+                      </label>
+                      <textarea
+                        rows={2}
+                        required
+                        value={deliveryAddress}
+                        onChange={(e) => setDeliveryAddress(e.target.value)}
+                        placeholder="استان، شهر، خیابان، پلاک، واحد و شماره تماس گیرنده..."
+                        className="w-full p-3.5 rounded-xl border border-stone-300 text-xs bg-white focus:border-[#071E17] outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {!checkoutConfig.paymentEnabled && (
+                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-1">
+                      <div className="font-black flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 shrink-0 text-amber-700" />
+                        <span>ثبت سفارش بدون نیاز به پرداخت و نیازمند تایید مدیر</span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-amber-900">
+                        مسیر درگاه پرداخت و بارگذاری فیش در حال حاضر توسط مدیریت غیرفعال شده است. با ثبت این سفارش، درخواست شما در وضعیت «در حال بررسی و تایید مدیر» قرار گرفته و پس از تایید نهایی قطعی خواهد شد.
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="w-full sm:w-auto min-h-[48px] px-8 py-2.5 rounded-2xl bg-[#071E17] hover:bg-[#0B2C22] text-[#F3D078] text-xs font-black flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                    >
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span>
+                        {submitting
+                          ? 'در حال ثبت سفارش...'
+                          : checkoutConfig.paymentEnabled
+                          ? 'ادامه به مرحله پرداخت'
+                          : 'ثبت سفارش (در انتظار تایید مدیر)'}
+                      </span>
+                    </button>
+                  </div>
+                </form>
               ) : (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-stone-800 block">
-                    نشانی دقیق تحویل و کد پستی <span className="text-rose-500">*</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="استان، شهر، خیابان، پلاک، واحد و شماره تماس گیرنده..."
-                    className="w-full p-3.5 rounded-xl border border-stone-300 text-xs bg-white focus:border-[#071E17] outline-none"
-                  />
+                <div className="space-y-5">
+                  {/* Payment Method Selector */}
+                  {!checkoutConfig.allowGateway && !checkoutConfig.allowReceiptUpload ? (
+                    <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold">
+                      هیچ روش پرداختی توسط مدیر فعال نیست. لطفاً با امور رفاهی تماس بگیرید.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {checkoutConfig.allowGateway && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPaymentMethod('gateway')}
+                            className={`p-4 rounded-2xl border-2 text-right transition-all cursor-pointer flex items-start gap-3 ${
+                              selectedPaymentMethod === 'gateway'
+                                ? 'border-[#071E17] bg-emerald-50/70 shadow-xs'
+                                : 'border-stone-200 bg-white hover:bg-stone-50'
+                            }`}
+                          >
+                            <div className="w-10 h-10 rounded-xl bg-[#071E17] text-[#F3D078] flex items-center justify-center shrink-0">
+                              <CreditCard className="w-5 h-5" />
+                            </div>
+                            <div className="space-y-1">
+                              <div className="text-xs font-black text-[#071E17]">
+                                پرداخت آنلاین (درگاه بانکی)
+                              </div>
+                              <p className="text-[11px] text-stone-600 leading-relaxed">
+                                تسویه آنی و ثبت قطعی سفارش بدون نیاز به بررسی و تایید دستی مدیر
+                              </p>
+                            </div>
+                          </button>
+                        )}
+
+                        {checkoutConfig.allowReceiptUpload && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPaymentMethod('receipt')}
+                            className={`p-4 rounded-2xl border-2 text-right transition-all cursor-pointer flex items-start gap-3 ${
+                              selectedPaymentMethod === 'receipt'
+                                ? 'border-[#071E17] bg-amber-50/70 shadow-xs'
+                                : 'border-stone-200 bg-white hover:bg-stone-50'
+                            }`}
+                          >
+                            <div className="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                              <ReceiptText className="w-5 h-5" />
+                            </div>
+                            <div className="space-y-1">
+                              <div className="text-xs font-black text-[#071E17]">
+                                کارت به کارت و ارسال فیش واریز
+                              </div>
+                              <p className="text-[11px] text-stone-600 leading-relaxed">
+                                واریز وجه به کارت تعاونی و بارگذاری تصویر فیش جهت بررسی و تایید مدیر
+                              </p>
+                            </div>
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedPaymentMethod === 'gateway' && checkoutConfig.allowGateway ? (
+                        <div className="p-5 rounded-2xl bg-white border border-emerald-200 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                            <div>
+                              <h3 className="text-xs sm:text-sm font-black text-[#071E17]">
+                                خلاصه تراکنش درگاه پرداخت اینترنتی
+                              </h3>
+                              <p className="text-[11px] text-stone-500 mt-0.5">
+                                تحویل: {DELIVERY_LABELS[effectiveDeliveryMethod]}
+                              </p>
+                            </div>
+                            <span className="text-base font-black text-emerald-800 tabular-nums">
+                              {toPersianNumbers(cartTotal.toLocaleString('fa-IR'))} تومان
+                            </span>
+                          </div>
+
+                          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 text-emerald-950 text-xs">
+                            <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5" />
+                            <span>
+                              پس از تکمیل پرداخت از طریق درگاه آنلاین، سفارش شما بلافاصله قطعی شده و بدون نیاز به تایید ادمین به صف آماده‌سازی ارسال وارد می‌شود.
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setCheckoutStep('delivery')}
+                              className="min-h-[44px] px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <ArrowRight className="w-4 h-4 shrink-0" />
+                              <span>بازگشت به مرحله قبل</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => submitFinalOrder('gateway')}
+                              className="min-h-[48px] px-7 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black flex items-center gap-2 whitespace-nowrap cursor-pointer shadow-sm"
+                            >
+                              <CreditCard className="w-4 h-4 shrink-0" />
+                              <span>
+                                {submitting
+                                  ? 'در حال اتصال و ثبت تراکنش...'
+                                  : `پرداخت آنلاین (${toPersianNumbers(cartTotal.toLocaleString('fa-IR'))} تومان)`}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="p-5 rounded-2xl bg-white border border-amber-200 space-y-4">
+                          {/* Bank Card Instructions */}
+                          <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-black text-amber-950">
+                                مشخصات کارت جهت واریز کارت به کارت
+                              </span>
+                              <span className="text-[11px] font-bold text-amber-800">
+                                {checkoutConfig.bankName}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-xl border border-amber-200">
+                              <span className="text-xs font-bold text-stone-600">
+                                به نام: {checkoutConfig.bankCardOwner}
+                              </span>
+                              <span className="text-sm sm:text-base font-black text-[#071E17] font-mono tracking-wider tabular-nums" dir="ltr">
+                                {checkoutConfig.bankCardNumber}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-amber-900 leading-relaxed">
+                              {checkoutConfig.paymentInstructions}
+                            </p>
+                          </div>
+
+                          {/* Upload Receipt */}
+                          <div className="space-y-2">
+                            <label className="text-xs font-black text-stone-800 block">
+                              بارگذاری تصویر یا فایل PDF فیش واریزی <span className="text-rose-500">*</span>
+                            </label>
+                            {receiptUrl ? (
+                              <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-2 text-xs font-bold text-emerald-950 min-w-0">
+                                  <FileCheck2 className="w-4 h-4 shrink-0 text-emerald-700" />
+                                  <span className="truncate">{receiptFileName || 'فیش واریزی بارگذاری شد'}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setReceiptUrl('');
+                                    setReceiptFileName('');
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>حذف</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <label className="flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 hover:bg-stone-100/70 transition-colors cursor-pointer text-center gap-1.5">
+                                <Upload className="w-5 h-5 text-stone-500" />
+                                <span className="text-xs font-bold text-stone-700">
+                                  {uploadingReceipt
+                                    ? 'در حال بارگذاری فیش در سرور...'
+                                    : 'برای انتخاب فایل فیش واریزی کلیک کنید (تصویر یا PDF)'}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/*,.pdf"
+                                  disabled={uploadingReceipt}
+                                  onChange={(e) => handleReceiptUpload(e.target.files?.[0])}
+                                  className="hidden"
+                                />
+                              </label>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setCheckoutStep('delivery')}
+                              className="min-h-[44px] px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <ArrowRight className="w-4 h-4 shrink-0" />
+                              <span>بازگشت به مرحله قبل</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={submitting || uploadingReceipt || !receiptUrl}
+                              onClick={() => submitFinalOrder('receipt')}
+                              className="min-h-[48px] px-7 py-2.5 rounded-2xl bg-[#071E17] hover:bg-[#0B2C22] disabled:opacity-50 text-[#F3D078] text-xs font-black flex items-center gap-2 whitespace-nowrap cursor-pointer"
+                            >
+                              <Send className="w-4 h-4 shrink-0" />
+                              <span>
+                                {submitting ? 'در حال ارسال فیش و ثبت...' : 'ارسال فیش و ثبت سفارش'}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
-
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full sm:w-auto min-h-[48px] px-8 py-2.5 rounded-2xl bg-[#071E17] hover:bg-[#0B2C22] text-[#F3D078] text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Send className="w-4 h-4 shrink-0" />
-                  <span>{submitting ? 'در حال ثبت سفارش...' : 'ثبت قطعی سفارش تعاونی'}</span>
-                </button>
-              </div>
-            </form>
+            </div>
           )}
         </div>
       ) : (
-        <div className="rounded-[26px] border border-[#E2DAC3] bg-white p-5 sm:p-7 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3.5">
-            <h2 className="text-sm sm:text-base font-black text-[#071E17]">
-              سوابق سفارش‌های اقلام مصرفی من
-            </h2>
+        <div className="rounded-[26px] border border-[#E2DAC3] bg-white p-5 sm:p-7 shadow-2xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-[#071E17]">
+                سوابق و وضعیت سفارش‌های اقلام مصرفی من
+              </h2>
+              <p className="text-[11px] text-stone-500 mt-0.5">
+                پیگیری وضعیت تایید مدیر، پرداخت، کد رهگیری پستی و فیش‌های ارسالی
+              </p>
+            </div>
             <span className="text-xs font-bold text-stone-500 tabular-nums">
               {toPersianNumbers(myOrders.length)} سفارش
             </span>
           </div>
 
-          {myOrders.length === 0 ? (
+          {/* Filter Chips */}
+          {myOrders.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1">
+              {[
+                { id: 'all' as const, label: `همه (${toPersianNumbers(orderCounts.all)})` },
+                { id: 'pending' as const, label: `در حال بررسی و تایید (${toPersianNumbers(orderCounts.pending)})` },
+                { id: 'approved' as const, label: `تایید و قطعی‌شده (${toPersianNumbers(orderCounts.approved)})` },
+                { id: 'gateway' as const, label: `پرداخت درگاه (${toPersianNumbers(orderCounts.gateway)})` },
+                { id: 'rejected' as const, label: `رد شده (${toPersianNumbers(orderCounts.rejected)})` },
+              ].map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setOrderFilter(chip.id)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition-colors tabular-nums ${
+                    orderFilter === chip.id
+                      ? 'bg-[#071E17] text-[#F3D078]'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {filteredOrders.length === 0 ? (
             <div className="py-12 text-center text-stone-400 text-xs font-bold">
-              تاکنون سفارشی ثبت نکرده‌اید.
+              {myOrders.length === 0
+                ? 'تاکنون سفارشی ثبت نکرده‌اید.'
+                : 'سفارشی با فیلتر انتخاب‌شده یافت نشد.'}
             </div>
           ) : (
             <div className="space-y-3">
-              {myOrders.map((ord) => (
-                <div
-                  key={ord.id}
-                  className="p-4 sm:p-5 rounded-2xl border border-stone-200/85 bg-[#FCFCF9] space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-xs sm:text-sm font-black text-[#071E17] tabular-nums">
-                      سفارش {ord.trackingCode || ord.id.slice(0, 8)} ·{' '}
-                      {toPersianNumbers(ord.totalAmount.toLocaleString('fa-IR'))} تومان
+              {filteredOrders.map((ord) => {
+                const approvalMeta = getOrderApprovalMeta(ord);
+                const shippingMeta = normalizeShippingLabel(ord);
+
+                const approvalBadgeCls =
+                  approvalMeta.tone === 'amber'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : approvalMeta.tone === 'rose'
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : approvalMeta.tone === 'emerald'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-sky-50 border-sky-200 text-sky-900';
+
+                const shippingBadgeCls =
+                  shippingMeta.tone === 'emerald'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : shippingMeta.tone === 'sky'
+                    ? 'bg-sky-50 border-sky-200 text-sky-900'
+                    : shippingMeta.tone === 'rose'
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : shippingMeta.tone === 'amber'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-stone-100 border-stone-200 text-stone-700';
+
+                return (
+                  <div
+                    key={ord.id}
+                    className="p-4 sm:p-5 rounded-2xl border border-stone-200/85 bg-[#FCFCF9] space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs sm:text-sm font-black text-[#071E17] tabular-nums">
+                        سفارش {ord.trackingCode || ord.id.slice(0, 8)} ·{' '}
+                        {toPersianNumbers(ord.totalAmount.toLocaleString('fa-IR'))} تومان
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-black inline-flex items-center gap-1 ${approvalBadgeCls}`}>
+                          {approvalMeta.tone === 'amber' ? (
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                          ) : approvalMeta.tone === 'rose' ? (
+                            <XCircle className="w-3.5 h-3.5 shrink-0" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span>{approvalMeta.label}</span>
+                        </span>
+
+                        <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-black ${shippingBadgeCls}`}>
+                          {shippingMeta.label}
+                        </span>
+                      </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-black">
-                      {ord.shippingStatus ||
-                        (ord.status === 'delivered'
-                          ? 'تحویل داده شد'
-                          : ord.status === 'dispatched'
-                          ? 'ارسال شده'
-                          : 'در حال آماده‌سازی')}
-                    </span>
-                  </div>
 
-                  <div className="text-xs text-stone-600">
-                    اقلام:{' '}
-                    {(ord.items || [])
-                      .map((it) => `${it.title} (${toPersianNumbers(it.quantity)})`)
-                      .join(' · ')}
-                  </div>
+                    <div className="text-xs text-stone-700 leading-relaxed">
+                      اقلام:{' '}
+                      {(ord.items || [])
+                        .map((it) => `${it.title} (${toPersianNumbers(it.quantity)} عدد)`)
+                        .join(' · ')}
+                    </div>
 
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-500 pt-2 border-t border-stone-200/70 tabular-nums">
-                    <span>
-                      روش تحویل:{' '}
-                      {DELIVERY_LABELS[(ord.deliveryMethod as DeliveryMethodType) || 'post']}
-                    </span>
-                    <span>تاریخ: {formatIsoToJalali(ord.createdAt)}</span>
-                    {ord.postalTrackingCode && (
-                      <span className="font-black text-[#071E17]">
-                        کد رهگیری مرسوله: {ord.postalTrackingCode}
-                      </span>
+                    {ord.adminReviewNote && (
+                      <div
+                        className={`p-3 rounded-xl border text-xs ${
+                          ord.approvalStatus === 'rejected'
+                            ? 'bg-rose-50/70 border-rose-200 text-rose-900'
+                            : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                        }`}
+                      >
+                        <span className="font-black">یادداشت بررسی مدیر: </span>
+                        <span>{ord.adminReviewNote}</span>
+                      </div>
                     )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-stone-500 pt-2 border-t border-stone-200/70 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span>
+                          روش پرداخت:{' '}
+                          {ord.paymentMethod === 'receipt'
+                            ? 'کارت به کارت (فیش)'
+                            : ord.paymentMethod === 'none'
+                            ? 'بدون پرداخت (بررسی مدیر)'
+                            : 'درگاه پرداخت آنلاین'}
+                        </span>
+                        <span>
+                          تحویل:{' '}
+                          {DELIVERY_LABELS[(ord.deliveryMethod as DeliveryMethodType) || 'post']}
+                        </span>
+                        <span>تاریخ: {formatIsoToJalali(ord.createdAt)}</span>
+                        {ord.gatewayRef && (
+                          <span className="font-mono font-bold text-[#071E17]">
+                            مرجع درگاه: {ord.gatewayRef}
+                          </span>
+                        )}
+                        {ord.postalTrackingCode && (
+                          <span className="font-black text-[#071E17]">
+                            کد رهگیری مرسوله: {ord.postalTrackingCode}
+                          </span>
+                        )}
+                      </div>
+
+                      {ord.receiptUrl && (
+                        <button
+                          type="button"
+                          disabled={downloadingOrderId === ord.id}
+                          onClick={() => handleDownloadReceipt(ord)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-800 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {downloadingOrderId === ord.id ? 'در حال دریافت...' : 'مشاهده فیش واریزی'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

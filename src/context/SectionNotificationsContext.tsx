@@ -18,6 +18,7 @@ import {
 export interface SectionNotificationsContextType {
   allNotifications: SectionNotificationItem[];
   unreadNotifications: SectionNotificationItem[];
+  seenNotifications: SectionNotificationItem[];
   totalUnreadCount: number;
   unreadCountBySection: Record<NotifiableSectionId, number>;
   hasAlertBySection: Record<NotifiableSectionId, boolean>;
@@ -51,7 +52,7 @@ function readSeenSet(userId?: string): Set<string> {
 function writeSeenSet(userId: string | undefined, signatures: Set<string>) {
   if (!userId || typeof window === 'undefined') return;
   try {
-    const trimmed = Array.from(signatures).slice(-350);
+    const trimmed = Array.from(signatures).slice(-500);
     window.localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(trimmed));
   } catch {
     // ignore storage quota errors
@@ -70,17 +71,56 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
     recreationRegistrations,
     myFundMembership,
     myFundPayments,
+    consumableOrders,
   } = useWelfare();
   const { researchMentorships, synergyPosts } = useResearchAndRulings();
 
   const [mySynergyPosts, setMySynergyPosts] = useState<SynergyPost[]>([]);
   const [seenSignatures, setSeenSignatures] = useState<Set<string>>(() => readSeenSet(currentUser?.id));
+  const [seenSyncedUserId, setSeenSyncedUserId] = useState<string | null>(null);
   const [sessionDismissedSigs, setSessionDismissedSigs] = useState<Set<string>>(() => new Set());
   const navigatorRef = useRef<((sectionId: NotifiableSectionId) => void) | null>(null);
 
   useEffect(() => {
-    setSeenSignatures(readSeenSet(currentUser?.id));
+    const uid = currentUser?.id;
     setSessionDismissedSigs(new Set());
+    if (!uid) {
+      setSeenSignatures(new Set());
+      setSeenSyncedUserId(null);
+      return;
+    }
+
+    const localSet = readSeenSet(uid);
+    setSeenSignatures(localSet);
+    setSeenSyncedUserId(null);
+
+    let cancelled = false;
+    api
+      .getMySeenNotifications()
+      .then((res) => {
+        if (cancelled) return;
+        const serverSigs = Array.isArray(res?.signatures) ? res.signatures.map(String) : [];
+        const merged = new Set<string>([...localSet, ...serverSigs]);
+        setSeenSignatures(merged);
+        writeSeenSet(uid, merged);
+        // Sync back any local-only signatures not yet persisted on server
+        if (localSet.size > 0) {
+          const localOnly = Array.from(localSet).filter((s) => !serverSigs.includes(s));
+          if (localOnly.length > 0) {
+            api.markMyNotificationsSeen(localOnly).catch(() => {});
+          }
+        }
+        setSeenSyncedUserId(uid);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSeenSyncedUserId(uid);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser?.id]);
 
   const refreshSynergyNotifications = useCallback(async () => {
@@ -134,6 +174,7 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
         recreationRegistrations,
         myFundMembership,
         myFundPayments,
+        consumableOrders,
       }),
     [
       currentUser,
@@ -151,11 +192,17 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
       recreationRegistrations,
       myFundMembership,
       myFundPayments,
+      consumableOrders,
     ]
   );
 
   const unreadNotifications = useMemo(
     () => allNotifications.filter((n) => !seenSignatures.has(n.signature)),
+    [allNotifications, seenSignatures]
+  );
+
+  const seenNotifications = useMemo(
+    () => allNotifications.filter((n) => seenSignatures.has(n.signature)),
     [allNotifications, seenSignatures]
   );
 
@@ -198,6 +245,14 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
     [unreadCountBySection]
   );
 
+  const syncSignaturesToServer = useCallback(
+    (sigs: string[]) => {
+      if (!currentUser?.id || sigs.length === 0) return;
+      api.markMyNotificationsSeen(sigs).catch(() => {});
+    },
+    [currentUser?.id]
+  );
+
   const markNotificationSeen = useCallback(
     (signature: string) => {
       if (!signature) return;
@@ -208,8 +263,9 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
         writeSeenSet(currentUser?.id, next);
         return next;
       });
+      syncSignaturesToServer([signature]);
     },
-    [currentUser?.id]
+    [currentUser?.id, syncSignaturesToServer]
   );
 
   const markSectionSeen = useCallback(
@@ -236,19 +292,22 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
         }
         return prev;
       });
+      syncSignaturesToServer(targetSigs);
     },
-    [allNotifications, currentUser?.id]
+    [allNotifications, currentUser?.id, syncSignaturesToServer]
   );
 
   const markAllSeen = useCallback(() => {
     if (allNotifications.length === 0) return;
+    const allSigs = allNotifications.map((n) => n.signature);
     setSeenSignatures((prev) => {
       const next = new Set(prev);
-      for (const n of allNotifications) next.add(n.signature);
+      for (const sig of allSigs) next.add(sig);
       writeSeenSet(currentUser?.id, next);
       return next;
     });
-  }, [allNotifications, currentUser?.id]);
+    syncSignaturesToServer(allSigs);
+  }, [allNotifications, currentUser?.id, syncSignaturesToServer]);
 
   const dismissPopup = useCallback((signature: string) => {
     setSessionDismissedSigs((prev) => {
@@ -259,9 +318,9 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
   }, []);
 
   const activePopup = useMemo(() => {
-    if (!currentUser) return null;
+    if (!currentUser || seenSyncedUserId !== currentUser.id) return null;
     return unreadNotifications.find((n) => !sessionDismissedSigs.has(n.signature)) || null;
-  }, [currentUser, unreadNotifications, sessionDismissedSigs]);
+  }, [currentUser, seenSyncedUserId, unreadNotifications, sessionDismissedSigs]);
 
   const registerSectionNavigator = useCallback((navigatorFn: (sectionId: NotifiableSectionId) => void) => {
     navigatorRef.current = navigatorFn;
@@ -288,6 +347,7 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
     () => ({
       allNotifications,
       unreadNotifications,
+      seenNotifications,
       totalUnreadCount: unreadNotifications.length,
       unreadCountBySection,
       hasAlertBySection,
@@ -304,6 +364,7 @@ export const SectionNotificationsProvider: React.FC<{ children: React.ReactNode 
     [
       allNotifications,
       unreadNotifications,
+      seenNotifications,
       unreadCountBySection,
       hasAlertBySection,
       getNavAlertCount,

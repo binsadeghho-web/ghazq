@@ -358,5 +358,51 @@ export function createUserRouter(): Router {
     }
   });
 
+  // Per-user persisted seen notification signatures (cross-session / cross-browser)
+  router.get('/me/seen-notifications', async (req: Request, res: Response, next) => {
+    try {
+      const u = getCurrentUser(req);
+      const key = `user_seen_notifications:${u.id}`;
+      const record = await adminSettingsRepo.getRecord<{ signatures?: string[]; updatedAt?: string }>(key);
+      const signatures = Array.isArray(record?.value?.signatures)
+        ? record.value.signatures.map((s) => String(s)).filter(Boolean).slice(-500)
+        : [];
+      res.json({ signatures, updatedAt: record?.value?.updatedAt || null });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/me/seen-notifications', async (req: Request, res: Response, next) => {
+    try {
+      const u = getCurrentUser(req);
+      const incomingRaw = Array.isArray(req.body?.signatures) ? req.body.signatures : [];
+      const incoming = incomingRaw
+        .map((s: unknown) => (typeof s === 'string' ? s.trim() : ''))
+        .filter((s: string) => s.length > 0 && s.length <= 300)
+        .slice(-200);
+
+      const key = `user_seen_notifications:${u.id}`;
+      const existing = await adminSettingsRepo.getRecord<{ signatures?: string[]; updatedAt?: string }>(key);
+      const existingSigs = Array.isArray(existing?.value?.signatures)
+        ? existing.value.signatures.map((s) => String(s)).filter(Boolean)
+        : [];
+
+      const merged = Array.from(new Set([...existingSigs, ...incoming])).slice(-500);
+      const payload = { signatures: merged, updatedAt: new Date().toISOString() };
+
+      await adminSettingsRepo.saveSetting(
+        key,
+        payload,
+        'Per-user acknowledged notification signatures',
+        u.fullName
+      );
+
+      res.json(payload);
+    } catch (err) {
+      next(err);
+    }
+  });
+
   return router;
 }

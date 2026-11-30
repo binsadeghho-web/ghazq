@@ -84,7 +84,13 @@ export interface WelfareContextType {
   placeConsumableOrder: (
     items: { itemId: string; title: string; quantity: number; unitPrice: number }[],
     deliveryAddress: string,
-    deliveryMethod?: DeliveryMethodType
+    deliveryMethod?: DeliveryMethodType,
+    paymentOptions?: { paymentMethod?: 'gateway' | 'receipt' | 'none'; receiptUrl?: string }
+  ) => Promise<ConsumableOrder>;
+  reviewConsumableOrder: (
+    orderId: string,
+    decision: 'approve' | 'reject',
+    note?: string
   ) => Promise<ConsumableOrder>;
   submitProductProposal: (data: Omit<MemberProductProposal, 'id' | 'status' | 'createdAt'>) => Promise<void>;
   updateConsumableStock: (itemId: string, newStock: number) => Promise<void>;
@@ -286,6 +292,15 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
             ? prev.map((w) => (w.id === resourceId ? { ...w, ...updates, version: version || ((w as any).version || 1) + 1 } : w))
             : [updates as WelfareRequest, ...prev]
         );
+      } else if (resourceId && updates && typeof updates === 'object' && event.type === 'welfare.order_updated') {
+        const ord = updates as ConsumableOrder;
+        if (isOrgRole || ord.applicantId === currentUser.id) {
+          setConsumableOrders((prev) =>
+            prev.some((o) => o.id === resourceId)
+              ? prev.map((o) => (o.id === resourceId ? { ...o, ...ord } : o))
+              : [ord, ...prev]
+          );
+        }
       } else {
         refreshWelfare();
       }
@@ -353,6 +368,10 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
         ...welfarePortalConfig.fundConfig,
         ...(updates.fundConfig || {}),
       },
+      consumablesCheckoutConfig: {
+        ...(welfarePortalConfig.consumablesCheckoutConfig || DEFAULT_WELFARE_PORTAL_CONFIG.consumablesCheckoutConfig!),
+        ...(updates.consumablesCheckoutConfig || {}),
+      },
     };
     const saved = await api.updateWelfarePortalConfig(merged);
     setWelfarePortalConfig(saved);
@@ -418,15 +437,29 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
     async (
       items: { itemId: string; title: string; quantity: number; unitPrice: number }[],
       deliveryAddress: string,
-      deliveryMethod: DeliveryMethodType = 'post'
+      deliveryMethod: DeliveryMethodType = 'post',
+      paymentOptions?: { paymentMethod?: 'gateway' | 'receipt' | 'none'; receiptUrl?: string }
     ) => {
-      const created = await api.placeConsumableOrder(items, deliveryAddress, deliveryMethod);
+      const created = await api.placeConsumableOrder(items, deliveryAddress, deliveryMethod, paymentOptions);
       setConsumableOrders((prev) => [created, ...prev]);
       // Refresh consumables to get updated stock from MySQL
       api.getConsumables().then((list) => Array.isArray(list) && setConsumables(list)).catch(() => {});
       return created;
     },
     []
+  );
+
+  const reviewConsumableOrder = useCallback(
+    async (orderId: string, decision: 'approve' | 'reject', note?: string) => {
+      const target = consumableOrders.find((o) => o.id === orderId);
+      const updated = await api.reviewConsumableOrder(orderId, decision, note, target?.version || 1);
+      setConsumableOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...updated } : o)));
+      if (decision === 'reject') {
+        api.getConsumables().then((list) => Array.isArray(list) && setConsumables(list)).catch(() => {});
+      }
+      return updated;
+    },
+    [consumableOrders]
   );
 
   const submitProductProposal = useCallback(async (data: Omit<MemberProductProposal, 'id' | 'status' | 'createdAt'>) => {
@@ -658,6 +691,7 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
       payFundFee,
       reviewFundPayment,
       placeConsumableOrder,
+      reviewConsumableOrder,
       submitProductProposal,
       updateConsumableStock,
       updateConsumableItem,
@@ -708,6 +742,7 @@ export const WelfareProvider: React.FC<{ children: React.ReactNode; currentUser?
       payFundFee,
       reviewFundPayment,
       placeConsumableOrder,
+      reviewConsumableOrder,
       submitProductProposal,
       updateConsumableStock,
       updateConsumableItem,

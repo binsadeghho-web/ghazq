@@ -44,13 +44,16 @@ export const Navbar: React.FC<NavbarProps> = ({
   const {
     allNotifications,
     unreadNotifications,
+    seenNotifications,
     totalUnreadCount,
     markAllSeen,
+    markNotificationSeen,
     navigateToSection,
   } = useSectionNotifications();
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [isIdentityCardOpen, setIsIdentityCardOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'seen'>('all');
   const notifRef = useRef<HTMLDivElement>(null);
   const completionPct = calculateProfileCompletion(currentUser, alumniProfileSettings).percentage;
 
@@ -181,34 +184,70 @@ export const Navbar: React.FC<NavbarProps> = ({
                     dir="rtl"
                     className="absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 overflow-hidden"
                   >
-                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/70">
-                      <span className="text-xs font-black text-slate-900 dark:text-white">
-                        اعلان‌های درخواست‌ها ({toPersianNumbers(totalUnreadCount)} خوانده‌نشده)
-                      </span>
-                      {totalUnreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={markAllSeen}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                        >
-                          <CheckCheck className="w-3.5 h-3.5" />
-                          <span>خوانده شد</span>
-                        </button>
-                      )}
+                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 space-y-2.5 bg-slate-50 dark:bg-slate-800/70">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-slate-900 dark:text-white">
+                          تاریخچه و اعلان‌های درخواست‌ها ({toPersianNumbers(totalUnreadCount)} جدید)
+                        </span>
+                        {totalUnreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={markAllSeen}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer whitespace-nowrap"
+                          >
+                            <CheckCheck className="w-3.5 h-3.5" />
+                            <span>خوانده شد</span>
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 bg-slate-200/70 dark:bg-slate-900/80 p-1 rounded-xl">
+                        {[
+                          { id: 'all' as const, label: `همه (${toPersianNumbers(allNotifications.length)})` },
+                          { id: 'unread' as const, label: `جدید (${toPersianNumbers(unreadNotifications.length)})` },
+                          { id: 'seen' as const, label: `مشاهده‌شده (${toPersianNumbers(seenNotifications.length)})` },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setNotifFilter(tab.id)}
+                            className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                              notifFilter === tab.id
+                                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                      {allNotifications.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-slate-400">
-                          اعلان جدیدی برای نمایش وجود ندارد.
-                        </div>
-                      ) : (
-                        allNotifications.slice(0, 12).map((item) => {
+                      {(() => {
+                        const list =
+                          notifFilter === 'unread'
+                            ? unreadNotifications
+                            : notifFilter === 'seen'
+                            ? seenNotifications
+                            : allNotifications;
+                        if (list.length === 0) {
+                          return (
+                            <div className="py-8 text-center text-xs text-slate-400">
+                              {notifFilter === 'seen'
+                                ? 'هنوز اعلانی به عنوان مشاهده‌شده ثبت نشده است.'
+                                : notifFilter === 'unread'
+                                ? 'اعلان خوانده‌نشده‌ای وجود ندارد.'
+                                : 'اعلانی برای نمایش وجود ندارد.'}
+                            </div>
+                          );
+                        }
+                        return list.slice(0, 40).map((item) => {
                           const isUnread = unreadNotifications.some(u => u.signature === item.signature);
                           return (
                             <button
                               key={item.signature}
                               type="button"
                               onClick={() => {
+                                markNotificationSeen(item.signature);
                                 setNotifOpen(false);
                                 if (onSelectSection) {
                                   onSelectSection(item.sectionId as NavTabId);
@@ -221,8 +260,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                             >
                               <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${isUnread ? 'bg-rose-600 animate-pulse' : 'bg-slate-300 dark:bg-slate-600'}`} />
                               <div className="min-w-0 flex-1">
-                                <div className="text-[10px] font-black text-emerald-700 dark:text-emerald-400">
-                                  {item.sectionTitle}
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-400">
+                                    {item.sectionTitle}
+                                  </span>
+                                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap ${
+                                    isUnread
+                                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+                                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                                  }`}>
+                                    {isUnread ? 'جدید' : 'مشاهده‌شده'}
+                                  </span>
                                 </div>
                                 <div className="text-xs font-black text-slate-900 dark:text-white mt-0.5">
                                   {item.title}
@@ -233,8 +281,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                               </div>
                             </button>
                           );
-                        })
-                      )}
+                        });
+                      })()}
                     </div>
                   </div>
                 )}

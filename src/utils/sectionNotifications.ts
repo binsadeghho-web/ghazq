@@ -1,5 +1,6 @@
 import {
   CartableRequest,
+  ConsumableOrder,
   CounselingRequest,
   CourseEnrollment,
   CourseInstallmentRecord,
@@ -53,6 +54,7 @@ export interface ComputeNotificationsInput {
   recreationRegistrations: WelfareRecreationRegistration[];
   myFundMembership: WelfareFundMembership | null;
   myFundPayments: WelfareFundPayment[];
+  consumableOrders?: ConsumableOrder[];
 }
 
 export const SECTION_LABELS: Record<NotifiableSectionId, string> = {
@@ -424,6 +426,45 @@ export function computeUserSectionNotifications(
       message: `فیش واریزی دوره «${fp.periodLabel}» ${fp.status === 'verified' ? 'تایید' : 'رد'} شد.`,
       timestamp: fp.reviewedAt || fp.createdAt,
       priority: 'normal',
+    });
+  }
+
+  for (const ord of input.consumableOrders || []) {
+    if (ord.applicantId !== uid) continue;
+    const isApproved = ord.approvalStatus === 'approved';
+    const isRejected = ord.approvalStatus === 'rejected';
+    const hasTracking = Boolean(safeTrim(ord.postalTrackingCode));
+    const isShippedOrDelivered = ord.status === 'dispatched' || ord.status === 'delivered';
+    if (!isApproved && !isRejected && !hasTracking && !isShippedOrDelivered) continue;
+
+    let title = 'به‌روزرسانی وضعیت سفارش اقلام مصرفی';
+    let message = `سفارش «${ord.trackingCode || ord.id.slice(0, 8)}» به‌روزرسانی شد.`;
+    if (isRejected) {
+      title = 'سفارش اقلام مصرفی تایید نشد';
+      message = `سفارش «${ord.trackingCode || ord.id.slice(0, 8)}» رد شد${ord.adminReviewNote ? `: ${ord.adminReviewNote}` : '.'}`;
+    } else if (hasTracking) {
+      title = 'مرسوله اقلام مصرفی ارسال شد';
+      message = `سفارش «${ord.trackingCode || ord.id.slice(0, 8)}» به پست تحویل شد (کد رهگیری: ${ord.postalTrackingCode}).`;
+    } else if (ord.status === 'delivered') {
+      title = 'سفارش اقلام مصرفی تحویل داده شد';
+      message = `سفارش «${ord.trackingCode || ord.id.slice(0, 8)}» با موفقیت تحویل گردید.`;
+    } else if (ord.status === 'dispatched') {
+      title = 'سفارش اقلام مصرفی در حال ارسال است';
+      message = `سفارش «${ord.trackingCode || ord.id.slice(0, 8)}» ارسال گردید.`;
+    } else if (isApproved) {
+      title = 'سفارش اقلام مصرفی تایید و قطعی شد';
+      message = `سفارش «${ord.trackingCode || ord.id.slice(0, 8)}» پس از بررسی توسط مدیر تایید قطعی شد و در صف آماده‌سازی قرار گرفت.`;
+    }
+
+    items.push({
+      id: `notif_welfare_order_${ord.id}`,
+      signature: `welfare_order:${ord.id}:${ord.approvalStatus || 'not_required'}:${ord.status}:${ord.postalTrackingCode || ''}:${ord.adminReviewNote || ''}:${ord.reviewedAt || ''}`,
+      sectionId: 'welfare',
+      sectionTitle: SECTION_LABELS.welfare,
+      title,
+      message,
+      timestamp: ord.reviewedAt || ord.createdAt,
+      priority: isApproved || isRejected || hasTracking ? 'high' : 'normal',
     });
   }
 

@@ -108,6 +108,9 @@ export const AdminWelfareSuite: React.FC<AdminWelfareSuiteProps> = ({
   const pendingRecreation = (recreationRegistrations || []).filter(
     (r) => r.status === 'pending_review'
   ).length;
+  const pendingOrderApprovals = consumableOrders.filter(
+    (o) => o.approvalStatus === 'pending_admin_approval'
+  ).length;
 
   const syncMobileShowcaseFlags = (nextModules: typeof modulesDraft) => {
     const mobileCfg = crextioConfig.mobileConfig;
@@ -186,7 +189,10 @@ export const AdminWelfareSuite: React.FC<AdminWelfareSuiteProps> = ({
       id: 'consumables',
       label: '۴. اقلام مصرفی و سفارش‌ها',
       icon: ShoppingBag,
-      badge: `${toPersianNumbers(consumables.length)} قلم · ${toPersianNumbers(consumableOrders.length)} سفارش`,
+      badge:
+        pendingOrderApprovals > 0
+          ? `${toPersianNumbers(pendingOrderApprovals)} نیازمند تایید · ${toPersianNumbers(consumableOrders.length)} سفارش`
+          : `${toPersianNumbers(consumables.length)} قلم · ${toPersianNumbers(consumableOrders.length)} سفارش`,
     },
     {
       id: 'installment_sales',

@@ -81,9 +81,11 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
   const {
     allNotifications,
     unreadNotifications,
+    seenNotifications,
     totalUnreadCount,
     getNavAlertCount,
     markSectionSeen,
+    markNotificationSeen,
     markAllSeen,
     registerSectionNavigator,
   } = useSectionNotifications();
@@ -92,6 +94,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
   const [servicesSheetOpen, setServicesSheetOpen] = useState<boolean>(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState<boolean>(false);
   const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'seen'>('all');
   const [isCustomizerOpen, setIsCustomizerOpen] = useState<boolean>(false);
   const [customizerInitialTab, setCustomizerInitialTab] = useState<CustomizerTab>('modules');
   const [customizerInitialNavSubTab, setCustomizerInitialNavSubTab] = useState<NavSubTab>('vertical');
@@ -547,34 +550,70 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                       onClick={() => setNotificationsOpen(false)}
                     />
                     <div className="fixed inset-x-3 top-20 sm:top-auto sm:inset-x-auto sm:absolute sm:left-0 sm:mt-3 sm:w-96 bg-[#FCFCF9] rounded-3xl border border-[#DFD8C4] shadow-2xl p-4 text-stone-900 z-50 space-y-3">
-                      <div className="flex items-center justify-between pb-2 border-b border-[#ECE6D6]">
-                        <div className="flex items-center gap-2">
-                          <Bell className="w-4 h-4 text-[#071E17]" />
-                          <span className="text-xs font-black text-[#071E17]">اعلان‌ها و رویدادهای مجمع</span>
+                      <div className="space-y-2.5 pb-2.5 border-b border-[#ECE6D6]">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Bell className="w-4 h-4 text-[#071E17]" />
+                            <span className="text-xs font-black text-[#071E17]">اعلان‌ها و تاریخچه رویدادها</span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[11px] font-extrabold text-[#0C4A38] tabular-nums">
+                              {toPersianNumbers(totalUnreadCount)} پیام تازه
+                            </span>
+                            {totalUnreadCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={markAllSeen}
+                                className="text-[10px] font-black text-emerald-700 hover:underline cursor-pointer whitespace-nowrap"
+                              >
+                                همه خوانده شد
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] font-extrabold text-[#0C4A38] tabular-nums">
-                            {toPersianNumbers(totalUnreadCount)} پیام تازه
-                          </span>
-                          {totalUnreadCount > 0 && (
+
+                        <div className="flex items-center gap-1 bg-[#EFEADB] p-1 rounded-xl">
+                          {[
+                            { id: 'all' as const, label: `همه (${toPersianNumbers(allNotifications.length)})` },
+                            { id: 'unread' as const, label: `جدید (${toPersianNumbers(unreadNotifications.length)})` },
+                            { id: 'seen' as const, label: `مشاهده‌شده (${toPersianNumbers(seenNotifications.length)})` },
+                          ].map((tab) => (
                             <button
+                              key={tab.id}
                               type="button"
-                              onClick={markAllSeen}
-                              className="text-[10px] font-black text-emerald-700 hover:underline cursor-pointer"
+                              onClick={() => setNotifFilter(tab.id)}
+                              className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                                notifFilter === tab.id
+                                  ? 'bg-[#FCFCF9] text-[#071E17] shadow-xs'
+                                  : 'text-[#525E58] hover:text-[#071E17]'
+                              }`}
                             >
-                              همه خوانده شد
+                              {tab.label}
                             </button>
-                          )}
+                          ))}
                         </div>
                       </div>
 
                       <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                        {allNotifications.length === 0 ? (
-                          <div className="py-8 text-center text-xs text-[#525E58]">
-                            اعلان جدیدی برای درخواست‌های شما ثبت نشده است.
-                          </div>
-                        ) : (
-                          allNotifications.slice(0, 12).map((n) => {
+                        {(() => {
+                          const list =
+                            notifFilter === 'unread'
+                              ? unreadNotifications
+                              : notifFilter === 'seen'
+                              ? seenNotifications
+                              : allNotifications;
+                          if (list.length === 0) {
+                            return (
+                              <div className="py-8 text-center text-xs text-[#525E58]">
+                                {notifFilter === 'seen'
+                                  ? 'هنوز اعلانی به عنوان مشاهده‌شده ثبت نشده است.'
+                                  : notifFilter === 'unread'
+                                  ? 'اعلان خوانده‌نشده‌ای برای شما وجود ندارد.'
+                                  : 'اعلانی برای درخواست‌های شما ثبت نشده است.'}
+                              </div>
+                            );
+                          }
+                          return list.slice(0, 40).map((n) => {
                             const isUnread = unreadNotifications.some(u => u.signature === n.signature);
                             const targetNavMap: Record<string, string> = {
                               cartable: 'People',
@@ -591,6 +630,7 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                                 key={n.signature}
                                 type="button"
                                 onClick={() => {
+                                  markNotificationSeen(n.signature);
                                   setNotificationsOpen(false);
                                   navigateToCrextioNav(targetNavMap[n.sectionId] || 'Dashboard');
                                 }}
@@ -605,13 +645,17 @@ export const CrextioLayout: React.FC<CrextioLayoutProps> = ({ onToggleToPortalTh
                                     {isUnread && <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse shrink-0" />}
                                     <span className="truncate">{n.title}</span>
                                   </span>
-                                  <span className="text-[10px] text-[#0C4A38] font-bold shrink-0">{n.sectionTitle}</span>
+                                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
+                                    isUnread ? 'bg-rose-100 text-rose-700' : 'bg-[#EAE4D4] text-[#525E58]'
+                                  }`}>
+                                    {isUnread ? n.sectionTitle : 'مشاهده‌شده'}
+                                  </span>
                                 </div>
                                 <p className="text-[11px] text-[#525E58] mt-1 leading-relaxed line-clamp-2">{n.message}</p>
                               </button>
                             );
-                          })
-                        )}
+                          });
+                        })()}
                       </div>
 
                       <button

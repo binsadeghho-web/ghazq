@@ -334,7 +334,13 @@ export interface AppContextType {
   placeConsumableOrder: (
     items: { itemId: string; title: string; quantity: number; unitPrice: number }[],
     deliveryAddress: string,
-    deliveryMethod?: DeliveryMethodType
+    deliveryMethod?: DeliveryMethodType,
+    paymentOptions?: { paymentMethod?: 'gateway' | 'receipt' | 'none'; receiptUrl?: string }
+  ) => Promise<ConsumableOrder>;
+  reviewConsumableOrder: (
+    orderId: string,
+    decision: 'approve' | 'reject',
+    note?: string
   ) => Promise<ConsumableOrder>;
   submitProductProposal: (data: Omit<MemberProductProposal, 'id' | 'status' | 'createdAt'>) => Promise<void>;
   updateConsumableStock: (itemId: string, newStock: number) => Promise<void>;
@@ -678,6 +684,7 @@ const AppContextBridge: React.FC<{ children: React.ReactNode }> = ({ children })
     registerRecreationProgram: welfare.registerRecreationProgram,
     reviewRecreationRegistration: welfare.reviewRecreationRegistration,
     placeConsumableOrder: welfare.placeConsumableOrder,
+    reviewConsumableOrder: welfare.reviewConsumableOrder,
     submitProductProposal: welfare.submitProductProposal,
     updateConsumableStock: welfare.updateConsumableStock,
     updateConsumableItem: welfare.updateConsumableItem,

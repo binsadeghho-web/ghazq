@@ -421,23 +421,42 @@ export const WelfareCalculatorAndPostalSuite: React.FC<WelfareCalculatorAndPosta
             ) : (
               <div className="space-y-3">
                 {visibleOrders.map((ord: any) => {
-                  const shipStatus = ord.shippingStatus || 'preparing';
+                  const rawShip = String(ord.shippingStatus || 'preparing').trim();
+                  const shipStatus =
+                    rawShip === 'delivered' || rawShip.includes('تحویل نهایی') || rawShip.includes('تحویل داده')
+                      ? 'delivered'
+                      : rawShip === 'shipped' || rawShip.includes('ارسال') || rawShip.includes('پست')
+                      ? 'shipped'
+                      : 'preparing';
                   const trackingCode = ord.postalTrackingCode || '';
+                  const isPendingApproval = ord.approvalStatus === 'pending_admin_approval';
+                  const isRejected = ord.approvalStatus === 'rejected';
+                  const dispatchBlocked = isPendingApproval || isRejected;
                   return (
                     <div
                       key={ord.id}
                       className="p-4 rounded-2xl bg-stone-50 border border-stone-200 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
                     >
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <PackageCheck className="w-4 h-4 text-teal-700" />
                           <strong className="font-black text-stone-900">
                             سفارش: {ord.applicantName}
                           </strong>
                           <span className="text-stone-400">·</span>
-                          <span className="font-mono font-bold text-teal-800">
+                          <span className="font-mono font-bold text-teal-800 tabular-nums">
                             {toPersianNumbers((ord.totalAmount || 0).toLocaleString('fa-IR'))} تومان
                           </span>
+                          {isPendingApproval && (
+                            <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[10px] font-black">
+                              در انتظار تایید قطعی مدیر
+                            </span>
+                          )}
+                          {isRejected && (
+                            <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 text-[10px] font-black">
+                              رد شده
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-stone-600">
                           نشانی تحویل: {ord.deliveryAddress || 'ثبت نشده'}
@@ -460,7 +479,7 @@ export const WelfareCalculatorAndPostalSuite: React.FC<WelfareCalculatorAndPosta
                               : 'در حال آماده‌سازی در انبار'}
                           </span>
                           {trackingCode ? (
-                            <span className="px-2.5 py-0.5 rounded-lg bg-white border border-stone-300 font-mono font-black text-stone-900">
+                            <span className="px-2.5 py-0.5 rounded-lg bg-white border border-stone-300 font-mono font-black text-stone-900 tabular-nums">
                               کد رهگیری پستی: {toPersianNumbers(trackingCode)}
                             </span>
                           ) : (
@@ -473,40 +492,48 @@ export const WelfareCalculatorAndPostalSuite: React.FC<WelfareCalculatorAndPosta
 
                       {isOfficial && (
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <select
-                            value={shippingStatusInputs[ord.id] ?? shipStatus}
-                            onChange={e =>
-                              setShippingStatusInputs(prev => ({
-                                ...prev,
-                                [ord.id]: e.target.value,
-                              }))
-                            }
-                            className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-bold"
-                          >
-                            <option value="preparing">در حال آماده‌سازی</option>
-                            <option value="shipped">ارسال شده با پست</option>
-                            <option value="delivered">تحویل شده</option>
-                          </select>
-                          <input
-                            type="text"
-                            placeholder="کد رهگیری ۲۴ رقمی پست..."
-                            value={postalCodeInputs[ord.id] ?? trackingCode}
-                            onChange={e =>
-                              setPostalCodeInputs(prev => ({
-                                ...prev,
-                                [ord.id]: e.target.value,
-                              }))
-                            }
-                            className="px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-mono w-48"
-                            dir="ltr"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleSavePostalTracking(ord)}
-                            className="px-3.5 py-1.5 rounded-xl bg-teal-900 hover:bg-teal-950 text-white text-xs font-black cursor-pointer"
-                          >
-                            ثبت کد رهگیری
-                          </button>
+                          {dispatchBlocked ? (
+                            <span className="px-3 py-1.5 rounded-xl bg-stone-200 text-stone-600 text-[11px] font-black whitespace-nowrap">
+                              {isRejected ? 'سفارش رد شده است' : 'ابتدا سفارش باید تایید قطعی شود'}
+                            </span>
+                          ) : (
+                            <>
+                              <select
+                                value={shippingStatusInputs[ord.id] ?? shipStatus}
+                                onChange={e =>
+                                  setShippingStatusInputs(prev => ({
+                                    ...prev,
+                                    [ord.id]: e.target.value,
+                                  }))
+                                }
+                                className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-bold"
+                              >
+                                <option value="preparing">در حال آماده‌سازی</option>
+                                <option value="shipped">ارسال شده با پست</option>
+                                <option value="delivered">تحویل شده</option>
+                              </select>
+                              <input
+                                type="text"
+                                placeholder="کد رهگیری ۲۴ رقمی پست..."
+                                value={postalCodeInputs[ord.id] ?? trackingCode}
+                                onChange={e =>
+                                  setPostalCodeInputs(prev => ({
+                                    ...prev,
+                                    [ord.id]: e.target.value,
+                                  }))
+                                }
+                                className="px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-mono w-48 tabular-nums"
+                                dir="ltr"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSavePostalTracking(ord)}
+                                className="px-3.5 py-1.5 rounded-xl bg-teal-900 hover:bg-teal-950 text-white text-xs font-black cursor-pointer whitespace-nowrap"
+                              >
+                                ثبت کد رهگیری
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>

@@ -687,7 +687,11 @@ export function createMasterRouter(): Router {
           `SELECT applicant_id AS user_id FROM welfare_installment_requests WHERE CAST(attachments AS CHAR) LIKE ? LIMIT 5`,
           [fileUrlSuffix]
         );
-        const combined = [...(payRows || []), ...(reqRows || []), ...(instRows || [])];
+        const [orderRows]: any = await p.query(
+          `SELECT user_id FROM consumable_orders WHERE receipt_url LIKE ? LIMIT 5`,
+          [fileUrlSuffix]
+        );
+        const combined = [...(payRows || []), ...(reqRows || []), ...(instRows || []), ...(orderRows || [])];
         const ownsWelfareFile = combined.some((r: any) => {
           const ownerStr = Buffer.isBuffer(r.user_id) ? fromIdBuffer(r.user_id) : String(r.user_id);
           return ownerStr === user.id || Buffer.compare(toIdBuffer(ownerStr), userIdBuf) === 0;

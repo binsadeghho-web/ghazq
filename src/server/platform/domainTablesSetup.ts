@@ -36,7 +36,7 @@ async function runDomainTablesSetup(): Promise<void> {
              'ops_error_logs', 'ops_security_alerts', 'ops_blocked_ips', 'audit_logs'
            )) AS tbl_cnt,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'consumables' AND column_name = 'allowed_delivery_methods') AS col1,
-           (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'consumable_orders' AND column_name = 'delivery_method') AS col2,
+           (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'consumable_orders' AND column_name IN ('delivery_method', 'payment_method', 'approval_status', 'requires_admin_approval', 'receipt_url', 'gateway_ref', 'admin_review_note', 'reviewed_by', 'reviewed_at')) AS col2,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'welfare_requests' AND column_name IN ('metadata', 'rules_acknowledged', 'version', 'updated_at')) AS col3,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'research_mentorships' AND column_name = 'attachments') AS col4,
            (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'counseling_requests' AND column_name = 'attachments') AS col5,
@@ -47,7 +47,7 @@ async function runDomainTablesSetup(): Promise<void> {
         row &&
         Number(row.tbl_cnt) >= 15 &&
         Number(row.col1) >= 1 &&
-        Number(row.col2) >= 1 &&
+        Number(row.col2) >= 9 &&
         Number(row.col3) >= 4 &&
         Number(row.col4) >= 1 &&
         Number(row.col5) >= 1 &&
@@ -1164,7 +1164,21 @@ async function runDomainTablesSetup(): Promise<void> {
     for (const clause of consumableAlters2) {
       try { await p.query(`ALTER TABLE consumables ${clause};`); } catch {}
     }
-    try { await p.query(`ALTER TABLE consumable_orders ADD COLUMN delivery_method VARCHAR(32) NOT NULL DEFAULT 'post';`); } catch {}
+    const consumableOrderAlters = [
+      `MODIFY COLUMN payment_status VARCHAR(128) NOT NULL DEFAULT 'در انتظار پرداخت'`,
+      `ADD COLUMN delivery_method VARCHAR(32) NOT NULL DEFAULT 'post'`,
+      `ADD COLUMN payment_method VARCHAR(32) NOT NULL DEFAULT 'gateway'`,
+      `ADD COLUMN approval_status VARCHAR(32) NOT NULL DEFAULT 'not_required'`,
+      `ADD COLUMN requires_admin_approval TINYINT(1) NOT NULL DEFAULT 0`,
+      `ADD COLUMN receipt_url TEXT NULL`,
+      `ADD COLUMN gateway_ref VARCHAR(64) NULL`,
+      `ADD COLUMN admin_review_note TEXT NULL`,
+      `ADD COLUMN reviewed_by VARCHAR(128) NULL`,
+      `ADD COLUMN reviewed_at DATETIME(3) NULL`,
+    ];
+    for (const clause of consumableOrderAlters) {
+      try { await p.query(`ALTER TABLE consumable_orders ${clause};`); } catch {}
+    }
     const welfareReqAlters = [
       `MODIFY COLUMN type VARCHAR(64) NOT NULL DEFAULT 'loan'`,
       `ADD COLUMN rules_acknowledged TINYINT(1) NOT NULL DEFAULT 1`,

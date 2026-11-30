@@ -1985,6 +1985,13 @@ export interface ConsumableItem {
   version?: number;
 }
 
+export type ConsumableOrderPaymentMethod = 'gateway' | 'receipt' | 'none';
+export type ConsumableOrderApprovalStatus =
+  | 'not_required'
+  | 'pending_admin_approval'
+  | 'approved'
+  | 'rejected';
+
 export interface ConsumableOrder {
   id: string;
   applicantId: string;
@@ -2001,6 +2008,14 @@ export interface ConsumableOrder {
   status: 'registered' | 'prepared' | 'dispatched' | 'delivered' | 'cancelled';
   notes?: string;
   paymentStatus?: string;
+  paymentMethod?: ConsumableOrderPaymentMethod;
+  approvalStatus?: ConsumableOrderApprovalStatus;
+  requiresAdminApproval?: boolean;
+  receiptUrl?: string;
+  gatewayRef?: string;
+  adminReviewNote?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
   trackingCode?: string;
   postalTrackingCode?: string;
   shippingStatus?: string;

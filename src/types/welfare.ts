@@ -38,6 +38,16 @@ export interface WelfareFundConfig {
   maxCustomAmount: number;
 }
 
+export interface WelfareConsumablesCheckoutConfig {
+  paymentEnabled: boolean;
+  allowGateway: boolean;
+  allowReceiptUpload: boolean;
+  bankCardNumber: string;
+  bankCardOwner: string;
+  bankName: string;
+  paymentInstructions: string;
+}
+
 export interface WelfarePortalConfig {
   modulesConfig: Record<WelfareModuleKey, WelfareModulePortalConfig>;
   emergencyLoanDescription: string;
@@ -48,6 +58,7 @@ export interface WelfarePortalConfig {
   accommodationMaxNights: number;
   accommodationMinLeadDays: number;
   fundConfig: WelfareFundConfig;
+  consumablesCheckoutConfig?: WelfareConsumablesCheckoutConfig;
 }
 
 export type RecreationRegistrationMethod =

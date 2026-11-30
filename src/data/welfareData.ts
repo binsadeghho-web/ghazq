@@ -94,6 +94,16 @@ export const DEFAULT_WELFARE_PORTAL_CONFIG: WelfarePortalConfig = {
     minCustomAmount: 200000,
     maxCustomAmount: 50000000,
   },
+  consumablesCheckoutConfig: {
+    paymentEnabled: true,
+    allowGateway: true,
+    allowReceiptUpload: true,
+    bankCardNumber: '۶۰۳۷-۹۹۷۹-۵۰۱۱-۲۲۳۴',
+    bankCardOwner: 'صندوق رفاه و تعاونی مصرف مجتمع فقه و حقوق اسلامی',
+    bankName: 'بانک ملی ایران',
+    paymentInstructions:
+      'در صورت انتخاب پرداخت کارت به کارت، مبلغ دقیق سفارش را به شماره کارت فوق واریز نموده و تصویر یا فایل PDF فیش واریزی را بارگذاری فرمایید. سفارش پس از تایید فیش توسط مدیریت قطعی خواهد شد.',
+  },
 };
 
 export const DEFAULT_WELFARE_SECTIONS: WelfareSectionConfig[] = [
